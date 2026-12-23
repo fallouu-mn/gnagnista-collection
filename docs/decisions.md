@@ -1,0 +1,36 @@
+# Décisions déjà prises
+
+## Versions imposées
+
+Vérifiées le 23 décembre 2026. Elles s'installent ensemble sans conflit.
+
+| Paquet | Version | Pourquoi |
+| --- | --- | --- |
+| Node.js | 22.22 ou plus (branche 22) | React Router 8 et Prisma l'exigent |
+| `prisma`, `@prisma/client`, `@prisma/adapter-pg` | **7.10.1 exactement, les trois** | `npm i prisma` installe la 8.0.1, mais le client est encore en 7.10.1 |
+| `typescript` | **6.0.3 exactement** | `typescript-eslint` ne prend pas encore en charge la 7 |
+| `react`, `react-dom` | 19 | |
+| `react-router` | 8 | |
+| `vite`, `vitest` | 8 et 5 | |
+| `tailwindcss`, `@tailwindcss/vite` | 4 | Réglages dans le CSS, avec `@theme` |
+| `motion` | 15 | Import depuis `motion/react` |
+| `express`, `zod` | 5 et 4 | |
+
+Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis les types dans `node_modules` ou la documentation avant d'essayer au hasard.
+
+## Choix techniques
+
+- **Un seul service** : Express sert `/api/*`, puis le site construit par Vite. Pas de CORS, un seul cookie, un seul hébergement.
+- **Base de développement** : Neon. Pas de Docker, trop lourd pour un PC de 8 Go.
+- **Données d'exemple** : `packages/shared/src/exemples.ts` contient les 5 produits de la maquette. Le site tourne avec, sans serveur, quand `VITE_MOCK=1`.
+- **Référence** : `GNA-0042` vient du numéro automatique de la commande.
+- **Jeton de commande** : 32 octets au hasard, donnés à la cliente une seule fois. La base ne garde que son empreinte. Sans lui, personne ne peut lire ou changer une commande avec sa référence.
+- **Commande et message** : la référence existe avant l'ouverture de WhatsApp, car la cliente peut modifier le message.
+- **Accès vendeuse** : une icône de compte dans l'en-tête de la boutique, à toutes les tailles. À la connexion, l'admin écrit `gc-vendeuse=1` dans `localStorage`, et l'efface à la déconnexion. La boutique lit cette valeur seulement pour afficher le point rose. Elle ne donne aucun droit : seule la session du serveur compte.
+- **Couverture À propos** : `gnagna.jpg` puis `gnagna-silhouette.webp` superposées, avec le nom entre les deux. Si la vendeuse change la photo, on passe au portrait en arche.
+
+## Sujets sensibles
+
+- **Ensemble à motif « FF »** : il ressemble au motif de Fendi. Il n'est pas dans les produits d'exemple. Il apparaît dans la première vidéo : à remplacer ou à valider par Gnagna avant l'ouverture.
+- **Témoignages** : Fatou Ndoye, Madeleine et Ndeye Fatou Laye Ndiang sont de vraies clientes. Leurs avis ne sont pas encore reçus. N'en écris aucun à leur place.
+- **Chiffres de la maquette** : les noms, prix, stocks, commandes et visites y sont inventés. Ils servent aux essais, jamais en production.

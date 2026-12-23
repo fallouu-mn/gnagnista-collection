@@ -1,0 +1,131 @@
+# Contrat d'API
+
+Toutes les réponses sont en JSON. Les dates sont en ISO 8601, les prix sont des entiers en FCFA.
+
+Une erreur a toujours cette forme, avec un message affichable tel quel :
+
+```json
+{ "erreur": { "code": "STOCK_INSUFFISANT", "message": "Il ne reste qu'une pièce en taille M.", "champs": { "prenom": "Écrivez votre prénom." } } }
+```
+
+## Boutique
+
+### `GET /api/products`
+
+Paramètres facultatifs : `q`, `categorie`, `taille`, `couleur`, `prixMin`, `prixMax`, `promo=1`, `tri` (`promos` par défaut, `nouveautes`, `prix`, `-prix`), `page`.
+
+```ts
+{ produits: ProduitCarte[], total: number, page: number, pages: number }
+
+ProduitCarte = {
+  id, nom, slug, categorie: { nom, slug },
+  prix, prixActif, pourcentage,        // pourcentage = 0 hors promo
+  promoFin: string | null,
+  photos: { url, alt }[],              // les 2 premières
+  stockTotal: number, seuil: number,   // pour « Plus que 2 » et « Épuisé »
+}
+```
+
+### `GET /api/products/:slug`
+
+`ProduitCarte`, avec toutes les photos, puis `description`, `matiere`, `variantes: { id, taille, couleur, codeCouleur, stock }[]`, `guideTailles`, `tenue: ProduitCarte[]` (« Compléter la tenue ») et `proches: ProduitCarte[]` (4 au plus).
+
+### `GET /api/categories`
+
+`{ categories: { id, nom, slug, image, nombre }[] }`. Une catégorie avec `nombre: 0` s'affiche avec « Bientôt ».
+
+### `GET /api/settings`
+
+```ts
+{
+  whatsapp: string,                    // "221783655983"
+  reseaux: { tiktok: string | null, snapchat: string | null },
+  retrait: { ville: string } | null,   // null : seulement la livraison
+  accueil: { videos: { id, affiche, lien: string | null }[], phrases: string[] },
+  apropos: {
+    photo: string | null, nom, titre, activite, diplome, histoire,
+    lancement: string,                 // "2026-12"
+    ville, zones, delai, fraisLivraison, retrait, echanges, horaires
+  }
+}
+```
+
+Un champ vide d'`apropos` ne s'affiche pas. Les réglages de paiement ne sortent jamais par cette route.
+
+### `GET /api/testimonials`
+
+`{ avis: { id, nom, message }[] }`, publiés seulement.
+
+### `POST /api/orders`
+
+Corps : `NouvelleCommandeSchema` de `packages/shared`.
+
+Le serveur relit prix et stock. Si `totalVu` diffère du vrai total, ou si une taille manque, il répond `409` avec le code `PANIER_CHANGE` ou `STOCK_INSUFFISANT` et `panier`, la version corrigée à afficher. Aucune commande n'est créée.
+
+Réponse `201` :
+
+```ts
+{
+  reference: "GNA-0042", jeton: string, total: 39000,
+  whatsappUrl: string | null,          // rempli si paiement = null
+  paiement: OptionPaiement | null      // de packages/shared
+}
+```
+
+- `paiement: null` dans le corps : statut `NOUVELLE`, stock inchangé.
+- `WAVE` ou `ORANGE_MONEY` : statut `PAIEMENT_ATTENDU`, stock inchangé.
+
+### `GET /api/orders/:reference` (en-tête `X-Jeton`)
+
+Pour rouvrir le panneau de paiement après un retour sur le site : `{ reference, statut, total, paiement }`. Répond `404` si le jeton est faux, comme si la commande n'existait pas.
+
+### `POST /api/orders/:reference/capture` (en-tête `X-Jeton`)
+
+La cliente touche « J'ai payé ». Le stock est réservé, le statut passe à `A_VERIFIER`. Réponse : `{ whatsappUrl }`. Un deuxième appel renvoie le même lien sans rien réserver de plus.
+
+Si une taille vient de partir, la commande passe quand même à `A_VERIFIER` : la cliente a déjà payé. L'alerte dit alors à la vendeuse quel article manque.
+
+### `POST /api/orders/:reference/abandon` (en-tête `X-Jeton`)
+
+« Changer de moyen de paiement ». Annule une commande en `PAIEMENT_ATTENDU`.
+
+### `POST /api/events`
+
+`{ visiteuse: string, provenance?: string, evenements: { action, produitId?, detail?, date }[] }`, 50 au plus. Répond `204`. N'est pas appelé si la visiteuse a refusé le suivi.
+
+## Admin
+
+Session obligatoire, sinon `401`.
+
+| Route | Rôle |
+| --- | --- |
+| `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/moi` | Connexion |
+| `GET`, `POST /api/admin/products` | Liste (tous statuts), création |
+| `GET`, `PATCH /api/admin/products/:id` | Détail, modification, `statut` |
+| `DELETE /api/admin/products/:id` | Met à la corbeille : statut `ARCHIVE` et `archiveLe`. Invisible dans la boutique tout de suite |
+| `POST /api/admin/products/:id/restaurer` | `{ statut?: "EN_LIGNE" }`. Revient `MASQUE` par défaut ; « Annuler » renvoie l'ancien statut |
+| `POST /api/admin/products/:id/dupliquer` | Copie en brouillon, stocks à zéro |
+| `POST /api/admin/variants/:id/stock` | `{ changement: -1 }` : bouton « Vendu », et `+1` pour annuler |
+| `POST /api/admin/promos` | `{ produits: string[], prixPromo ou pourcentage, fin? }` |
+| `GET`, `POST /api/admin/categories`, `PATCH`, `DELETE …/:id`, `POST …/ordre` | Renommer garde l'ancien `slug`, pour ne casser aucun lien. `DELETE` accepte `?vers=:id` : les produits y sont déplacés dans la même transaction. Sans `vers`, une catégorie pleine répond `409` avec `nombre`. La dernière catégorie ne se supprime pas |
+| `GET /api/admin/orders?statut=&q=` | Recherche par référence ou prénom. `PAIEMENT_ATTENDU` n'apparaît que si on le demande |
+| `GET /api/admin/orders/:id`, `POST …/:id/statut` | Passages permis : `PASSAGES` de `packages/shared` |
+| `GET`, `PATCH /api/admin/settings` | Changer `numeroWhatsapp`, `numeroPaiement`, `beneficiaire` ou `lienWave` exige aussi `motDePasse` |
+| `GET`, `POST`, `PATCH`, `DELETE /api/admin/testimonials` | Publier exige `accord: true` |
+| `POST /api/admin/uploads/sign` | Signature d'envoi vers Cloudinary, valable 10 minutes |
+| `GET /api/admin/notifications`, `POST …/read` | `{ ids }` ou `{ toutes: true }` |
+| `GET /api/admin/stats?jours=1,7 ou 30` | Visiteuses, parcours, provenances, produits |
+| `GET /api/admin/visitors`, `GET …/:id` | Journal |
+
+## Tâches du serveur
+
+Une fois par heure, et au démarrage :
+
+- annuler les commandes en `PAIEMENT_ATTENDU` depuis plus de 24 heures ;
+- créer une alerte pour celles en `A_VERIFIER` depuis plus de 24 heures ;
+- créer les alertes de promo qui finit le lendemain ;
+- cumuler les visites dans `daily_stats`, puis effacer le détail de plus de 30 jours ;
+- effacer pour de bon les produits à la corbeille depuis plus de 30 jours, photos Cloudinary comprises, sauf si une commande encore ouverte les contient ;
+- effacer les sessions expirées.
+
+Chaque tâche peut tourner deux fois sans créer de doublon.

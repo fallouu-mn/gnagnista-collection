@@ -1,0 +1,304 @@
+// Prix en FCFA, nombres entiers. Heures en UTC, qui est aussi l'heure de Dakar.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StatutProduit {
+  BROUILLON
+  EN_LIGNE
+  MASQUE
+  ARCHIVE
+}
+
+enum StatutCommande {
+  NOUVELLE
+  PAIEMENT_ATTENDU
+  A_VERIFIER
+  CONFIRMEE
+  LIVREE
+  ANNULEE
+}
+
+enum ModeLivraison {
+  LIVRAISON
+  RETRAIT
+}
+
+enum MoyenPaiement {
+  WAVE
+  ORANGE_MONEY
+}
+
+enum TypeMedia {
+  PHOTO
+  VIDEO
+}
+
+enum TypeAlerte {
+  COMMANDE
+  PAIEMENT_A_VERIFIER
+  STOCK_BAS
+  EPUISE
+  PROMO_BIENTOT_FINIE
+}
+
+enum Action {
+  PAGE
+  RECHERCHE
+  FILTRE
+  PRODUIT_VU
+  PANIER_AJOUT
+  PANIER_RETRAIT
+  ME_PREVENIR
+  PAIEMENT_OUVERT
+  WHATSAPP_OUVERT
+}
+
+model AdminUser {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  motDePasse        String    @map("mot_de_passe")
+  derniereConnexion DateTime? @map("derniere_connexion")
+  sessions          Session[]
+
+  @@map("admin_users")
+}
+
+model Session {
+  /// Empreinte SHA-256 du jeton. Le jeton lui-même n'est que dans le cookie.
+  id       String    @id
+  adminId  String    @map("admin_id")
+  admin    AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expireLe DateTime  @map("expire_le")
+
+  @@index([expireLe])
+  @@map("sessions")
+}
+
+model Category {
+  id           String    @id @default(cuid())
+  nom          String    @unique
+  slug         String    @unique
+  imageId      String?   @map("image_id")
+  ordre        Int       @default(0)
+  visible      Boolean   @default(true)
+  /// [{ "taille": "S", "poitrine": "84-88", "hanches": "90-94" }]
+  guideTailles Json?     @map("guide_tailles")
+  produits     Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id          String         @id @default(cuid())
+  nom         String
+  slug        String         @unique
+  description String         @default("")
+  matiere     String?
+  categorieId String         @map("categorie_id")
+  categorie   Category       @relation(fields: [categorieId], references: [id], onDelete: Restrict)
+  prix        Int
+  prixPromo   Int?           @map("prix_promo")
+  promoDebut  DateTime?      @map("promo_debut")
+  promoFin    DateTime?      @map("promo_fin")
+  statut      StatutProduit  @default(BROUILLON)
+  /// Date de mise à la corbeille. Effacé pour de bon 30 jours après.
+  archiveLe   DateTime?      @map("archive_le")
+  misEnAvant  Boolean        @default(false) @map("mis_en_avant")
+  publieLe    DateTime?      @map("publie_le")
+  creeLe      DateTime       @default(now()) @map("cree_le")
+  modifieLe   DateTime       @updatedAt @map("modifie_le")
+  medias      ProductMedia[]
+  variantes   Variant[]
+  lies        ProductLink[]  @relation("source")
+  liePar      ProductLink[]  @relation("cible")
+  alertes     Notification[]
+  evenements  VisitorEvent[]
+
+  @@index([statut, publieLe])
+  @@index([categorieId])
+  @@map("products")
+}
+
+model ProductMedia {
+  id           String    @id @default(cuid())
+  produitId    String    @map("produit_id")
+  produit      Product   @relation(fields: [produitId], references: [id], onDelete: Cascade)
+  type         TypeMedia @default(PHOTO)
+  cloudinaryId String    @map("cloudinary_id")
+  alt          String    @default("")
+  ordre        Int       @default(0)
+
+  @@index([produitId, ordre])
+  @@map("product_media")
+}
+
+model Variant {
+  id          String      @id @default(cuid())
+  produitId   String      @map("produit_id")
+  produit     Product     @relation(fields: [produitId], references: [id], onDelete: Cascade)
+  taille      String
+  /// Chaîne vide si le produit n'a qu'une couleur : l'unicité marche alors aussi.
+  couleur     String      @default("")
+  codeCouleur String?     @map("code_couleur")
+  stock       Int         @default(0)
+  ordre       Int         @default(0)
+  lignes      OrderItem[]
+
+  @@unique([produitId, taille, couleur])
+  @@map("product_variants")
+}
+
+model ProductLink {
+  sourceId String  @map("source_id")
+  cibleId  String  @map("cible_id")
+  ordre    Int     @default(0)
+  source   Product @relation("source", fields: [sourceId], references: [id], onDelete: Cascade)
+  cible    Product @relation("cible", fields: [cibleId], references: [id], onDelete: Cascade)
+
+  @@id([sourceId, cibleId])
+  @@map("product_links")
+}
+
+model Order {
+  id          String         @id @default(cuid())
+  /// La référence affichée se calcule : 42 donne GNA-0042.
+  numero      Int            @unique @default(autoincrement())
+  /// Empreinte du jeton secret donné à la cliente pour suivre son paiement.
+  jeton       String         @unique
+  prenom      String
+  mode        ModeLivraison
+  quartier    String?
+  paiement    MoyenPaiement?
+  statut      StatutCommande @default(NOUVELLE)
+  total       Int
+  visiteuseId String?        @map("visiteuse_id")
+  visiteuse   Visitor?       @relation(fields: [visiteuseId], references: [id], onDelete: SetNull)
+  creeLe      DateTime       @default(now()) @map("cree_le")
+  modifieLe   DateTime       @updatedAt @map("modifie_le")
+  lignes      OrderItem[]
+  alertes     Notification[]
+  temoignages Testimonial[]
+  evenements  VisitorEvent[]
+
+  @@index([statut, creeLe])
+  @@map("orders")
+}
+
+/// Copie du produit au moment de l'achat : une commande passée ne change jamais.
+model OrderItem {
+  id           String   @id @default(cuid())
+  commandeId   String   @map("commande_id")
+  commande     Order    @relation(fields: [commandeId], references: [id], onDelete: Cascade)
+  varianteId   String?  @map("variante_id")
+  variante     Variant? @relation(fields: [varianteId], references: [id], onDelete: SetNull)
+  nom          String
+  taille       String
+  couleur      String   @default("")
+  promo        Boolean  @default(false)
+  prixUnitaire Int      @map("prix_unitaire")
+  quantite     Int
+
+  @@index([commandeId])
+  @@map("order_items")
+}
+
+/// Une seule ligne, d'identifiant 1.
+model SiteSettings {
+  id             Int      @id @default(1)
+  numeroWhatsapp String   @default("221783655983") @map("numero_whatsapp")
+  /// Numéro du compte Wave et Orange Money, affiché en mode manuel.
+  numeroPaiement String   @default("221783655983") @map("numero_paiement")
+  beneficiaire   String   @default("Gnagna Diouf")
+  lienWave       String?  @map("lien_wave")
+  seuilStock     Int      @default(2) @map("seuil_stock")
+  tiktok         String?
+  snapchat       String?
+  /// Textes et vidéos de l'accueil. Forme décrite dans docs/contrat-api.md.
+  accueil        Json     @default("{}")
+  /// Page À propos. Forme décrite dans docs/contrat-api.md.
+  apropos        Json     @default("{}")
+  modifieLe      DateTime @updatedAt @map("modifie_le")
+
+  @@map("site_settings")
+}
+
+model Testimonial {
+  id         String   @id @default(cuid())
+  nom        String
+  message    String
+  commandeId String?  @map("commande_id")
+  commande   Order?   @relation(fields: [commandeId], references: [id], onDelete: SetNull)
+  /// Obligatoire pour publier.
+  accord     Boolean  @default(false)
+  publie     Boolean  @default(false)
+  ordre      Int      @default(0)
+  creeLe     DateTime @default(now()) @map("cree_le")
+
+  @@map("testimonials")
+}
+
+model Notification {
+  id         String     @id @default(cuid())
+  type       TypeAlerte
+  message    String
+  commandeId String?    @map("commande_id")
+  commande   Order?     @relation(fields: [commandeId], references: [id], onDelete: Cascade)
+  produitId  String?    @map("produit_id")
+  produit    Product?   @relation(fields: [produitId], references: [id], onDelete: Cascade)
+  /// Évite deux fois la même alerte, par exemple "stock:<variante>:2".
+  cle        String     @unique
+  lue        Boolean    @default(false)
+  creeLe     DateTime   @default(now()) @map("cree_le")
+
+  @@index([lue, creeLe])
+  @@map("notifications")
+}
+
+model Visitor {
+  id         String         @id
+  numero     Int            @unique @default(autoincrement())
+  provenance String         @default("direct")
+  appareil   String         @default("telephone")
+  premiere   DateTime       @default(now())
+  derniere   DateTime       @default(now())
+  evenements VisitorEvent[]
+  commandes  Order[]
+
+  @@index([derniere])
+  @@map("visitors")
+}
+
+model VisitorEvent {
+  id          String   @id @default(cuid())
+  visiteuseId String   @map("visiteuse_id")
+  visiteuse   Visitor  @relation(fields: [visiteuseId], references: [id], onDelete: Cascade)
+  action      Action
+  produitId   String?  @map("produit_id")
+  produit     Product? @relation(fields: [produitId], references: [id], onDelete: SetNull)
+  commandeId  String?  @map("commande_id")
+  commande    Order?   @relation(fields: [commandeId], references: [id], onDelete: SetNull)
+  detail      String?
+  date        DateTime @default(now())
+
+  @@index([visiteuseId, date])
+  @@index([date])
+  @@map("visitor_events")
+}
+
+model DailyStat {
+  jour         DateTime @db.Date
+  provenance   String
+  visiteuses   Int      @default(0)
+  produitsVus  Int      @default(0) @map("produits_vus")
+  ajoutsPanier Int      @default(0) @map("ajouts_panier")
+  whatsapp     Int      @default(0)
+
+  @@id([jour, provenance])
+  @@map("daily_stats")
+}
