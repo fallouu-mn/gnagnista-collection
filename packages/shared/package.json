@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts", "./exemples": "./src/exemples.ts" },
   "scripts": { "test": "vitest run", "types": "tsc --noEmit" },
   "dependencies": { "zod": "^4.6.7" },
   "devDependencies": { "typescript": "6.0.3", "vitest": "^5.1.2" }
