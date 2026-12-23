@@ -18,6 +18,10 @@ Terminé le 23 décembre 2026.
 - Site : 6 routes avec des pages vides, admin chargé à part, composants de `src/ui`, client de données en deux versions (10 tests).
 - Playwright : 34 tests, à 390 et 1280 px.
 
+**Reste, avant la session B**
+- `DATABASE_URL` est vide dans `.env` : coller l'adresse Neon, puis lancer `npm run db:migrate` et `npm run db:seed`.
+- Le PC tourne sous Node 26. `docs/decisions.md` impose la branche 22 : tout passe sous Node 26, mais rien n'a été relancé sous Node 22.
+
 **À savoir pour les sessions A, B et C**
 - Les routes de la boutique sont dans `src/shop/routes.tsx`, l'entrée de l'admin dans `src/admin/index.tsx`, les routes de l'API dans `apps/api/src/routes.ts`. Personne n'a besoin de toucher à `src/routeur.tsx`.
 - Données : `boutique` et `requetes` depuis `src/donnees`, `admin` depuis `src/donnees/admin` (dans `src/admin` seulement, ESLint le vérifie).
