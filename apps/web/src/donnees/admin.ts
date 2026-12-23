@@ -1,0 +1,100 @@
+import type {
+  Alerte, AvisAdmin, CategorieAdmin, CommandeAdmin, Connexion, LectureAlertes, ModifAvis, ModifCategorie, ModifProduit, ModifReglages, NouveauProduit,
+  NouvelAvis, ProduitAdmin, Promo, ReglagesAdmin, SignatureEnvoi, Statistiques, Statut, StatutProduit, VisiteuseDetail, VisiteuseResume,
+} from '@gnagnista/shared';
+import { adminExemple } from './exemple/admin';
+import { parametres, requete } from './transport';
+
+export interface FiltresVisiteuses { jour?: string; provenance?: string; panierSansCommande?: boolean }
+
+/** Tout ce que l'espace vendeuse peut demander. À importer depuis src/admin seulement. */
+export interface ApiAdmin {
+  connexion(c: Connexion): Promise<{ email: string }>;
+  deconnexion(): Promise<void>;
+  /** Erreur 401 sans session. */
+  moi(): Promise<{ email: string }>;
+
+  produits(): Promise<ProduitAdmin[]>;
+  produit(id: string): Promise<ProduitAdmin>;
+  creerProduit(p: NouveauProduit): Promise<ProduitAdmin>;
+  modifierProduit(id: string, p: ModifProduit): Promise<ProduitAdmin>;
+  /** Met à la corbeille pour 30 jours. */
+  supprimerProduit(id: string): Promise<void>;
+  restaurerProduit(id: string, statut?: Exclude<StatutProduit, 'ARCHIVE'>): Promise<ProduitAdmin>;
+  dupliquerProduit(id: string): Promise<ProduitAdmin>;
+  changerStock(varianteId: string, changement: -1 | 1): Promise<{ stock: number }>;
+  mettreEnPromo(p: Promo): Promise<ProduitAdmin[]>;
+
+  categories(): Promise<CategorieAdmin[]>;
+  creerCategorie(nom: string): Promise<CategorieAdmin>;
+  modifierCategorie(id: string, c: ModifCategorie): Promise<CategorieAdmin>;
+  /** Sans `vers`, une catégorie pleine répond 409 avec `nombre`. */
+  supprimerCategorie(id: string, vers?: string): Promise<void>;
+  ordonnerCategories(ids: string[]): Promise<void>;
+
+  commandes(filtres?: { statut?: Statut; q?: string }): Promise<CommandeAdmin[]>;
+  commande(id: string): Promise<CommandeAdmin>;
+  changerStatut(id: string, statut: Statut): Promise<CommandeAdmin>;
+
+  reglages(): Promise<ReglagesAdmin>;
+  modifierReglages(r: ModifReglages): Promise<ReglagesAdmin>;
+  avis(): Promise<AvisAdmin[]>;
+  creerAvis(a: NouvelAvis): Promise<AvisAdmin>;
+  modifierAvis(id: string, a: ModifAvis): Promise<AvisAdmin>;
+  supprimerAvis(id: string): Promise<void>;
+  signerEnvoi(): Promise<SignatureEnvoi>;
+
+  alertes(): Promise<Alerte[]>;
+  lireAlertes(l: LectureAlertes): Promise<void>;
+  statistiques(jours: 1 | 7 | 30): Promise<Statistiques>;
+  visiteuses(filtres?: FiltresVisiteuses): Promise<VisiteuseResume[]>;
+  visiteuse(id: string): Promise<VisiteuseDetail>;
+}
+
+const e = encodeURIComponent;
+const lire = <T>(chemin: string) => requete<T>(`/admin${chemin}`);
+const poster = <T>(chemin: string, corps: unknown = {}) => requete<T>(`/admin${chemin}`, { methode: 'POST', corps });
+const corriger = <T>(chemin: string, corps: unknown) => requete<T>(`/admin${chemin}`, { methode: 'PATCH', corps });
+const effacer = async (chemin: string) => { await requete(`/admin${chemin}`, { methode: 'DELETE' }); };
+
+const adminServeur: ApiAdmin = {
+  connexion: (c) => poster('/login', c),
+  deconnexion: async () => { await poster('/logout'); },
+  moi: () => lire('/moi'),
+
+  produits: async () => (await lire<{ produits: ProduitAdmin[] }>('/products')).produits,
+  produit: (id) => lire(`/products/${e(id)}`),
+  creerProduit: (p) => poster('/products', p),
+  modifierProduit: (id, p) => corriger(`/products/${e(id)}`, p),
+  supprimerProduit: (id) => effacer(`/products/${e(id)}`),
+  restaurerProduit: (id, statut) => poster(`/products/${e(id)}/restaurer`, { statut }),
+  dupliquerProduit: (id) => poster(`/products/${e(id)}/dupliquer`),
+  changerStock: (id, changement) => poster(`/variants/${e(id)}/stock`, { changement }),
+  mettreEnPromo: async (p) => (await poster<{ produits: ProduitAdmin[] }>('/promos', p)).produits,
+
+  categories: async () => (await lire<{ categories: CategorieAdmin[] }>('/categories')).categories,
+  creerCategorie: (nom) => poster('/categories', { nom }),
+  modifierCategorie: (id, c) => corriger(`/categories/${e(id)}`, c),
+  supprimerCategorie: (id, vers) => effacer(`/categories/${e(id)}${parametres({ vers })}`),
+  ordonnerCategories: async (ids) => { await poster('/categories/ordre', { ids }); },
+
+  commandes: async (filtres = {}) => (await lire<{ commandes: CommandeAdmin[] }>(`/orders${parametres(filtres)}`)).commandes,
+  commande: (id) => lire(`/orders/${e(id)}`),
+  changerStatut: (id, statut) => poster(`/orders/${e(id)}/statut`, { statut }),
+
+  reglages: () => lire('/settings'),
+  modifierReglages: (r) => corriger('/settings', r),
+  avis: async () => (await lire<{ avis: AvisAdmin[] }>('/testimonials')).avis,
+  creerAvis: (a) => poster('/testimonials', a),
+  modifierAvis: (id, a) => corriger(`/testimonials/${e(id)}`, a),
+  supprimerAvis: (id) => effacer(`/testimonials/${e(id)}`),
+  signerEnvoi: () => poster('/uploads/sign'),
+
+  alertes: async () => (await lire<{ alertes: Alerte[] }>('/notifications')).alertes,
+  lireAlertes: async (l) => { await poster('/notifications/read', l); },
+  statistiques: (jours) => lire(`/stats${parametres({ jours })}`),
+  visiteuses: async (filtres = {}) => (await lire<{ visiteuses: VisiteuseResume[] }>(`/visitors${parametres(filtres)}`)).visiteuses,
+  visiteuse: (id) => lire(`/visitors/${e(id)}`),
+};
+
+export const admin: ApiAdmin = import.meta.env.VITE_MOCK === '1' ? adminExemple : adminServeur;

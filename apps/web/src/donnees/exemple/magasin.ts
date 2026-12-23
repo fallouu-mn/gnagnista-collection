@@ -1,0 +1,124 @@
+/** Base de données factice, partagée par la boutique et l'admin, gardée sur l'appareil pour survivre à un rechargement. */
+import type { AvisAdmin, CategorieAdmin, CommandeAdmin, ProduitAdmin, ReglagesAdmin } from '@gnagnista/shared';
+import { total } from '@gnagnista/shared';
+import { CATEGORIES_EXEMPLE, CLIENTES_A_CONTACTER, produitsExemple, REGLAGES_EXEMPLE } from '@gnagnista/shared/exemples';
+import { ErreurAffichable } from '../transport';
+
+export interface CommandeGardee extends CommandeAdmin {
+  jeton: string;
+  /** Pièces vraiment retirées du stock, par ligne : annuler rend exactement ce nombre. */
+  retire: Record<string, number>;
+}
+
+export interface Etat {
+  v: 1;
+  produits: ProduitAdmin[];
+  categories: Omit<CategorieAdmin, 'nombre'>[];
+  reglages: ReglagesAdmin;
+  commandes: CommandeGardee[];
+  avis: AvisAdmin[];
+  alertesLues: string[];
+  connectee: string | null;
+  prochainNumero: number;
+}
+
+const CLE = 'gc-exemple';
+
+/** Les 3 commandes inventées de la maquette. */
+function commandesDepart(produits: ProduitAdmin[]): CommandeGardee[] {
+  const HEURE = 3_600_000;
+  const modeles = [
+    { ref: 'GNA-0041', prenom: 'Aminata', quartier: 'Médina', statut: 'NOUVELLE', age: 2, lignes: [['marine', 'M', 25000]] },
+    { ref: 'GNA-0040', prenom: 'Khady', quartier: 'Pikine', statut: 'CONFIRMEE', age: 26, lignes: [['awa', 'L', 15000], ['jaune', 'Taille unique', 18700]] },
+    { ref: 'GNA-0039', prenom: 'Sokhna', quartier: 'Mermoz', statut: 'LIVREE', age: 72, lignes: [['rouge', 'S', 20000]] },
+  ] as const;
+  return modeles.map((m) => {
+    const lignes = m.lignes.map(([cle, taille, prixUnitaire], i) => {
+      const p = produits.find((x) => x.id === `ex-${cle}`)!;
+      const v = p.variantes.find((x) => x.taille === taille)!;
+      return {
+        id: `${m.ref}-${i}`, varianteId: v.id, nom: p.nom, taille, couleur: v.couleur, promo: prixUnitaire < p.prix, prixUnitaire, quantite: 1,
+        photo: p.medias[0]?.url ?? null,
+      };
+    });
+    return {
+      id: `cmd-${m.ref}`, reference: m.ref, prenom: m.prenom, mode: 'LIVRAISON', quartier: m.quartier, paiement: null, statut: m.statut,
+      total: total(lignes), creeLe: new Date(Date.now() - m.age * HEURE).toISOString(), lignes, jeton: `exemple-${m.ref}`,
+      retire: m.statut === 'NOUVELLE' ? {} : Object.fromEntries(lignes.map((l) => [l.id, l.quantite])),
+    };
+  });
+}
+
+function depart(): Etat {
+  const produits = produitsExemple();
+  return {
+    v: 1, produits, categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: commandesDepart(produits),
+    avis: CLIENTES_A_CONTACTER.map((nom, i) => ({ id: `avis-${i + 1}`, nom, message: '', commandeId: null, accord: false, publie: false })),
+    alertesLues: [], connectee: null, prochainNumero: 42,
+  };
+}
+
+let etat: Etat | null = null;
+
+function garder(e: Etat): void {
+  etat = e;
+  try { localStorage.setItem(CLE, JSON.stringify(e)); } catch { /* navigation privée ou mémoire pleine : on continue sans garder */ }
+}
+
+export function lire(): Readonly<Etat> {
+  if (etat) return etat;
+  try {
+    const lu = JSON.parse(localStorage.getItem(CLE) ?? 'null') as Etat | null;
+    if (lu?.v === 1) return (etat = lu);
+  } catch { /* illisible : on repart du début */ }
+  return (etat = depart());
+}
+
+/** Comme une transaction : si `action` échoue, rien ne change. */
+export function ecrire<T>(action: (e: Etat) => T): T {
+  const copie = structuredClone(lire()) as Etat;
+  const resultat = action(copie);
+  garder(copie);
+  return resultat;
+}
+
+export const remettreAZero = (): void => garder(depart());
+
+/** Un court délai, pour voir les états de chargement. */
+export async function attendre<T>(action: () => T): Promise<T> {
+  await new Promise((ok) => setTimeout(ok, import.meta.env.MODE === 'test' ? 0 : 250));
+  return structuredClone(action());
+}
+
+export const introuvable = (message: string) => new ErreurAffichable(message, 'INTROUVABLE', 404);
+export const nouvelId = () => crypto.randomUUID();
+
+export function trouverVariante(e: Readonly<Etat>, id: string | null) {
+  for (const produit of e.produits) {
+    const variante = produit.variantes.find((v) => v.id === id);
+    if (variante) return { produit, variante };
+  }
+  return null;
+}
+
+/** `tolerant` : la cliente a déjà payé, on réserve ce qui reste sans refuser. Le stock ne devient jamais négatif. */
+export function retirerStock(e: Etat, c: CommandeGardee, tolerant: boolean): void {
+  for (const l of c.lignes) {
+    const v = trouverVariante(e, l.varianteId)?.variante;
+    const dispo = v?.stock ?? 0;
+    if (dispo < l.quantite && !tolerant) {
+      throw new ErreurAffichable(`Il reste ${dispo} pièce${dispo > 1 ? 's' : ''} de ${l.nom} en taille ${l.taille}. Ajustez le stock avant de confirmer.`, 'STOCK_INSUFFISANT', 409);
+    }
+    const pris = Math.min(dispo, l.quantite);
+    if (v) v.stock -= pris;
+    c.retire[l.id] = pris;
+  }
+}
+
+export function rendreStock(e: Etat, c: CommandeGardee): void {
+  for (const l of c.lignes) {
+    const v = trouverVariante(e, l.varianteId)?.variante;
+    if (v) v.stock += c.retire[l.id] ?? 0;
+  }
+  c.retire = {};
+}
