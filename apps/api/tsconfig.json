@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "allowImportingTsExtensions": true, "tsBuildInfoFile": "../../node_modules/.cache/ts/api.tsbuildinfo" },
+  "include": ["src", "test", "prisma/seed.ts", "prisma.config.ts", "vite.config.ts"]
+}

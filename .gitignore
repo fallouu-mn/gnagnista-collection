@@ -8,3 +8,5 @@ test-results/
 playwright-report/
 captures/
 *.log
+apps/api/src/generated/
+*.tsbuildinfo

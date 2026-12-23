@@ -4,5 +4,28 @@
   "type": "module",
   "engines": { "node": ">=22.22.0" },
   "workspaces": ["apps/*", "packages/*"],
-  "scripts": { "test": "npm run test --workspaces --if-present" }
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "node scripts/dev.mjs --exemple",
+    "build": "npm run build -w @gnagnista/web && npm run build -w @gnagnista/api",
+    "start": "npm run start -w @gnagnista/api",
+    "types": "npm run types --workspaces --if-present",
+    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/ --max-warnings 0",
+    "test": "npm run test --workspaces --if-present",
+    "check": "npm run types && npm run lint && npm run test",
+    "e2e": "playwright test",
+    "db:migrate": "npm run db:migrate -w @gnagnista/api",
+    "db:deploy": "npm run db:deploy -w @gnagnista/api",
+    "db:seed": "npm run db:seed -w @gnagnista/api",
+    "admin:create": "npm run admin:create -w @gnagnista/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.0.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
 }
