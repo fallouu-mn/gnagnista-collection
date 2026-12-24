@@ -12,10 +12,11 @@ export default defineConfig({
   testDir: '.',
   outputDir: '../../../../../test-results/boutique',
   workers: 3,
+  timeout: 25_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
-  use: { baseURL: ailleurs ?? `http://localhost:${PORT}`, locale: 'fr-FR', trace: 'retain-on-failure' },
+  use: { baseURL: ailleurs ?? `http://localhost:${PORT}`, locale: 'fr-FR', actionTimeout: 8000, trace: 'retain-on-failure' },
   projects: [
     { name: '390', use: { viewport: { width: 390, height: 844 }, ...telephone } },
     { name: '820', use: { viewport: { width: 820, height: 1180 }, ...telephone } },

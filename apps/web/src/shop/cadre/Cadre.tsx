@@ -1,5 +1,6 @@
 import { useReducedMotion } from 'motion/react';
 import { ScrollRestoration, useLocation, useOutlet } from 'react-router';
+import { useDevoilement } from '../composants/useDevoilement';
 import { Panier } from '../panier/Panier';
 import '../shop.css';
 import { Barre } from './Barre';
@@ -10,6 +11,7 @@ import { WhatsAppFlottant } from './WhatsAppFlottant';
 
 /** Ce qui entoure toutes les pages de la boutique, et ne bouge pas quand on passe de l'une à l'autre. */
 export function Cadre() {
+  useDevoilement();
   const page = useOutlet();
   const { pathname } = useLocation();
   return (

@@ -1,3 +1,4 @@
+import { CATEGORIES_EXEMPLE, produitsExemple, REGLAGES_EXEMPLE } from '@gnagnista/shared/exemples';
 import { expect, type Page, test as base } from '@playwright/test';
 
 /** Chaque test échoue si la page signale une erreur. */
@@ -16,3 +17,18 @@ export const surTelephone = (page: Page) => page.viewportSize()!.width <= 760;
 export const sansDebordement = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 /** Le menu du haut ou la barre du bas, selon la taille. */
 export const menu = (page: Page) => page.getByRole('navigation', { name: surTelephone(page) ? 'Navigation' : 'Pages' });
+
+/** Remplit la base d'exemple du navigateur avant l'ouverture du site. `changer` reçoit l'état de départ. */
+export async function avecEtat(page: Page, changer: (e: ReturnType<typeof etatDepart>) => void): Promise<void> {
+  const etat = etatDepart();
+  changer(etat);
+  // Une seule fois : un rechargement garde ce que le site a changé.
+  await page.addInitScript((texte) => { if (!localStorage.getItem('gc-exemple')) localStorage.setItem('gc-exemple', texte); }, JSON.stringify(etat));
+}
+
+function etatDepart() {
+  return {
+    v: 1, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [],
+    avis: [] as { id: string; nom: string; message: string; commandeId: null; accord: boolean; publie: boolean }[], alertesLues: [], connectee: null, prochainNumero: 42,
+  };
+}

@@ -42,9 +42,11 @@ Commencée le 24 décembre 2026, branche `boutique`.
 
 **Fait**
 - Étape 1, cadre : en-tête, barre du bas, pied de page, transition en pile, bouton WhatsApp flottant.
+- Étape 2, boutique et promos : recherche, catégories, tailles, couleurs, prix et tri dans l’adresse, cartes qui se réorganisent, deuxième photo.
 
 **À savoir**
 - Les tests de la boutique sont dans `apps/web/src/shop`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/shop/e2e`. Vitest : `npx vitest run --dir src/shop`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore.
+- Le contrat ne donne pas la liste des tailles et des couleurs en ligne. Le panneau « Filtrer et trier » lit donc chaque fiche à son ouverture. À remplacer par un champ de `GET /api/products` si le catalogue grossit.
 
 ## Session B, serveur
 ## Session C, admin
