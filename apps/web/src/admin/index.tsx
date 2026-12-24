@@ -13,6 +13,8 @@ import { ModifierFiche, NouvelleFiche } from './fiche/Fiche';
 import { Corbeille } from './produits/Corbeille';
 import { Produit } from './produits/Produit';
 import { Produits } from './produits/Produits';
+import { Promos } from './promos/Promos';
+import { ReglerPromo } from './promos/ReglerPromo';
 
 /** Entrée de l'espace vendeuse. Sans session, la page de connexion prend la place de tous les écrans. */
 export function Admin() {
@@ -30,6 +32,8 @@ export function Admin() {
         <Route path="produits/nouveau" element={<NouvelleFiche />} />
         <Route path="produits/:id/modifier" element={<ModifierFiche />} />
         <Route path="produits/:id" element={<Produit />} />
+        <Route path="promos" element={<Promos />} />
+        <Route path="promos/regler" element={<ReglerPromo />} />
         <Route path="plus" element={<Plus />} />
         <Route path="*" element={<Introuvable />} />
       </Route>
