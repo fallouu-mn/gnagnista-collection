@@ -5,7 +5,7 @@ import { virguleTaille } from '../composants/textes';
 import { memoire } from '../outils';
 import { noter } from '../visites/visites';
 import { totalConnu } from './lignes';
-import { ajouter, ouvrirPanier, useSac } from './store';
+import { ajouter, ouvrirPanier, usePanier, useSac } from './store';
 
 /** Tout ce qui se passe quand on touche « Ajouter au panier ». Rend faux si le stock est déjà dans le panier. */
 export function ajouterAuPanier(p: ProduitDetail, v: Variante, cache: QueryClient, depuis: Element | null, reduit: boolean): boolean {
@@ -19,6 +19,8 @@ export function ajouterAuPanier(p: ProduitDetail, v: Variante, cache: QueryClien
   noter('PANIER_AJOUT', { produitId: p.id, detail: detailTaille(v.taille) });
   const total = totalConnu(cache);
   const suite = () => {
+    // Pendant le vol, la cliente a pu retirer l'article : ce message serait faux, et prendrait la place d'« Annuler ».
+    if (usePanier.getState().lignes.find((l) => l.varianteId === v.id)?.quantite !== quantite) return;
     cocher();
     toast({
       cle: `ajout-${v.id}`, image, action: voir, detail: total === null ? undefined : `Total : ${fcfa(total)}`,

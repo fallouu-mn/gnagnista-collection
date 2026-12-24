@@ -12,20 +12,23 @@ const useTelephone = () => useSyncExternalStore(
   () => matchMedia(TELEPHONE).matches,
 );
 
+/** Un message qui sort déjà ne ferme pas celui qui le remplace : sinon « Annuler » partirait avec lui. */
+const fermerSi = (cle: string) => { if (useToasts.getState().ouvert?.cle === cle) fermerToast(); };
+
 /** Ferme après `duree`, sauf pendant une pause. Une nouvelle `version` relance le compte. */
-function useMinuterie(duree: number | null, version: number, pause: boolean) {
+function useMinuterie({ cle, duree, version }: { cle: string; duree: number | null; version: number }, pause: boolean) {
   const reste = useRef({ version, ms: duree });
   useEffect(() => {
     if (reste.current.version !== version) reste.current = { version, ms: duree };
     const { ms } = reste.current;
     if (ms === null || pause) return;
     const debut = performance.now();
-    const minuterie = setTimeout(fermerToast, ms);
+    const minuterie = setTimeout(() => fermerSi(cle), ms);
     return () => {
       clearTimeout(minuterie);
       reste.current.ms = ms - (performance.now() - debut);
     };
-  }, [duree, version, pause]);
+  }, [cle, duree, version, pause]);
 }
 
 /** À placer une seule fois, à la racine. En haut sur téléphone, en bas à gauche ensuite. */
@@ -46,9 +49,12 @@ function Carte() {
   const [montre, setMontre] = useState(actuel!);
   if (actuel && actuel.cle === montre.cle && actuel !== montre) setMontre(actuel);
   const [pause, setPause] = useState(false);
+  // Sur un téléphone lent, le message peut arriver en retard : le temps de lecture part quand il est posé, pas avant.
+  const [pose, setPose] = useState(false);
+  const attend = pause || !pose;
   const reduit = useReducedMotion();
   const telephone = useTelephone();
-  useMinuterie(montre.duree, montre.version, pause);
+  useMinuterie(montre, attend);
 
   const dehors = reduit ? { opacity: 0 } : telephone ? { y: '-220%' } : { x: '-120%' };
   const bouton = montre.annuler ? { texte: 'Annuler', faire: montre.annuler } : montre.action;
@@ -58,8 +64,9 @@ function Carte() {
       initial={dehors} animate={reduit ? { opacity: 1 } : { x: 0, y: 0 }}
       exit={{ ...dehors, transition: reduit ? FONDU : { duration: DUREE.toastSortie, ease: 'easeIn' } }}
       transition={reduit ? FONDU : { duration: DUREE.toast, ease: DOUX }}
+      onAnimationComplete={() => setPose(true)}
       drag={reduit ? false : telephone ? true : 'x'} dragSnapToOrigin dragElastic={0.6}
-      onDragEnd={(_, { offset }) => { if (Math.abs(offset.x) > 50 || offset.y < -30) fermerToast(); }}
+      onDragEnd={(_, { offset }) => { if (Math.abs(offset.x) > 50 || offset.y < -30) fermerSi(montre.cle); }}
       onHoverStart={() => setPause(true)} onHoverEnd={() => setPause(false)}
       onFocus={() => setPause(true)} onBlur={() => setPause(false)}
     >
@@ -68,11 +75,11 @@ function Carte() {
         {montre.texte}
         {montre.detail && <small className="block text-note text-doux">{montre.detail}</small>}
       </p>
-      {bouton && <button type="button" onClick={() => { fermerToast(); bouton.faire(); }} className="min-h-touche shrink-0 font-bold text-vif">{bouton.texte}</button>}
-      {montre.erreur && <BoutonIcone icone="fermer" nom="Fermer le message" onClick={fermerToast} />}
+      {bouton && <button type="button" onClick={() => { fermerSi(montre.cle); bouton.faire(); }} className="min-h-touche shrink-0 font-bold text-vif">{bouton.texte}</button>}
+      {montre.erreur && <BoutonIcone icone="fermer" nom="Fermer le message" onClick={() => fermerSi(montre.cle)} />}
       {montre.duree === null
         ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-erreur" />
-        : <span key={montre.version} aria-hidden="true" style={{ animationDuration: `${montre.duree}ms`, animationPlayState: pause ? 'paused' : 'running' }} className="absolute inset-x-0 bottom-0 h-1 origin-left animate-ruban bg-ruban" />}
+        : <span key={montre.version} aria-hidden="true" style={{ animationDuration: `${montre.duree}ms`, animationPlayState: attend ? 'paused' : 'running' }} className="absolute inset-x-0 bottom-0 h-1 origin-left animate-ruban bg-ruban" />}
     </motion.div>
   );
 }

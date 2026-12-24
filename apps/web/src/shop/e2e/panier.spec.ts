@@ -64,6 +64,20 @@ test('retirer puis « Annuler » rend la même taille et la même quantité', as
   await expect(toast(page)).toContainText('Ensemble Sira rouge retiré du panier');
 });
 
+// « dans votre panier » arrive après le vol de la photo, ou finit pendant que « Annuler » prend sa place.
+for (const vol of [true, false]) test(`le message d’ajout n’emporte jamais « Annuler », même si le téléphone se fige${vol ? ' pendant le vol de la photo' : ''}`, async ({ page }) => {
+  if (!vol) await page.addInitScript(() => localStorage.setItem('gc-vol', '1'));
+  await ajouter(page, 'ensemble-sira-rouge', 'M');
+  await ouvrirPanier(page);
+  const panier = page.getByRole('dialog', { name: 'Votre panier' });
+  const retirer = panier.getByRole('button', { name: 'Retirer Ensemble Sira rouge, taille M' });
+  await expect(retirer).toBeVisible();
+  // La page se fige 6,5 secondes juste après le toucher : plus que la durée du message.
+  await retirer.evaluate((b) => { (b as HTMLElement).click(); setTimeout(() => { const fin = performance.now() + 6500; while (performance.now() < fin); }, 30); });
+  await toast(page).getByRole('button', { name: 'Annuler' }).click({ timeout: 12_000 });
+  await expect(panier.getByRole('group', { name: /Sira rouge, taille M/ }).locator('output')).toHaveText('1');
+});
+
 test('un stock qui a baissé corrige le panier et le dit', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('gc-panier', JSON.stringify({ version: 1, state: { lignes: [
     { slug: 'ensemble-sira-rouge', varianteId: 'ex-rouge-m', quantite: 4 }, { slug: 'robe-awa-leopard', varianteId: 'ex-awa-s', quantite: 1 }, { slug: 'parti', varianteId: 'x', quantite: 1 },
