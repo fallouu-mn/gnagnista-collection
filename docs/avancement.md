@@ -142,14 +142,61 @@ Commencée le 24 décembre 2026, branche `admin`.
 - L’admin sur un vrai téléphone.
 
 ## Assemblage
-**À faire, demandé par Fallou le 24 décembre 2026**
-- « À porter à deux » ne doit pas dépendre d’articles fixes : prendre les articles reliés par « Compléter la tenue », et cacher la section s’il n’y en a pas. Aujourd’hui, `apps/web/src/shop/accueil/ADeux.tsx` relie deux photos à quatre adresses d’articles écrites dans le code.
-- Le serveur doit envoyer une adresse lisible pour les vidéos d’accueil. La boutique lit `accueil.videos[].id` tel quel : un identifiant Cloudinary seul ne se lit pas.
-- La fluidité de l’accueil est à mesurer et à améliorer, surtout à 820 px, sur une vraie tablette et un vrai téléphone. Point de départ à 820 px, sur le PC de travail sans carte graphique : 28 images par seconde une fois l’accueil ouvert (15 avant), 13 à 37 pendant le rideau (6 à 17 avant), avec d’autres programmes ouverts. Pistes : le zoom et la teinte sur trois vidéos à la fois, le ruban défilant.
 
-**À savoir**
-- `playwright.config.ts` et `apps/web/vite.config.ts` changent aussi sur la branche `admin` : garder les tests des deux sessions.
-- La base déjà remplie ne change pas avec `npm run db:seed` : y écrire les zones, le délai et les horaires depuis l’admin, page À propos.
+**Fait le 24 décembre 2026**
+- `admin` et `boutique` sont dans `main`. Le site marche avec le vrai serveur (`npm run recette`), sans données d’exemple.
+- « À porter à deux » montre deux articles reliés par « Compléter la tenue », en stock et avec photo. Sans lien, la section disparaît.
+- Le serveur envoie bien une adresse lisible pour les vidéos d’accueil, vérifié avec un faux Cloudinary.
+- Neon : les zones livrées, le délai et les horaires sont écrits dans les réglages. Rien d’autre n’a changé dans cette ligne.
+- Le code du site part compressé en brotli.
+- Le rideau (`apps/web/public/rideau.js`) et l’affiche de l’accueil arrivent avec la page, avant le code du site.
+
+**Recette** (`npm run recette` : vrai serveur, PostgreSQL neuf sur le PC, faux WhatsApp, Wave et Cloudinary, écran de 390 px)
+
+Ce qui passe :
+- Total exact avec 3 articles dont une promo ; prix changé panier ouvert ; taille épuisée entre-temps ; panier gardé après fermeture du navigateur
+- Prénom ou quartier manquant ; retrait sur place ; même article deux fois ; 10 ajouts de suite ; retirer puis « Annuler »
+- « Plus que 2 » pour une seule taille ; nouvelle catégorie et nouvelle taille dans les filtres ; promo visible tout de suite puis expirée seule ; confirmer puis annuler et stock
+- `/admin/products` sans connexion ; alerte de commande en 30 secondes ; « Pas reçu » rend les articles ; panneau de la capture après un retour
+- Visite complète venue de TikTok, dans l’ordre et reliée à la commande ; suivi refusé
+- Navigation rapide avec Retour ; animations réduites
+- Balises de partage (titre, prix, photo) dans la page envoyée à WhatsApp
+- Nouveau produit, catégorie, promo et texte À propos : visibles dans la boutique dès le chargement suivant
+
+Ce qui demande un vrai téléphone, ou une vraie personne :
+- L’aperçu d’un produit dans WhatsApp, une fois le site en ligne
+- Un petit paiement réel par Wave puis par Orange Money, avec le nom de Gnagna Diouf
+- L’ouverture depuis TikTok et Snapchat, puis WhatsApp
+- La publication d’un produit en moins de 2 minutes (2 secondes par un robot, ce qui ne prouve rien)
+- L’essai par 3 clientes sans aide
+- Toute la liste sur un Android et sur un iPhone
+
+Résultat : 27 essais sur 27. Avec les données d’exemple (`npm run e2e`) : 366 parcours réussis, 1 ignoré, 1 échec. Cet échec, « retirer puis Annuler » à 1280 px, ne revient pas en 12 essais de suite : le message avait expiré pendant que le PC était surchargé.
+
+**Performance**, sur le PC de travail (Core i5-5300U, autres programmes ouverts)
+
+| Mesure | Avant | Après | Objectif |
+| --- | --- | --- | --- |
+| Accueil à 390 px, processeur ralenti 4 fois, page ouverte | 30 img/s | 59 img/s | 60 |
+| Accueil à 390 px, pendant le défilement | 56 img/s | 56 img/s | 60 |
+| Accueil à 820 px, page ouverte | 28 img/s (session A) | 30 img/s | 60 |
+| Lighthouse mobile, accueil | 73 | 64, 65 et 72 | 85, **non atteint** |
+| Lighthouse mobile, boutique | 55 | 87 | 85 |
+| Lighthouse mobile, fiche produit | non mesuré | 88 | 85 |
+| Image principale de l’accueil, rideau retiré, 4G lente réelle | non mesuré | 2,1 s | 2,5 s |
+| Image principale de l’accueil, avec le rideau | non mesuré | 2,7 s | 2,5 s, **non atteint** |
+
+- La note de l’accueil n’est pas comparable avant et après : Lighthouse s’arrêtait sur le logo du rideau, il compte maintenant l’affiche dévoilée après l’animation. Le rideau de 2,8 s, voulu par le cahier, coûte des points.
+- D’un essai à l’autre, le blocage mesuré varie du simple au double sur ce PC. À refaire en ligne avec PageSpeed Insights.
+- À 820 px, trois vidéos jouent à la fois, comme dans la maquette : c’est ce qui limite. Pour aller plus vite, n’en jouer qu’une.
+- Lighthouse 13.9.1 échoue (`NO_NAVSTART`) sur toute page qui porte `Cross-Origin-Opener-Policy`. L’en-tête reste sur le site ; il est retiré par un relais local, pour la mesure seulement.
+- La boutique ne demande aucun fichier de l’admin : vérifié sur le réseau.
+
+**Sécurité** : routes admin, jetons, limites, textes échappés et historique du dépôt relus, sans problème relevé. `npm audit --omit=dev` signale 4 alertes « high » dans `effect` et `mysql2`, dépendances de l’outil `prisma` 7.10.1, version imposée. Le serveur en marche ne semble pas s’en servir. La correction proposée passe à Prisma 8 : à décider.
+
+**Reste à faire**
+- Envoyer une vraie photo sur Cloudinary puis l’effacer : les clés ne sont pas dans `.env`.
+- Repasser les contrôles sous Node 22.
 
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)

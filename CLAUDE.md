@@ -29,6 +29,7 @@ packages/shared       prix, message WhatsApp, paiement, schémas Zod, données d
 - `npm run dev:web` : site seul, avec les données d'exemple (`VITE_MOCK=1`)
 - `npm run check` : types, lint et tests. **Doit passer avant chaque commit.**
 - `npm run e2e` : parcours Playwright
+- `npm run recette` : la recette du cahier des charges, avec le vrai serveur et une base neuve
 - `npm run db:migrate`, `npm run db:seed`, `npm run admin:create`
 
 ## Règles qui ne se discutent pas

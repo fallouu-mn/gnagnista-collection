@@ -39,6 +39,7 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Vidéo d'un article et « mise en avant »** : pas avant l'ouverture. Les champs restent dans le contrat, mais ni la fiche de l'admin, ni la boutique, ni le serveur ne les montrent. Une vidéo déjà enregistrée est conservée.
 - **Vidéo d'accueil** : 15 secondes et 60 Mo au plus.
 - **Prix d'une promo en pourcentage** : `prixReduit` de `packages/shared` est le seul calcul, arrondi au franc. Le serveur l'enregistre, l'admin le montre avant.
+- **Rideau d'arrivée** : `apps/web/public/rideau.js` le pose avant le chargement du site, la boutique le lève. L'animation couvre l'attente au lieu de s'y ajouter. L'affiche de l'accueil est mise dans la page par le serveur, et gardée une minute en mémoire.
 
 ## Sujets sensibles
 
