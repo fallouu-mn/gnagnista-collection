@@ -9,13 +9,31 @@ const Schema = z.object({
   SITE_URL: z.url().default('http://localhost:3000'),
   DATABASE_URL: facultatif,
   SESSION_SECRET: facultatif,
+  CLOUDINARY_CLOUD_NAME: facultatif,
+  CLOUDINARY_API_KEY: facultatif,
+  CLOUDINARY_API_SECRET: facultatif,
+  ORANGE_CLIENT_ID: facultatif,
+  ORANGE_CLIENT_SECRET: facultatif,
+  ORANGE_CODE_MARCHAND: facultatif,
 }).superRefine((c, ctx) => {
   if (c.NODE_ENV !== 'production') return;
   if (!c.DATABASE_URL) ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'obligatoire en production' });
   if ((c.SESSION_SECRET?.length ?? 0) < 32) ctx.addIssue({ code: 'custom', path: ['SESSION_SECRET'], message: '32 caractères au moins en production' });
 });
 
-export interface Config { production: boolean; port: number; siteUrl: string; databaseUrl: string | undefined; sessionSecret: string | undefined }
+export interface AccesCloudinary { cloudName: string; apiKey: string; apiSecret: string }
+export interface AccesOrange { clientId: string; clientSecret: string; codeMarchand: string }
+
+export interface Config {
+  production: boolean;
+  port: number;
+  siteUrl: string;
+  databaseUrl: string | undefined;
+  sessionSecret: string | undefined;
+  /** null tant que les trois variables ne sont pas remplies. */
+  cloudinary: AccesCloudinary | null;
+  orange: AccesOrange | null;
+}
 
 export function lireConfig(env: NodeJS.ProcessEnv): Config {
   const lu = Schema.safeParse(env);
@@ -24,7 +42,13 @@ export function lireConfig(env: NodeJS.ProcessEnv): Config {
     throw new Error(`Configuration incomplète : ${lu.error.issues.map((i) => `${i.path.join('.')} (${i.message})`).join(', ')}`);
   }
   const c = lu.data;
-  return { production: c.NODE_ENV === 'production', port: c.PORT, siteUrl: c.SITE_URL.replace(/\/$/, ''), databaseUrl: c.DATABASE_URL, sessionSecret: c.SESSION_SECRET };
+  const { CLOUDINARY_CLOUD_NAME: cloudName, CLOUDINARY_API_KEY: apiKey, CLOUDINARY_API_SECRET: apiSecret } = c;
+  const { ORANGE_CLIENT_ID: clientId, ORANGE_CLIENT_SECRET: clientSecret, ORANGE_CODE_MARCHAND: codeMarchand } = c;
+  return {
+    production: c.NODE_ENV === 'production', port: c.PORT, siteUrl: c.SITE_URL.replace(/\/$/, ''), databaseUrl: c.DATABASE_URL, sessionSecret: c.SESSION_SECRET,
+    cloudinary: cloudName && apiKey && apiSecret ? { cloudName, apiKey, apiSecret } : null,
+    orange: clientId && clientSecret && codeMarchand ? { clientId, clientSecret, codeMarchand } : null,
+  };
 }
 
 /** Charge le .env de la racine s'il existe. Les variables déjà posées par l'hébergeur gagnent. */

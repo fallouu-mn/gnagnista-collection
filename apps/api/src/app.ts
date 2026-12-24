@@ -1,6 +1,7 @@
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Config } from './config';
+import type { Contexte } from './contexte';
 import { gererErreurs, routeInconnue } from './erreurs';
 import { type Journal, journalRequetes } from './journal';
 import { routesApi } from './routes';
@@ -9,11 +10,13 @@ import { servirSite } from './site';
 interface Options {
   config: Pick<Config, 'siteUrl'>;
   journal: Journal;
+  /** Absent si DATABASE_URL est vide : seul /api/sante répond alors. */
+  contexte?: Contexte;
   /** Dossier du site construit. Absent en développement : Vite le sert. */
   dossierSite?: string;
 }
 
-export function creerApp({ config, journal, dossierSite }: Options): Express {
+export function creerApp({ config, journal, contexte, dossierSite }: Options): Express {
   const app = express();
   app.set('trust proxy', 1);
   app.use(helmet({
@@ -30,7 +33,7 @@ export function creerApp({ config, journal, dossierSite }: Options): Express {
     },
   }));
 
-  app.use('/api', journalRequetes(journal), express.json({ limit: '100kb' }), routesApi(), routeInconnue);
+  app.use('/api', journalRequetes(journal), express.json({ limit: '100kb' }), routesApi(contexte), routeInconnue);
   if (dossierSite) app.use(servirSite(dossierSite));
   app.use(gererErreurs(journal));
   return app;

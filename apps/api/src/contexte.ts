@@ -1,0 +1,25 @@
+import type { Base } from './base';
+import type { Config } from './config';
+import type { Journal } from './journal';
+import { creerLimites, type Limites } from './limites';
+import type { FournisseurLien } from './paiement/fournisseur';
+import { creerOrange } from './paiement/orange';
+
+/** Ce dont les services ont besoin. Les tests remplacent l'horloge, le réseau et Orange. */
+export interface Contexte {
+  base: Base;
+  config: Config;
+  journal: Journal;
+  maintenant: () => Date;
+  limites: Limites;
+  orange: FournisseurLien;
+  /** Appels à Cloudinary. */
+  reseau: typeof fetch;
+}
+
+export type OptionsContexte = Pick<Contexte, 'base' | 'config' | 'journal'> & Partial<Contexte>;
+
+export function creerContexte(o: OptionsContexte): Contexte {
+  const maintenant = o.maintenant ?? (() => new Date());
+  return { maintenant, limites: creerLimites(maintenant), orange: creerOrange(o.config.orange), reseau: fetch, ...o };
+}

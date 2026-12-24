@@ -9,12 +9,15 @@ export class ErreurApi extends Error {
     readonly statut: number,
     readonly code: string,
     message: string,
-    readonly options: { champs?: Record<string, string>; suite?: Record<string, unknown> } = {},
+    readonly options: { champs?: Record<string, string>; suite?: Record<string, unknown>; entetes?: Record<string, string> } = {},
   ) {
     super(message);
     this.name = 'ErreurApi';
   }
 }
+
+/** Un champ refusé par une règle que Zod ne peut pas vérifier seul, comme une catégorie disparue. */
+export const champInvalide = (champ: string, message: string) => new ErreurApi(400, 'CHAMPS_INVALIDES', message, { champs: { [champ]: message } });
 
 export const introuvable = (message = 'Cette page n’existe pas.') => new ErreurApi(404, 'INTROUVABLE', message);
 
@@ -43,6 +46,6 @@ export function gererErreurs(journal: Journal): ErrorRequestHandler {
     if (!connue) journal.error(resumeErreur(erreur), 'erreur imprévue');
     const e = connue ?? new ErreurApi(500, 'ERREUR_SERVEUR', 'Un problème est survenu de notre côté. Réessayez dans un instant.');
     const corps: ErreurContrat = { erreur: { code: e.code, message: e.message, ...(e.options.champs && { champs: e.options.champs }) } };
-    res.status(e.statut).json({ ...e.options.suite, ...corps });
+    res.status(e.statut).set(e.options.entetes ?? {}).json({ ...e.options.suite, ...corps });
   };
 }

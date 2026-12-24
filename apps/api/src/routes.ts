@@ -1,7 +1,9 @@
 import { Router } from 'express';
+import type { Contexte } from './contexte';
+import { routesBoutique } from './routes/boutique';
 
-/** Toutes les routes de l'API. La session B ajoute les siennes ici : une route appelle un service testable. */
-export function routesApi(): Router {
+/** Toutes les routes de l'API. Une route lit la demande et appelle un service ; la logique est dans src/services. */
+export function routesApi(contexte?: Contexte): Router {
   const api = Router();
 
   // Ne touche pas à la base : l'hébergeur l'appelle souvent, et Neon ne pourrait plus se mettre en veille.
@@ -9,5 +11,6 @@ export function routesApi(): Router {
     res.json({ statut: 'ok' });
   });
 
+  if (contexte) api.use(routesBoutique(contexte));
   return api;
 }
