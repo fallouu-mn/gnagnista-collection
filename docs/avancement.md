@@ -51,29 +51,35 @@ Commencée le 24 décembre 2026, branche `boutique`.
 - Musique d’ambiance : carte « Un peu de musique ? », puis bouton fixe en bas à gauche. Chargée au toucher seulement, coupée quand la page est cachée, absente de l’admin.
 - Étape 8, ruban : dessiné au défilement et fini en nœud, ruban défilant entre l’ouverture et les promos.
 - Étape 9, visites : actions groupées et envoyées quand la page passe à l’arrière-plan (ou toutes les 15 secondes), numéro anonyme, provenance (« ?src=tiktok » dans un lien partagé), refus dans le pied de page.
-- Accueil allégé : les vidéos attendent la levée du rideau, et le ruban défilant ne dessine que les lettres utiles. À 820 px, sans carte graphique, on passe de 15 à 28 images par seconde.
-- Parcours complets (WhatsApp, Wave, Orange Money, clavier seul, animations réduites) verts à 390, 820 et 1280 px avec les données d’exemple : 197 tests passés, 1 sauté. Pas encore essayé avec le vrai serveur, ni sur un vrai téléphone.
+- Accueil allégé : la page ne se dessine plus derrière le rideau, les vidéos attendent sa levée, et le ruban défilant ne dessine que les lettres utiles. À 820 px, sans carte graphique, on passe de 15 à 28 images par seconde.
+- Parcours complets (WhatsApp, Wave, Orange Money, clavier seul, animations réduites) verts à 390, 820 et 1280 px avec les données d’exemple : aucun échec. Pas encore essayé avec le vrai serveur, ni sur un vrai téléphone.
 
 **À savoir**
-- Les tests de la boutique sont dans `apps/web/src/shop`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/shop/e2e`. Vitest : `npx vitest run --dir src/shop`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore.
+- Les tests de la boutique sont dans `apps/web/src/shop`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/shop/e2e`. Vitest : `npx vitest run --dir src/shop`, depuis `apps/web`. `npm run check` et `npm run e2e` les lancent aussi, ces derniers sur le site construit. Un seul `npm run e2e` à la fois sur le PC : les ports 5174 et 5175 sont fixes.
 - Le contrat ne donne pas la liste des tailles et des couleurs en ligne. Le panneau « Filtrer et trier » lit donc chaque fiche à son ouverture. À remplacer par un champ de `GET /api/products` si le catalogue grossit.
-- `e2e/pages.spec.ts` attend encore les titres provisoires (« Accueil », « Produit », « À propos »). À mettre à jour, hors du dossier de la session : « Gnagnista Collection. Entrez, on vous habille. », « Robe Awa léopard » et « Gnagna Diouf ».
-- L’accueil lit la vidéo à l’adresse donnée par `accueil.videos[].id`. Le serveur doit donc envoyer une adresse lisible, pas seulement un identifiant Cloudinary.
-- La section « À porter à deux » relie deux photos fixes à quatre articles, par leur adresse (`accueil/ADeux.tsx`). Un duo dont un article n’est plus en ligne disparaît. À rendre réglable dans l’admin si Gnagna veut changer ces photos.
 - Le message « Me prévenir » est écrit dans la boutique : `packages/shared` n’en a pas.
 
 **Il manque, de Gnagna**
-- Les zones livrées, les conditions d’échange et les horaires : ces lignes restent cachées.
-- De vrais avis, avec l’accord des clientes : la section reste cachée.
+- Les conditions d’échange : la ligne reste cachée. Zones (partout au Sénégal et dans le monde, selon le livreur), délai (moins de 24 h au Sénégal) et horaires (24 h sur 24, 7 jours sur 7) confirmés le 24 décembre 2026.
+- Le délai de livraison hors du Sénégal.
+- Le texte de vrais avis, avec l’accord des clientes : la section reste cachée. Dès réception, à saisir dans l’admin.
 
 ## Session B, serveur
 ## Session C, admin
 ## Assemblage
+**À faire, demandé par Fallou le 24 décembre 2026**
+- « À porter à deux » ne doit pas dépendre d’articles fixes : prendre les articles reliés par « Compléter la tenue », et cacher la section s’il n’y en a pas. Aujourd’hui, `apps/web/src/shop/accueil/ADeux.tsx` relie deux photos à quatre adresses d’articles écrites dans le code.
+- Le serveur doit envoyer une adresse lisible pour les vidéos d’accueil. La boutique lit `accueil.videos[].id` tel quel : un identifiant Cloudinary seul ne se lit pas.
+- La fluidité de l’accueil est à mesurer et à améliorer, surtout à 820 px, sur une vraie tablette et un vrai téléphone. Point de départ à 820 px, sur le PC de travail sans carte graphique : 28 images par seconde une fois l’accueil ouvert (15 avant), 13 à 37 pendant le rideau (6 à 17 avant), avec d’autres programmes ouverts. Pistes : le zoom et la teinte sur trois vidéos à la fois, le ruban défilant.
+
+**À savoir**
+- `playwright.config.ts` et `apps/web/vite.config.ts` changent aussi sur la branche `admin` : garder les tests des deux sessions.
+- La base déjà remplie ne change pas avec `npm run db:seed` : y écrire les zones, le délai et les horaires depuis l’admin, page À propos.
 
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock
-- Zones de livraison, échanges, horaires de réponse
+- Conditions d’échange, délai de livraison hors du Sénégal
 - Accord des deux personnes filmées, et du photographe
 - Trois vrais avis
 - Nom de domaine
