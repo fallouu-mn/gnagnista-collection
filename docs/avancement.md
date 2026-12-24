@@ -13,13 +13,10 @@ Terminé le 23 décembre 2026.
 **Fait**
 - Espaces npm, TypeScript 6.0.3, ESLint, tous les scripts de `CLAUDE.md`, plus `npm run build`, `npm start` et `npm run db:deploy` (migrations en production).
 - Serveur : `/api/sante`, erreurs au format du contrat, `helmet`, journal sans donnée personnelle, site construit servi en production (8 tests).
-- Base : première migration et `db:seed`, essayés sur un PostgreSQL 14 local et jetable. **Pas encore essayés sur Neon.**
+- Base : première migration et `db:seed` en place sur Neon depuis le 24 décembre 2026 (3 catégories, 5 produits d'exemple, aucun avis publié).
 - Données d'exemple : `packages/shared/src/exemples.ts`. Leurs promos finissent toujours 8 jours plus tard.
 - Site : 6 routes avec des pages vides, admin chargé à part, composants de `src/ui`, client de données en deux versions (10 tests).
 - Playwright : 34 tests, à 390 et 1280 px.
-
-**Reste, avant la session B**
-- `DATABASE_URL` est vide dans `.env` : coller l'adresse Neon, puis lancer `npm run db:migrate` et `npm run db:seed`.
 
 **Reste, avant la mise en ligne**
 - Relancer `npm run check`, `npm run build` et `npm run e2e` sous Node 22 : tout n'a été essayé que sous Node 26.
