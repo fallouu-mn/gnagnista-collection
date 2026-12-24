@@ -15,6 +15,19 @@ test.describe('première visite', () => {
     await expect(rideau).toHaveCount(0);
   });
 
+  test('sous le rideau, aucune vidéo ne se télécharge ; elle part quand il se lève', async ({ page }) => {
+    const demandees: string[] = [];
+    page.on('request', (r) => { if (r.url().endsWith('.mp4')) demandees.push(r.url()); });
+    await page.goto('/');
+    await expect(page.locator('section[aria-label="Vidéos des collections"] video').first()).toBeAttached();
+    // Le logo se dessine pendant 1,9 s : on regarde avant la fin.
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => sessionStorage.getItem('gc-rideau'))).toBeNull();
+    expect(demandees).toEqual([]);
+    await page.getByTestId('rideau').click();
+    await expect.poll(() => page.locator('section[aria-label="Vidéos des collections"] video').first().evaluate((v) => !(v as HTMLVideoElement).paused)).toBe(true);
+  });
+
   test('un toucher lève le rideau sans attendre', async ({ page }) => {
     await page.goto('/');
     await page.getByTestId('rideau').click();

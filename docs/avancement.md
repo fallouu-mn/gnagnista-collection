@@ -50,10 +50,21 @@ Commencée le 24 décembre 2026, branche `boutique`.
 - Étape 7, À propos : couverture avec le nom derrière la tête, son texte, Miss Grand Bal 2025, parcours et infos pratiques. Une ligne vide reste cachée.
 - Musique d’ambiance : carte « Un peu de musique ? », puis bouton fixe en bas à gauche. Chargée au toucher seulement, coupée quand la page est cachée, absente de l’admin.
 - Étape 8, ruban : dessiné au défilement et fini en nœud, ruban défilant entre l’ouverture et les promos.
+- Étape 9, visites : actions groupées et envoyées quand la page passe à l’arrière-plan (ou toutes les 15 secondes), numéro anonyme, provenance (« ?src=tiktok » dans un lien partagé), refus dans le pied de page.
+- Accueil allégé : les vidéos attendent la levée du rideau, et le ruban défilant ne dessine que les lettres utiles. À 820 px, sans carte graphique, on passe de 15 à 28 images par seconde.
+- Parcours complets (WhatsApp, Wave, Orange Money, clavier seul, animations réduites) verts à 390, 820 et 1280 px avec les données d’exemple : 197 tests passés, 1 sauté. Pas encore essayé avec le vrai serveur, ni sur un vrai téléphone.
 
 **À savoir**
 - Les tests de la boutique sont dans `apps/web/src/shop`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/shop/e2e`. Vitest : `npx vitest run --dir src/shop`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore.
 - Le contrat ne donne pas la liste des tailles et des couleurs en ligne. Le panneau « Filtrer et trier » lit donc chaque fiche à son ouverture. À remplacer par un champ de `GET /api/products` si le catalogue grossit.
+- `e2e/pages.spec.ts` attend encore les titres provisoires (« Accueil », « Produit », « À propos »). À mettre à jour, hors du dossier de la session : « Gnagnista Collection. Entrez, on vous habille. », « Robe Awa léopard » et « Gnagna Diouf ».
+- L’accueil lit la vidéo à l’adresse donnée par `accueil.videos[].id`. Le serveur doit donc envoyer une adresse lisible, pas seulement un identifiant Cloudinary.
+- La section « À porter à deux » relie deux photos fixes à quatre articles, par leur adresse (`accueil/ADeux.tsx`). Un duo dont un article n’est plus en ligne disparaît. À rendre réglable dans l’admin si Gnagna veut changer ces photos.
+- Le message « Me prévenir » est écrit dans la boutique : `packages/shared` n’en a pas.
+
+**Il manque, de Gnagna**
+- Les zones livrées, les conditions d’échange et les horaires : ces lignes restent cachées.
+- De vrais avis, avec l’accord des clientes : la section reste cachée.
 
 ## Session B, serveur
 ## Session C, admin

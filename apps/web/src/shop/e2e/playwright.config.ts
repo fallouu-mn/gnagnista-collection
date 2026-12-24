@@ -11,7 +11,8 @@ const telephone = { hasTouch: true, isMobile: true };
 export default defineConfig({
   testDir: '.',
   outputDir: '../../../../../test-results/boutique',
-  workers: 3,
+  // L'accueil joue des vidéos, dessinées ici sans carte graphique : à trois en parallèle, les pages se ralentissent entre elles.
+  workers: 2,
   timeout: 25_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

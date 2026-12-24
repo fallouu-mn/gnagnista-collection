@@ -7,6 +7,8 @@ import { useAlEcran } from '../outils';
 const VAGUE = 'M-60 78C240 8 420 150 720 84S1220 10 1500 88';
 const SEPARE = '   ✦   ';
 const TEINTES = [['0', '#fbc4d6'], ['.2', '#fff'], ['.38', '#f9a9c4'], ['.6', '#ffe9f0'], ['.8', '#f7a0be'], ['1', '#fbd3e0']] as const;
+/** La vague mesure 1 575 ; une lettre, au moins 10. Juste assez de copies pour la couvrir : chaque lettre est replacée à chaque image. */
+const copies = (motif: string) => Math.ceil(1600 / (motif.length * 10)) + 1;
 /** Pixels du dessin par milliseconde. */
 const VITESSE = 0.055;
 
@@ -27,8 +29,8 @@ export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Re
     let largeur = 0;
     const pas = (maintenant: number) => {
       image = requestAnimationFrame(pas);
-      // Mesurée une fois la police chargée.
-      if (!largeur && document.fonts.status === 'loaded') largeur = t.getSubStringLength(0, motif.length);
+      // Mesurée une fois la police chargée et les lettres posées sur la vague.
+      if (!largeur && document.fonts.status === 'loaded' && t.getNumberOfChars() >= motif.length) largeur = t.getSubStringLength(0, motif.length);
       if (largeur) ou.current = (ou.current + Math.min(60, maintenant - avant) * VITESSE) % largeur;
       avant = maintenant;
       t.setAttribute('startOffset', String(-ou.current));
@@ -45,7 +47,7 @@ export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Re
         </defs>
         <path d={VAGUE} transform="translate(0 7)" fill="none" stroke="#a80c45" strokeOpacity={0.35} strokeWidth={58} />
         <path d={VAGUE} fill="none" stroke="url(#satin-defilant)" strokeWidth={58} />
-        <text dy="9" className="fill-noir font-titre text-[31px] whitespace-pre tablette:text-[27px]"><textPath ref={texte} href="#vague">{motif.repeat(6)}</textPath></text>
+        <text dy="9" className="fill-noir font-titre text-[31px] whitespace-pre tablette:text-[27px]"><textPath ref={texte} href="#vague">{motif.repeat(copies(motif))}</textPath></text>
       </svg>
     </div>
   );
