@@ -34,6 +34,14 @@ test('liste : à traiter d’abord, recherche et statuts', async ({ page }) => {
   await page.getByRole('button', { name: 'Toutes' }).click();
   await page.getByRole('searchbox').fill('0054');
   await expect(liste(page)).toHaveText([/Aminata/]);
+  // Une saisie rapide ne perd aucune lettre, et l'onglet remet la liste entière.
+  await page.getByRole('searchbox').fill('');
+  await page.getByRole('searchbox').pressSequentially('sokhna');
+  await expect(page.getByRole('searchbox')).toHaveValue('sokhna');
+  await expect(liste(page)).toHaveText([/Sokhna/]);
+  await page.getByRole('navigation').getByRole('link', { name: /Commandes/ }).click();
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await expect(liste(page)).toHaveCount(4);
   await page.getByRole('searchbox').fill('Coumba');
   await expect(page.getByText('Regardez aussi dans « Paiement attendu ».')).toBeVisible();
 });

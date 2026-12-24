@@ -9,6 +9,7 @@ import { Attente, Vide } from '../composants/Attente';
 import { BoutonSupprimer } from '../composants/BoutonSupprimer';
 import { MessageErreur } from '../composants/MessageErreur';
 import { LIEN, Page, Sous, useRetour } from '../composants/Page';
+import { useVoirErreur } from '../composants/useVoirErreur';
 import { type Domaine, montrerErreur, requetes, useAction, useAnnulation } from '../donnees';
 import { ChoixPhoto } from '../medias/ChoixPhoto';
 import { usePhoto } from '../medias/usePhoto';
@@ -36,6 +37,7 @@ function Formulaire({ c, toutes, siens }: { c: CategorieAdmin; toutes: Categorie
   const [visible, setVisible] = useState(c.visible);
   const [guide, setGuide] = useState<LigneGuide[]>(c.guideTailles ?? []);
   const [erreurs, setErreurs] = useState<{ nom?: string; guide?: string }>({});
+  useVoirErreur(erreurs);
   const photo = usePhoto(c.image);
 
   const { lancer, enCours } = useAction((m: ModifCategorie) => admin.modifierCategorie(c.id, m), {

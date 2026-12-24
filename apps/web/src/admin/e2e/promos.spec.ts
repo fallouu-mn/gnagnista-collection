@@ -14,6 +14,7 @@ test('met deux articles en promo avec une date de fin, puis annule', async ({ pa
   await page.getByRole('button', { name: 'Mettre en promo' }).click();
   await expect(page.getByText('Choisissez une réduction entre 1 et 90 %.')).toBeVisible();
   await expect(page.getByText('Choisissez au moins un article.')).toBeVisible();
+  await expect(page.getByText('Choisissez une réduction entre 1 et 90 %.')).toBeInViewport({ ratio: 1 });
 
   await page.getByRole('button', { name: '−30 %' }).click();
   await expect(page.getByText('La cliente verra −30 %')).toBeVisible();

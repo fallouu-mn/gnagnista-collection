@@ -9,6 +9,7 @@ import { Attente, Vide } from '../composants/Attente';
 import { BoutonSupprimer } from '../composants/BoutonSupprimer';
 import { MessageErreur } from '../composants/MessageErreur';
 import { Page, useRetour } from '../composants/Page';
+import { useVoirErreur } from '../composants/useVoirErreur';
 import { montrerErreur, requetes, useAction, useAnnulation } from '../donnees';
 import { avecReponse, blocage, messageDemande, REPONSES, reponseDe } from './demande';
 
@@ -41,6 +42,7 @@ function Formulaire({ existant, depart }: { existant?: AvisAdmin; depart: Saisie
   const annulation = useAnnulation();
   const [s, setS] = useState(() => saisieDe(depart));
   const [erreurs, setErreurs] = useState<{ nom?: string; message?: string; accord?: string }>({});
+  useVoirErreur(erreurs);
   const changer = (m: Partial<Saisie>) => { setErreurs({}); setS((avant) => ({ ...avant, ...m })); };
 
   const garde = useAction((a: Saisie) => (existant ? admin.modifierAvis(existant.id, a) : admin.creerAvis(a)), {

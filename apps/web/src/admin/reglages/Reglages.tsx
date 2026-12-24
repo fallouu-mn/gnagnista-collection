@@ -9,6 +9,7 @@ import { ChampMotDePasse } from '../composants/ChampMotDePasse';
 import { Etiquette, Ligne } from '../composants/Ligne';
 import { Page, Sous } from '../composants/Page';
 import { Quantite } from '../composants/Quantite';
+import { useVoirErreur } from '../composants/useVoirErreur';
 import { montrerErreur, requetes, useAction, useAnnulation } from '../donnees';
 import { pluriel } from '../outils';
 import { avantDe, type ErreursReglages, lireReglages, type SaisieReglages, saisieDe, versNumero } from './modele';
@@ -28,6 +29,7 @@ function Formulaire({ r, remettre }: { r: ReglagesAdmin; remettre: () => void })
   const annulation = useAnnulation();
   const [s, setS] = useState(() => saisieDe(r));
   const [erreurs, setErreurs] = useState<ErreursReglages>({});
+  useVoirErreur(erreurs);
   /** Ce qui attend le mot de passe. */
   const [garde, setGarde] = useState<Envoi | null>(null);
   const [erreurMotDePasse, setErreurMotDePasse] = useState<string>();

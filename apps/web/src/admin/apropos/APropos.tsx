@@ -6,6 +6,7 @@ import { ErreurAffichable } from '../../donnees/transport';
 import { Bouton, BoutonLien, Champ, ChampTexte, toast } from '../../ui';
 import { Attente } from '../composants/Attente';
 import { Page } from '../composants/Page';
+import { useVoirErreur } from '../composants/useVoirErreur';
 import { montrerErreur, requetes, useAction, useAnnulation } from '../donnees';
 import { ChoixPhoto } from '../medias/ChoixPhoto';
 import { usePhoto } from '../medias/usePhoto';
@@ -25,6 +26,7 @@ function Formulaire({ depart, remettre }: { depart: Apropos; remettre: () => voi
   const annulation = useAnnulation();
   const [textes, setTextes] = useState(depart);
   const [erreurs, setErreurs] = useState<Partial<Record<keyof Apropos, string>>>({});
+  useVoirErreur(erreurs);
   const photo = usePhoto(depart.photo);
   const actuel: Apropos = { ...textes, photo: photo.valeur };
   const n = completion(actuel);

@@ -14,6 +14,7 @@ import { brouillon } from './brouillon';
 import { EtapeInfos } from './EtapeInfos';
 import { EtapePhotos } from './EtapePhotos';
 import { EtapeTailles } from './EtapeTailles';
+import { useVoirErreur } from '../composants/useVoirErreur';
 import { depuisProduit, type Erreurs, erreursDe, type Etape, ETAPES, type Fiche, ficheVide, NOM_ETAPE, type PhotoFiche, stocksDe } from './modele';
 import { useEnregistrer } from './useEnregistrer';
 import { usePhotos } from './usePhotos';
@@ -46,6 +47,7 @@ function Formulaire({ categories, produit }: { categories: CategorieAdmin[]; pro
   const [fiche, setFiche] = useState<Fiche>(() => repris ?? vierge());
   const touchee = useRef(repris !== null);
   const [erreurs, setErreurs] = useState<Erreurs>({});
+  useVoirErreur(erreurs);
   const [apercu, setApercu] = useState(false);
   const [attente, setAttente] = useState(false);
   const enregistrer = useEnregistrer(depart);

@@ -99,9 +99,23 @@ Commencée le 24 décembre 2026, branche `admin`.
 - Étape 8, témoignages (`/admin/temoignages`) : message WhatsApp prêt (1, 2 ou 3), réponse recopiée, publication refusée sans accord ni texte, masquer, supprimer. Une commande livrée mène à son avis.
 - Étape 9, réglages (`/admin/reglages`) : numéro WhatsApp, numéro de paiement, bénéficiaire, lien Wave vérifié par `lienWaveValide` avec un encadré d’aide, état d’Orange Money, seuil de stock, réseaux. Un champ de paiement ou le numéro WhatsApp redemande le mot de passe. Accueil du site : phrases et vidéos (ajouter, ordonner, lier, retirer), avec une image d’attente tirée de la vidéo.
 - Étape 10, visites et journal (`/admin/visites`) : aujourd’hui, 7 ou 30 jours, parcours, provenances, produits vus, mis au panier et commandés. L’écart avec la période précédente reste caché tant qu’elle vaut 0. Journal par jour, provenance ou « panier rempli sans commande », puis le détail d’une visiteuse, relié à sa commande.
+- Après un refus, l’écran va jusqu’au premier message d’erreur : il ne reste jamais caché sous les boutons.
 
 **À savoir**
-- Les tests de l'admin sont dans `apps/web/src/admin`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/admin/e2e` (390 et 820 px). Vitest : `npx vitest run --dir src/admin`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore.
+- Les tests de l'admin sont dans `apps/web/src/admin`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/admin/e2e` (390 et 820 px). Vitest : `npx vitest run --dir src/admin`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore : à brancher à l'assemblage.
+- « Annuler » n’est pas proposé après « Argent reçu », « Pas reçu » et « Livrée » : `PASSAGES` n’a pas de retour vers « À vérifier » ni vers « Confirmée ». Une commande annulée peut se rouvrir.
+- Annuler la suppression d’une catégorie la recrée. Si elle avait été renommée avant, son adresse (`?categorie=…`) change.
+- Une vidéo d’accueil de plus de 15 secondes ou de 60 Mo est refusée, avec une explication. Ces deux limites sont un choix de cette session.
+- Avec les données d'exemple, une photo ajoutée vit le temps de la page : elle disparaît après un rechargement.
+
+**Reste à décider**
+- La vidéo d’un article et la « mise en avant » existent dans le contrat, mais la fiche ne les propose pas : ni la boutique ni le serveur ne les affichent. Une vidéo déjà enregistrée est conservée.
+- `packages/shared` n’a pas de fonction qui calcule un prix à partir d’un pourcentage. L’écran des promos montre « −20 % » avant d’enregistrer, puis le prix calculé par le serveur. Une fonction partagée permettrait de le montrer avant.
+
+**Pas encore vérifié**
+- Un vrai envoi vers Cloudinary : essayé seulement avec un faux Cloudinary, qui contrôle les champs et la signature.
+- L’emplacement et la forme du lien dans l’app Wave Business : aucune page officielle ne les décrit. L’encadré reste donc général, à préciser avec l’app sous les yeux.
+- L’admin sur un vrai téléphone.
 
 ## Assemblage
 

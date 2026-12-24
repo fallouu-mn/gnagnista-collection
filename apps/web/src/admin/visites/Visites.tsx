@@ -1,11 +1,11 @@
 import type { Statistiques } from '@gnagnista/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
 import { GroupePuces, Puce } from '../../ui';
 import { Attente, Vide } from '../composants/Attente';
 import { Etiquette, Ligne, Liste } from '../composants/Ligne';
 import { LIEN, Page, Sous } from '../composants/Page';
+import { useFiltres } from '../composants/useFiltres';
 import { requetes } from '../donnees';
 import { dateLongue, JOUR, jourDe, pluriel, quand } from '../outils';
 import { Barres } from './Barres';
@@ -15,15 +15,8 @@ import { nomProvenance, type Periode, PROVENANCES, venue } from './textes';
 const PERIODES: { jours: Periode; nom: string }[] = [{ jours: 1, nom: 'Aujourd’hui' }, { jours: 7, nom: '7 jours' }, { jours: 30, nom: '30 jours' }];
 
 export function Visites() {
-  // Période et filtres dans l'adresse : au retour d'une visiteuse, l'écran est comme on l'a laissé.
-  const [adresse, changerAdresse] = useSearchParams();
+  const [adresse, regler] = useFiltres();
   const jours = PERIODES.find((p) => String(p.jours) === adresse.get('jours'))?.jours ?? 7;
-  const regler = (cle: string, valeur: string) => changerAdresse((avant) => {
-    const a = new URLSearchParams(avant);
-    if (valeur) a.set(cle, valeur);
-    else a.delete(cle);
-    return a;
-  }, { replace: true, preventScrollReset: true });
   const statistiques = useQuery({ ...requetes.statistiques(jours), placeholderData: keepPreviousData });
   return (
     <Page titre="Visites" parent="/admin/plus">
@@ -119,7 +112,7 @@ const CASE = 'mt-1.5 min-h-[52px] w-full min-w-0 rounded-champ border-[1.5px] bo
 const PAR_PAGE = 20;
 const ilYA = (jours: number) => jourDe(new Date(Date.now() - jours * JOUR));
 
-function Journal({ adresse, regler }: { adresse: URLSearchParams; regler: (cle: string, valeur: string) => void }) {
+function Journal({ adresse, regler }: { adresse: URLSearchParams; regler: ReturnType<typeof useFiltres>[1] }) {
   const jour = /^\d{4}-\d{2}-\d{2}$/.exec(adresse.get('jour') ?? '')?.[0] ?? '';
   const provenance = PROVENANCES.find((p) => p === adresse.get('provenance')) ?? '';
   const panier = adresse.get('panier') === '1';

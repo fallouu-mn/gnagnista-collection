@@ -1,20 +1,21 @@
 import { fcfa, type ProduitAdmin } from '@gnagnista/shared';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { BoutonLien, DOUX } from '../../ui';
 import { Attente, Vide } from '../composants/Attente';
 import { Etiquette, Ligne, Liste } from '../composants/Ligne';
 import { LIEN, Page } from '../composants/Page';
 import { Recherche } from '../composants/Recherche';
+import { useFiltres } from '../composants/useFiltres';
 import { requetes } from '../donnees';
 import { chercher, corbeille, couverture, enPromo, horsCorbeille, prixDe, reductionDe, stockTotal } from './calculs';
 
 export function Produits() {
   const produits = useQuery(requetes.produits());
   const { data: categories = [] } = useQuery(requetes.categories());
-  const [adresse, changerAdresse] = useSearchParams();
-  const mots = adresse.get('q') ?? '';
+  const [filtres, regler] = useFiltres();
+  const mots = filtres.get('q') ?? '';
   // Donné par la fiche : l'article publié glisse à sa place.
   const publie = (useLocation().state as { publie?: string } | null)?.publie;
   const nomCategorie = (id: string) => categories.find((c) => c.id === id)?.nom ?? '';
@@ -28,7 +29,7 @@ export function Produits() {
           const jetes = corbeille(tous).length;
           return (
             <>
-              {visibles.length > 0 && <Recherche nom="Chercher un produit" valeur={mots} changer={(q) => changerAdresse(q ? { q } : {}, { replace: true })} />}
+              {visibles.length > 0 && <Recherche nom="Chercher un produit" valeur={mots} changer={(q) => regler('q', q)} />}
               {visibles.length === 0 && <Vide>Votre boutique est vide. Ajoutez votre premier produit : trois photos suffisent pour commencer.</Vide>}
               {visibles.length > 0 && trouves.length === 0 && <Vide>Aucun produit trouvé pour « {mots} ».</Vide>}
               <Liste>

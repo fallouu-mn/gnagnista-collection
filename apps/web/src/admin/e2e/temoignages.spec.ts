@@ -26,8 +26,9 @@ test('demander, recopier, publier avec accord, masquer, supprimer', async ({ pag
   await expect(page.getByLabel('Son message')).toHaveValue('Très satisfaite. La robe tombe très bien.');
   await bouton(page, 'Publier').click();
   await expect(page.getByText('Il faut l’accord de la cliente pour afficher son avis.')).toBeVisible();
+  await expect(page.getByText('Il faut l’accord de la cliente pour afficher son avis.')).toBeInViewport({ ratio: 1 });
   await verifierEcran(page);
-  await capture(page, '08-avis', true);
+  await capture(page, '08-avis');
   await page.getByLabel('La cliente est d’accord pour l’afficher').check();
   await bouton(page, 'Publier').click();
   await toastDit(page, 'Avis publié : Fatou Ndoye');

@@ -7,6 +7,7 @@ import { Attente } from '../composants/Attente';
 import { IconeAdmin } from '../composants/IconeAdmin';
 import { MessageErreur } from '../composants/MessageErreur';
 import { LIEN, Page, Sous } from '../composants/Page';
+import { useVoirErreur } from '../composants/useVoirErreur';
 import { requetes, useAction, useAnnulation } from '../donnees';
 import { type EnvoiVideo, useVideos, type VideoSaisie, VIDEOS_MAX } from './useVideos';
 
@@ -26,6 +27,7 @@ function Formulaire({ r, remettre }: { r: ReglagesAdmin; remettre: () => void })
   const v = useVideos(r.accueil.videos);
   const [phrases, setPhrases] = useState(r.accueil.phrases.length ? r.accueil.phrases : ['']);
   const [erreur, setErreur] = useState<string>();
+  useVoirErreur(erreur);
   const { data: categories = [] } = useQuery(requetes.categories());
   const { data: produits = [] } = useQuery(requetes.produits());
 

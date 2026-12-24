@@ -11,6 +11,7 @@ import { Vignette } from '../composants/Ligne';
 import { MessageErreur } from '../composants/MessageErreur';
 import { LIEN, Page, Sous } from '../composants/Page';
 import { Recherche } from '../composants/Recherche';
+import { useVoirErreur } from '../composants/useVoirErreur';
 import { montrerErreur, requetes, useAction, useAnnulation } from '../donnees';
 import { entier, jourDe, pluriel } from '../outils';
 import { chercher, couverture, enPromo, horsCorbeille } from '../produits/calculs';
@@ -35,6 +36,7 @@ function Reglage({ tous, depart }: { tous: ProduitAdmin[]; depart: ProduitAdmin[
   const [tousVisibles, setTousVisibles] = useState(depart.length === 0);
   const [mots, setMots] = useState('');
   const [erreurs, setErreurs] = useState<ErreursPromo>({});
+  useVoirErreur(erreurs);
   const changer = (m: Partial<typeof saisie>) => { setErreurs({}); setSaisie((avant) => ({ ...avant, ...m })); };
 
   const choisis = tous.filter((p) => saisie.produits.includes(p.id));
