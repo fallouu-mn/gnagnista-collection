@@ -8,5 +8,5 @@ export default defineConfig({
   envDir: '../..',
   server: { port: 5173, strictPort: true, proxy: { '/api': 'http://localhost:3000' } },
   build: { target: 'es2022' },
-  test: { include: ['test/**/*.test.ts'] },
+  test: { include: ['test/**/*.test.ts', 'src/*/test/**/*.test.{ts,tsx}'] },
 });
