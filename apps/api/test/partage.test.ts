@@ -26,6 +26,19 @@ const lire = async (chemin: string) => (await m.appeler<string>(chemin)).corps;
 const meta = (page: string, nom: string) => new RegExp(`<meta (?:property|name)="${nom}" content="([^"]*)"`).exec(page)?.[1];
 const donnees = (page: string) => JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(page)![1]!);
 
+describe('page d’accueil', () => {
+  it('part avec l’affiche de la première vidéo, sans attendre la base ni laisser passer de balise', async () => {
+    await m.base.siteSettings.upsert({
+      where: { id: 1 }, create: { id: 1, accueil: { phrases: [], videos: [{ id: 'gnagnista/v', affiche: '/photos/a"><b>.jpg', lien: null }] } },
+      update: { accueil: { phrases: [], videos: [{ id: 'gnagnista/v', affiche: '/photos/a"><b>.jpg', lien: null }] } },
+    });
+    // La première demande lance la lecture ; les suivantes ont l'affiche.
+    expect(await lire('/')).toContain('id="racine"');
+    await expect.poll(() => lire('/')).toContain('<img src="/photos/a&quot;&gt;&lt;b&gt;.jpg" alt="" fetchpriority="high" />');
+    expect(await lire('/boutique')).not.toContain('affiche-avance');
+  });
+});
+
 describe('aperçu de partage', () => {
   it('met le titre, le prix et la photo dans la page', async () => {
     const page = await lire('/produit/robe-awa');
@@ -35,7 +48,7 @@ describe('aperçu de partage', () => {
     expect(meta(page, 'og:image')).toBe('https://res.cloudinary.com/gc/image/upload/c_limit,w_800,q_auto,f_jpg/gnagnista/awa');
     expect(meta(page, 'og:url')).toBe(`${SITE}/produit/robe-awa`);
     expect([page.match(/<title>/g), page.match(/name="description"/g)].map((x) => x!.length)).toEqual([1, 1]);
-    expect(page).toContain('<div id="racine"></div>');
+    expect(page).toContain('<div id="racine"><!--affiche--></div>');
     expect(donnees(page)).toMatchObject({
       '@type': 'Product', name: 'Robe Awa', image: [expect.any(String), `${SITE}/photos/awa2.jpg`],
       offers: { price: 20000, priceCurrency: 'XOF', availability: 'https://schema.org/InStock', priceValidUntil: '2090-01-05' },
@@ -47,7 +60,8 @@ describe('aperçu de partage', () => {
     const page = await lire('/produit/piege');
     expect(page).not.toMatch(/<script>alert|<img src=x/);
     expect(page).toContain('<title>&lt;/title&gt;&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; $&amp; &#39; &quot;, 1 000 FCFA');
-    expect(page.match(/<script/g)).toHaveLength(2);
+    // Le rideau, l'aperçu et le site : rien d'autre.
+    expect([...page.matchAll(/<script[^>]*>/g)].map((x) => x[0]).sort()).toEqual(['<script src="/rideau.js">', '<script type="application/ld+json">', '<script type="module" src="/src/main.tsx">']);
     expect(donnees(page)).toMatchObject({ name: '</title><script>alert("x")</script> $& \' "', description: '</script><img src=x onerror=alert(1)>', offers: { availability: 'https://schema.org/OutOfStock' } });
   });
   it('répond 404 avec la page du site pour un article masqué ou inconnu', async () => {

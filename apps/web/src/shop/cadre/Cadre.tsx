@@ -14,7 +14,7 @@ import { Barre } from './Barre';
 import { Entete } from './Entete';
 import { Pied } from './Pied';
 import { useRideau } from './etatRideau';
-import { Rideau } from './Rideau';
+import { useLeverRideau } from './leverRideau';
 import { TransitionPages } from './TransitionPages';
 import { useReseau } from './useReseau';
 import { WhatsAppFlottant } from './WhatsAppFlottant';
@@ -28,6 +28,7 @@ export function Cadre() {
   const { pathname } = useLocation();
   useProfondeur(pathname);
   useVisites(pathname);
+  useLeverRideau();
   const sousRideau = useRideau((r) => r.etat === 'baisse');
   // Le bouton Retour du téléphone, panier ouvert : la page change et le tiroir se ferme.
   useEffect(() => fermerPanier, [pathname]);
@@ -47,7 +48,6 @@ export function Cadre() {
       <Barre />
       <Panier />
       <PanneauCommande />
-      <Rideau />
     </div>
   );
 }

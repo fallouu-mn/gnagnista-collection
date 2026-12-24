@@ -57,6 +57,12 @@ describe('serveur', () => {
     expect((await fetch(`${url}/photos/absente.jpg`)).status).toBe(404);
     expect((await fetch(`${url}/assets/a-123.js`)).headers.get('cache-control')).toContain('immutable');
   });
+  it('annonce le rideau et les réglages avec la page, sauf dans l’espace vendeuse', async () => {
+    const lien = async (page: string) => (await fetch(url + page)).headers.get('link');
+    expect(await lien('/boutique')).toMatch(/<\/marque\/l-crown\.webp>; rel=preload; as=image.*<\/api\/settings>; rel=preload; as=fetch; crossorigin/);
+    expect(await lien('/admin')).toBeNull();
+    expect(await lien('/admin/produits')).toBeNull();
+  });
   it('compresse le code du site, sauf pour un navigateur qui ne sait pas le lire', async () => {
     const lire = async (codage: string, chemin = '/assets/a-123.js') => {
       const r = await fetch(url + chemin, { headers: { 'Accept-Encoding': codage } });

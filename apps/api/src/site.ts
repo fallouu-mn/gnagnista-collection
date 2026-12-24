@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import express, { Router } from 'express';
@@ -5,7 +6,8 @@ import { assetsCompresses } from './compression';
 import type { Contexte } from './contexte';
 import { introuvable } from './erreurs';
 import { resumeErreur } from './journal';
-import { apercuProduit, consignesRobots, habillerPage, planDuSite } from './services/partage';
+import { reglagesPublics } from './services/reglages';
+import { apercuProduit, consignesRobots, echapper, habillerPage, planDuSite } from './services/partage';
 
 /** Ce que lisent WhatsApp et Google. */
 export function referencement(ctx: Contexte): Router {
@@ -15,9 +17,21 @@ export function referencement(ctx: Contexte): Router {
   return r;
 }
 
+/** Ce que la boutique montre en premier : le rideau, les deux polices et les réglages. Annoncés avec la page, ils n'attendent pas la fin du JavaScript. */
+function enAvance(dossier: string): string {
+  const assets = join(dossier, 'assets');
+  const polices = existsSync(assets) ? readdirSync(assets).filter((f) => /^(figtree-latin-wght|gloock-latin-400)-normal-.*\.woff2$/.test(f)) : [];
+  return [
+    ...['l-leaf', 'l-woman', 'l-crown', 'l-text'].map((c) => `</marque/${c}.webp>; rel=preload; as=image; media="(prefers-reduced-motion: no-preference)"`),
+    ...polices.map((p) => `</assets/${p}>; rel=preload; as=font; type="font/woff2"; crossorigin`),
+    '</api/settings>; rel=preload; as=fetch; crossorigin',
+  ].join(', ');
+}
+
 /** Sert le site construit par Vite. Toute adresse sans extension renvoie index.html : React Router fait le reste. */
 export function servirSite(dossier: string, contexte?: Contexte): Router {
   const site = Router();
+  const avance = enAvance(dossier);
   // Les fichiers de /assets portent une empreinte dans leur nom : ils ne changent jamais.
   site.use('/assets', assetsCompresses(join(dossier, 'assets')), express.static(join(dossier, 'assets'), { immutable: true, maxAge: '1y', index: false }));
   site.use(express.static(dossier, { maxAge: '1d', index: false }));
@@ -25,6 +39,24 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
   if (contexte) {
     // Le site construit ne change pas tant que le serveur tourne.
     let page: Promise<string> | undefined;
+    const lirePage = () => (page ??= readFile(join(dossier, 'index.html'), 'utf8'));
+
+    // L'accueil part avec l'affiche de la première vidéo : elle se voit avant l'arrivée du JavaScript.
+    // Gardée en mémoire, relue en arrière-plan : la page n'attend jamais la base.
+    let affiche = '';
+    let relue = 0;
+    const relireAffiche = async (): Promise<void> => {
+      if (Date.now() - relue < 60_000) return;
+      relue = Date.now();
+      const adresse = (await reglagesPublics(contexte)).accueil.videos[0]?.affiche;
+      affiche = adresse ? `<div class="brume affiche-avance"><img src="${echapper(adresse)}" alt="" fetchpriority="high" /></div>` : '';
+    };
+    site.get('/', async (_req, res) => {
+      relireAffiche().catch((erreur: unknown) => { contexte.journal.error(resumeErreur(erreur), 'affiche de l’accueil illisible'); });
+      const html = await lirePage();
+      res.set({ 'Cache-Control': 'no-cache', Link: avance }).type('html').send(html.replace('<!--affiche-->', () => affiche));
+    });
+
     site.get('/produit/:slug', async (req, res, suite) => {
       let apercu;
       try {
@@ -34,15 +66,17 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
         contexte.journal.error(resumeErreur(erreur), 'aperçu de partage impossible');
         return suite();
       }
-      res.set('Cache-Control', 'no-cache');
+      res.set({ 'Cache-Control': 'no-cache', Link: avance });
       // L'article n'est plus en vente : la page le dit à la cliente, et le code 404 le dit à Google.
       if (!apercu) return res.status(404).sendFile(join(dossier, 'index.html'));
-      res.type('html').send(habillerPage(await (page ??= readFile(join(dossier, 'index.html'), 'utf8')), apercu));
+      res.type('html').send(habillerPage(await lirePage(), apercu));
     });
   }
 
   site.get('/{*chemin}', (req, res) => {
     if (extname(req.path)) throw introuvable('Ce fichier n’existe pas.');
+    // L'espace vendeuse n'a ni rideau ni réglages de la boutique.
+    if (!/^\/admin(\/|$)/.test(req.path)) res.set('Link', avance);
     res.set('Cache-Control', 'no-cache').sendFile(join(dossier, 'index.html'));
   });
   return site;
