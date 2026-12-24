@@ -14,6 +14,7 @@
     "test": "npm run test --workspaces --if-present",
     "check": "npm run types && npm run lint && npm run test",
     "e2e": "playwright test",
+    "recette": "playwright test -c recette",
     "db:migrate": "npm run db:migrate -w @gnagnista/api",
     "db:deploy": "npm run db:deploy -w @gnagnista/api",
     "db:seed": "npm run db:seed -w @gnagnista/api",
