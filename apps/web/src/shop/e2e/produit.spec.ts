@@ -103,13 +103,26 @@ test('plusieurs couleurs : chacune a ses tailles et son stock', async ({ page })
   await expect(page.getByRole('group', { name: 'Taille' }).getByRole('button')).toHaveCount(1);
 });
 
-test('partager copie le lien quand le téléphone n’a pas de partage', async ({ page, context }) => {
+test('partager ouvre le partage du téléphone, sinon copie le nom, le prix et le lien', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: (d: ShareData) => { Object.assign(window, { partage: d }); return Promise.resolve(); } });
+  });
   await page.goto('/produit/robe-awa-leopard');
-  await page.getByRole('button', { name: 'Partager cet article' }).click();
+  const partager = page.getByRole('button', { name: 'Partager', exact: true });
+  const texte = 'Robe Awa léopard, 15 000 FCFA chez Gnagnista Collection';
+  const net = (t: string) => t.replace(/[\u00a0\u202f]/g, ' ');
+  await partager.click();
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    const envoye = await page.evaluate(() => (window as unknown as { partage: ShareData }).partage);
+    expect(envoye.url).toMatch(/\/produit\/robe-awa-leopard$/);
+    expect(net(envoye.text!)).toBe(texte);
+    // Un partage fermé par la cliente ne dit rien ; un partage qui échoue copie le lien.
+    await page.evaluate(() => Object.defineProperty(navigator, 'share', { value: () => Promise.reject(new DOMException('', 'NotAllowedError')) }));
+    await partager.click();
+  }
   await expect(page.getByRole('status', { name: 'Messages' })).toContainText('Lien copié');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/produit\/robe-awa-leopard$/);
+  expect(net(await page.evaluate(() => navigator.clipboard.readText()))).toMatch(new RegExp(`^${texte}\\r?\\nhttp://localhost:\\d+/produit/robe-awa-leopard$`));
 });
 
 test('la navigation reste possible pendant que la photo s’agrandit', async ({ page }) => {

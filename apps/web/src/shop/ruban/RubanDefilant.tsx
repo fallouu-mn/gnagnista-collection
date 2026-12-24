@@ -18,7 +18,7 @@ export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Re
   const texte = useRef<SVGTextPathElement>(null);
   const reduit = useReducedMotion();
   const alEcran = useAlEcran(cadre);
-  const phrases = ['Gnagnista Collection', apropos.delai && `Livraison ${minuscule(apropos.delai)}`, retrait && `Retrait sur place à ${retrait.ville}`, 'Wave et Orange Money', 'Commande sur WhatsApp'].filter((p): p is string => !!p);
+  const phrases = ['Gnagnista Collection', apropos.zones && `Livraison ${minuscule(apropos.zones)}`, retrait && `Retrait sur place à ${retrait.ville}`, 'Wave et Orange Money', 'Commande sur WhatsApp'].filter((p): p is string => !!p);
   const motif = phrases.map((p) => p + SEPARE).join('');
   const ou = useRef(0);
   useEffect(() => {

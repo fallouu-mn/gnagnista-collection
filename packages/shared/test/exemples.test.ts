@@ -28,6 +28,7 @@ describe('données d’exemple', () => {
   });
   it('laisse vide ce que Gnagna n’a pas encore confirmé', () => {
     expect(APROPOS.echanges).toBe('');
+    expect([APROPOS.zones, APROPOS.delai, APROPOS.fraisLivraison]).toEqual(['Partout dans le monde', 'En moins de 24 h au Sénégal', 'Fixé par le livreur, selon l’endroit']);
     expect(REGLAGES_EXEMPLE.lienWave).toBeNull();
   });
 });

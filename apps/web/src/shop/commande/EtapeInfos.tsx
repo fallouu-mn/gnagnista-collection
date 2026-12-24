@@ -29,13 +29,13 @@ export function EtapeInfos() {
     <form ref={formulaire} noValidate onSubmit={continuer} className="grid gap-3.5">
       {reglages?.retrait && (
         <div role="group" aria-label="Livraison ou retrait" className="grid grid-cols-2 gap-2.5">
-          <Mode actif={!retrait} choisir={() => useInfos.setState({ mode: 'LIVRAISON' })} titre="Livraison" detail={reglages.apropos.delai || 'À convenir'} />
+          <Mode actif={!retrait} choisir={() => useInfos.setState({ mode: 'LIVRAISON' })} titre="Livraison" detail={reglages.apropos.zones || 'À convenir'} />
           <Mode actif={retrait} choisir={() => useInfos.setState({ mode: 'RETRAIT' })} titre="Venir sur place" detail={reglages.retrait.ville} />
         </div>
       )}
       <Champ label="Prénom" name="prenom" autoComplete="given-name" autoCapitalize="words" enterKeyHint={retrait ? 'done' : 'next'} maxLength={60} value={infos.prenom} onChange={(e) => useInfos.setState({ prenom: e.target.value })} erreur={erreurs.prenom} />
-      {!retrait && <Champ label="Quartier" name="quartier" autoComplete="address-level3" autoCapitalize="words" enterKeyHint="done" maxLength={80} value={infos.quartier} onChange={(e) => useInfos.setState({ quartier: e.target.value })} erreur={erreurs.quartier} />}
-      <p className="text-note text-doux">{retrait ? 'L’adresse exacte et l’heure se fixent dans la discussion.' : 'Le prix dépend de votre quartier. Il se fixe dans la discussion.'}</p>
+      {!retrait && <Champ label="Quartier, ou ville et pays" name="quartier" autoComplete="address-level3" autoCapitalize="words" enterKeyHint="done" maxLength={80} value={infos.quartier} onChange={(e) => useInfos.setState({ quartier: e.target.value })} erreur={erreurs.quartier} />}
+      <p className="text-note text-doux">{retrait ? 'L’adresse exacte et l’heure se fixent dans la discussion.' : 'Le livreur fixe le prix selon l’endroit. On vous le confirme avant l’envoi.'}</p>
       <Bouton type="submit" large>Continuer</Bouton>
       <Bouton variante="texte" onClick={() => allerA('panier')}>Revenir au panier</Bouton>
     </form>

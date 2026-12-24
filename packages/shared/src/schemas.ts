@@ -16,7 +16,7 @@ const base = {
 };
 
 export const NouvelleCommandeSchema = z.discriminatedUnion('mode', [
-  z.object({ ...base, mode: z.literal('LIVRAISON'), quartier: z.string().trim().min(1, 'Écrivez votre quartier de livraison.').max(80) }),
+  z.object({ ...base, mode: z.literal('LIVRAISON'), quartier: z.string().trim().min(1, 'Écrivez votre quartier, ou votre ville.').max(80) }),
   z.object({ ...base, mode: z.literal('RETRAIT') }),
 ]);
 export type NouvelleCommande = z.infer<typeof NouvelleCommandeSchema>;

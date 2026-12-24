@@ -21,7 +21,7 @@ export function EtapePaiement({ panier, commander }: { panier: PanierLu; command
         <span>{pluriel(nombre, 'article')}</span>
         <b className="font-titre text-[34px] leading-none font-normal whitespace-nowrap tabular-nums">{fcfa(panier.total)}</b>
       </div>
-      <p className="text-note text-doux">{infos.mode === 'RETRAIT' ? `Retrait sur place${reglages?.retrait ? `, à ${reglages.retrait.ville}` : ''}.` : 'La livraison se règle à part, selon votre quartier.'}</p>
+      <p className="text-note text-doux">{infos.mode === 'RETRAIT' ? `Retrait sur place${reglages?.retrait ? `, à ${reglages.retrait.ville}` : ''}.` : 'La livraison se règle à part. Le livreur en fixe le prix selon l’endroit.'}</p>
       {commander.isError && <p role="alert" className="mt-4 font-semibold text-erreur">{commander.error.message}</p>}
       <div aria-busy={commander.isPending} className="mt-[22px] mb-2.5 grid gap-3">
         {MOYENS.map((m) => <Choix key={m} bande={BANDE[m]} attente={enCours === m} onClick={() => choisir(m)} titre={`Payer avec ${NOM_MOYEN[m]}`}>{fcfa(panier.total)}, tout de suite</Choix>)}

@@ -1,4 +1,4 @@
-import type { LigneGuide, PageProduits, ProduitCarte, ProduitDetail } from '@gnagnista/shared';
+import { fcfa, type LigneGuide, type PageProduits, type ProduitCarte, type ProduitDetail } from '@gnagnista/shared';
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type MouseEvent, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -41,7 +41,7 @@ function Fiche({ produit: p, complet }: { produit: ProduitDetail; complet: boole
         </div>
         <div data-entre className="flex flex-col gap-[18px] px-bord pt-6 min-[861px]:min-h-[calc(100svh-116px)] min-[861px]:px-0">
           <h1 className="text-[clamp(34px,4vw,52px)]">{p.nom}</h1>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="cote-musique flex flex-wrap items-center gap-x-4 gap-y-1">
             <Prix produit={p} />
             {p.pourcentage > 0 && <span className="rounded-full bg-vif px-[11px] py-[3px] text-note font-bold text-blanc">{reduction(p.pourcentage)}</span>}
             {p.pourcentage > 0 && p.promoFin && <span className="text-note text-doux">Jusqu’au {new Date(p.promoFin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>}
@@ -49,10 +49,10 @@ function Fiche({ produit: p, complet }: { produit: ProduitDetail; complet: boole
           {!complet ? <AttenteDetails /> : (
             <>
               {p.description && <p className="whitespace-pre-line">{p.description}</p>}
+              <Partager produit={p} />
               <Achat produit={p}>
                 {p.matiere && <p><b className="font-semibold">Matière : </b>{p.matiere}</p>}
                 {!!p.guideTailles?.length && <Guide lignes={p.guideTailles} />}
-                <Partager nom={p.nom} />
                 {p.tenue.length > 0 && (
                   <section>
                     <h2 className="font-texte text-base font-bold">Compléter la tenue</h2>
@@ -108,20 +108,28 @@ function Guide({ lignes }: { lignes: LigneGuide[] }) {
   );
 }
 
-/** Le partage du téléphone quand il existe, sinon on copie le lien. */
-function Partager({ nom }: { nom: string }) {
+/** Au doigt, le partage du téléphone. Sinon, ou s'il échoue, on copie le lien. */
+function Partager({ produit: p }: { produit: ProduitDetail }) {
   const partager = async () => {
-    const url = location.origin + location.pathname;
-    try {
-      if (navigator.share) { await navigator.share({ title: nom, url }); return; }
-      await navigator.clipboard.writeText(url);
-      toast({ texte: 'Lien copié' });
-    } catch (e) {
-      // Fermer le partage n'est pas une erreur.
-      if (!(e instanceof DOMException && e.name === 'AbortError')) toast({ texte: 'Le lien n’a pas pu être copié. Copiez l’adresse de la page.', erreur: true });
+    const url = `${location.origin}/produit/${p.slug}`;
+    const text = `${p.nom}, ${fcfa(p.prixActif)} chez Gnagnista Collection`;
+    if (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: p.nom, text, url }); return; } catch (e) {
+        // Fermer le partage n'est pas une erreur.
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+      }
     }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      toast({ texte: 'Lien copié', detail: 'Collez-le dans une discussion' });
+    } catch { toast({ texte: 'Le lien n’a pas pu être copié', detail: 'Copiez l’adresse de la page', erreur: true }); }
   };
-  return <button type="button" onClick={() => void partager()} className="min-h-touche self-start font-semibold underline decoration-ruban decoration-3 underline-offset-7">Partager cet article</button>;
+  return (
+    <button type="button" onClick={() => void partager()} className="group inline-flex min-h-touche items-center gap-2 self-start font-semibold">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="size-[22px] transition-transform duration-250 ease-doux group-hover:-translate-y-[3px]"><path d="M12 15V3.500M7.500 8 12 3.500 16.500 8M5 13v6.500h14V13" /></svg>
+      Partager
+    </button>
+  );
 }
 
 function Absent({ erreur, reessayer }: { erreur: Error; reessayer: () => void }) {

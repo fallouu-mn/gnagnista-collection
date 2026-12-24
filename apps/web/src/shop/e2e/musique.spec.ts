@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, menu, surTelephone, test } from './outils';
+import { avecEtat, expect, menu, sansDebordement, surTelephone, test } from './outils';
 
 test.use({ ouverture: true });
 /** La carte arrive après le rideau : plus de 3 secondes, davantage sur une machine chargée. */
@@ -96,6 +96,37 @@ test('sur une fiche, le bouton Musique ne couvre pas le bouton d’achat', async
   const achat = (await page.getByRole('button', { name: 'Ajouter au panier' }).boundingBox())!;
   if (surTelephone(page)) expect(son.y + son.height).toBeLessThanOrEqual(achat.y);
   else expect(son.x + son.width < achat.x || son.y > achat.y + achat.height || son.y + son.height < achat.y).toBe(true);
+});
+
+test('au téléphone, le bouton Musique passe à droite sur une fiche seulement, et ne cache ni prix, ni taille, ni achat', async ({ page }) => {
+  test.skip(!surTelephone(page), 'Au téléphone seulement');
+  await page.addInitScript(() => localStorage.setItem('gc-son', 'non'));
+  // Beaucoup de tailles et de couleurs, et un prix barré : le cas le plus large.
+  await avecEtat(page, (e) => {
+    const p = e.produits.find((x) => x.slug === 'ensemble-sira-rouge')!;
+    p.variantes = ['Rouge', 'Bleu nuit', 'Rose poudré', 'Vert'].flatMap((couleur) => ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Taille unique'].map((taille) => ({ id: `v-${couleur}-${taille}`, taille, couleur, codeCouleur: '#aa0033', stock: 3 })));
+  });
+  const largeur = page.viewportSize()!.width;
+  await page.goto('/boutique');
+  await expect(bouton(page)).toBeInViewport();
+  expect((await bouton(page).boundingBox())!.x).toBeLessThan(largeur / 2);
+  await page.goto('/produit/ensemble-sira-rouge');
+  await expect(bouton(page)).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Taille unique' })).toBeAttached();
+  await page.waitForTimeout(600);
+  const son = (await bouton(page).boundingBox())!;
+  expect(son.x).toBeGreaterThan(largeur / 2);
+  expect(son.x + son.width).toBeLessThanOrEqual(largeur);
+  // La page défile, le bouton non : ce qui reste à sa gauche ne passe jamais dessous.
+  const droites = await page.locator('main').evaluate((m) => {
+    const bord = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return Math.max(...[...r.getClientRects()].map((b) => b.right)); };
+    return [...m.querySelectorAll('.cote-musique')].map((g) => Math.max(...[...g.querySelectorAll('button, span, s, b')].map((e) => (e.tagName === 'BUTTON' ? e.getBoundingClientRect().right : bord(e)))));
+  });
+  expect(droites).toHaveLength(3);
+  for (const droite of droites) expect(droite).toBeLessThanOrEqual(son.x);
+  const achat = (await page.getByRole('button', { name: 'Choisissez une taille' }).boundingBox())!;
+  expect(son.y + son.height).toBeLessThanOrEqual(achat.y);
+  await sansDebordement(page);
 });
 
 test('quand la musique ne se charge pas, on le dit et on peut réessayer', async ({ page }) => {

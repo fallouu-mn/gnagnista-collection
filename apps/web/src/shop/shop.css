@@ -83,6 +83,11 @@
 @keyframes egaliseur { to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .egaliseur i { transform: scaleY(.8); } }
 @media (max-width: 53.75rem) { body:has(main [data-achat]) { --achat: 80px; } }
+/* Fiche, au téléphone : le bouton passe à droite. Le prix, les couleurs et les tailles lui laissent sa colonne : il ne les couvre jamais. */
+@media (max-width: 47.5rem) {
+  body:has(main [data-galerie]) [data-musique] > * { left: auto; right: .75rem; transform-origin: calc(100% - 44px) calc(100% - 28px); }
+  .cote-musique { padding-right: 56px; }
+}
 @media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
 
 /* Le nœud se serre quand le ruban arrive au message de commande. */

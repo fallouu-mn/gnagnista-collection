@@ -6,6 +6,7 @@ const PAGES = [
   ['/promos', 'Promos'],
   ['/produit/robe-awa-leopard', 'Robe Awa léopard'],
   ['/a-propos', 'Gnagna Diouf'],
+  ['/conditions', 'Conditions et confidentialité'],
   ['/admin', 'Espace vendeuse'],
 ] as const;
 

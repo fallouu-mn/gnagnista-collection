@@ -51,6 +51,7 @@ Commencée le 24 décembre 2026, branche `boutique`.
 - Musique d’ambiance : carte « Un peu de musique ? », puis bouton fixe en bas à gauche. Chargée au toucher seulement, coupée quand la page est cachée, absente de l’admin.
 - Étape 8, ruban : dessiné au défilement et fini en nœud, ruban défilant entre l’ouverture et les promos.
 - Étape 9, visites : actions groupées et envoyées quand la page passe à l’arrière-plan (ou toutes les 15 secondes), numéro anonyme, provenance (« ?src=tiktok » dans un lien partagé), refus dans le pied de page.
+- Finitions du 24 décembre : page `/conditions` (texte de la maquette, lien dans le pied de page, refus du suivi), bouton « Partager », champ « Quartier, ou ville et pays », icônes et `manifest.webmanifest`, bouton Musique à droite sur la fiche au téléphone.
 - Accueil allégé : la page ne se dessine plus derrière le rideau, les vidéos attendent sa levée, et le ruban défilant ne dessine que les lettres utiles. À 820 px, sans carte graphique, on passe de 15 à 28 images par seconde.
 - Parcours complets (WhatsApp, Wave, Orange Money, clavier seul, animations réduites) verts à 390, 820 et 1280 px avec les données d’exemple : aucun échec. Pas encore essayé avec le vrai serveur, ni sur un vrai téléphone.
 
@@ -60,8 +61,6 @@ Commencée le 24 décembre 2026, branche `boutique`.
 - Le message « Me prévenir » est écrit dans la boutique : `packages/shared` n’en a pas.
 
 **Il manque, de Gnagna**
-- Les conditions d’échange : la ligne reste cachée. Zones (partout au Sénégal et dans le monde, selon le livreur), délai (moins de 24 h au Sénégal) et horaires (24 h sur 24, 7 jours sur 7) confirmés le 24 décembre 2026.
-- Le délai de livraison hors du Sénégal.
 - Le texte de vrais avis, avec l’accord des clientes : la section reste cachée. Dès réception, à saisir dans l’admin.
 
 ## Session B, serveur
@@ -74,12 +73,13 @@ Commencée le 24 décembre 2026, branche `boutique`.
 
 **À savoir**
 - `playwright.config.ts` et `apps/web/vite.config.ts` changent aussi sur la branche `admin` : garder les tests des deux sessions.
-- La base déjà remplie ne change pas avec `npm run db:seed` : y écrire les zones, le délai et les horaires depuis l’admin, page À propos.
+- La base déjà remplie ne change pas avec `npm run db:seed` : y écrire depuis l’admin, page À propos, les zones (« Partout dans le monde »), le délai (« En moins de 24 h au Sénégal »), le prix de la livraison (« Fixé par le livreur, selon l’endroit ») et les horaires (« 24 h sur 24, 7 jours sur 7 »).
+- Plan du site : le serveur n’est pas sur la branche `boutique`. Ajouter `/conditions` à la liste des pages de `planDuSite`, dans `apps/api/src/services/partage.ts`, et à son test `apps/api/test/partage.test.ts`.
+- Tablette (820 px) : sur la fiche, le bouton Musique couvre une partie des tailles avant le défilement. À décider.
 
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock
-- Conditions d’échange, délai de livraison hors du Sénégal
 - Accord des deux personnes filmées, et du photographe
 - Trois vrais avis
 - Nom de domaine
