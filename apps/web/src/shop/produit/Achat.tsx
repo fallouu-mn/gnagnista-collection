@@ -1,0 +1,81 @@
+import { lienWhatsApp, type ProduitDetail } from '@gnagnista/shared';
+import { useReducedMotion } from 'motion/react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Bouton, BoutonExterne, classes, GroupePuces, Puce } from '../../ui';
+import { messageStock } from '../composants/Prix';
+import { useReglages } from '../outils';
+import { ajouter } from '../panier/store';
+import { choixDeDepart, couleursDe, messagePrevenir, taillesDe } from './choix';
+
+/** Couleur, taille, stock restant. `children` se place entre le choix et le bouton, qui reste sous le pouce. */
+export function Achat({ produit: p, children }: { produit: ProduitDetail; children: ReactNode }) {
+  const [{ couleur, taille }, setChoix] = useState(() => choixDeDepart(p.variantes));
+  const [oubli, setOubli] = useState(false);
+  const [ajoute, setAjoute] = useState(false);
+  const groupe = useRef<HTMLDivElement>(null);
+  const minuterie = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const reduit = useReducedMotion();
+  const whatsapp = useReglages()?.whatsapp;
+  useEffect(() => () => clearTimeout(minuterie.current), []);
+
+  const couleurs = couleursDe(p.variantes);
+  const tailles = taillesDe(p.variantes, couleur);
+  const choisie = tailles.find((v) => v.taille === taille);
+  const choisir = (suite: { couleur: string; taille: string | null }) => { setChoix(suite); setOubli(false); setAjoute(false); };
+  const changerCouleur = (nom: string) => {
+    const siennes = taillesDe(p.variantes, nom);
+    choisir({ couleur: nom, taille: siennes.length === 1 ? siennes[0]!.taille : siennes.some((v) => v.taille === taille) ? taille : null });
+  };
+
+  const mettreAuPanier = () => {
+    if (!choisie) {
+      setOubli(true);
+      groupe.current!.scrollIntoView({ block: 'center', behavior: reduit ? 'instant' : 'smooth' });
+      groupe.current!.querySelector('button')?.focus({ preventScroll: true });
+      if (!reduit) groupe.current!.animate([{ transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(7px)' }, { transform: 'none' }], { duration: 320 });
+      return;
+    }
+    if (ajouter(p.slug, choisie.id, choisie.stock) === null) return;
+    setAjoute(true);
+    clearTimeout(minuterie.current);
+    minuterie.current = setTimeout(() => setAjoute(false), 1300);
+  };
+
+  const message = oubli ? 'Choisissez d’abord votre taille' : !choisie ? '' : choisie.stock <= 0 ? 'Épuisé dans cette taille' : messageStock(choisie.stock, p.seuil) ?? '';
+  return (
+    <>
+      {couleurs.length > 1 && (
+        <div>
+          <b>Couleur</b>
+          <GroupePuces nom="Couleur" className="mt-2">
+            {couleurs.map(({ nom, code }) => (
+              <Puce key={nom} active={nom === couleur} onClick={() => changerCouleur(nom)} className="inline-flex items-center gap-2">
+                {code && <span aria-hidden="true" style={{ backgroundColor: code }} className="size-4 rounded-full ring-1 ring-noir/25" />}{nom}
+              </Puce>
+            ))}
+          </GroupePuces>
+        </div>
+      )}
+      <div>
+        <b>Taille</b>
+        <div ref={groupe} role="group" aria-label="Taille" aria-describedby="reste" className="mt-2 flex flex-wrap gap-2.5">
+          {tailles.map((v) => (
+            <button
+              key={v.id} type="button" aria-pressed={v.taille === taille} aria-label={v.stock > 0 ? v.taille : `${v.taille}, épuisé`} onClick={() => choisir({ couleur, taille: v.taille })}
+              className={classes('h-[52px] min-w-[58px] rounded-xl border-[1.5px] px-3.5 font-semibold transition-colors duration-200 aria-pressed:border-noir aria-pressed:bg-noir aria-pressed:text-blanc', v.stock > 0 ? 'border-noir bg-blanc' : 'border-inactif-texte/40 bg-blanc text-inactif-texte line-through')}
+            >
+              {v.taille}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p id="reste" role="status" className="min-h-[26px] font-semibold text-vif">{message}</p>
+      {children}
+      <div className="sticky bottom-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] z-2 -mx-bord mt-auto bg-blanc px-bord py-3 tablette:bottom-0 tablette:pb-[18px] min-[861px]:mx-0 min-[861px]:px-0">
+        {choisie && choisie.stock <= 0
+          ? <BoutonExterne variante="noir" large href={whatsapp ? lienWhatsApp(whatsapp, messagePrevenir(p, choisie)) : '#'}>Me prévenir sur WhatsApp</BoutonExterne>
+          : <Bouton large onClick={mettreAuPanier}>{ajoute ? 'Ajouté ✓' : choisie ? 'Ajouter au panier' : 'Choisissez une taille'}</Bouton>}
+      </div>
+    </>
+  );
+}

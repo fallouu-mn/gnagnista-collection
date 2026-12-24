@@ -16,7 +16,7 @@ test('naviguer très vite et revenir ne laisse aucune transition bloquée', asyn
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: 'Boutique' })).toBeVisible();
   // Il ne reste ni copie de l'ancienne page, ni bande de couleur, ni décalage.
-  await expect(page.locator('[inert]')).toBeEmpty();
+  await expect(page.getByTestId('transition')).toBeEmpty();
   expect(await page.locator('#contenu').evaluate((e) => getComputedStyle(e.parentElement!).transform)).toBe('none');
 });
 
@@ -30,7 +30,8 @@ test('revenir en arrière rend la même hauteur de page', async ({ page }) => {
   await expect(page).toHaveURL('/promos');
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.goBack();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(avant);
+  // Au pixel près : un écran de téléphone arrondit.
+  await expect.poll(() => page.evaluate((y) => Math.abs(scrollY - y), avant)).toBeLessThanOrEqual(2);
 });
 
 test('l’icône de compte mène à l’espace vendeuse et montre la connexion', async ({ page }) => {
@@ -75,6 +76,6 @@ test('avec les animations réduites, on change de page sans grand mouvement', as
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await menu(page).getByRole('link', { name: 'Boutique' }).click();
-  await expect(page.locator('[inert]')).toBeEmpty();
+  await expect(page.getByTestId('transition')).toBeEmpty();
   await expect(page.getByRole('heading', { level: 1, name: 'Boutique' })).toBeInViewport();
 });

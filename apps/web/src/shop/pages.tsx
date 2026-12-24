@@ -3,6 +3,8 @@ import { BoutonLien } from '../ui';
 import { Catalogue } from './catalogue/Catalogue';
 import { Titre } from './composants/Titre';
 
+export { Produit } from './produit/Produit';
+
 /** Pages encore vides : chaque étape en remplace une. */
 function PageVide({ titre, children }: { titre: string; children?: ReactNode }) {
   return (
@@ -17,7 +19,6 @@ function PageVide({ titre, children }: { titre: string; children?: ReactNode }) 
 export const Accueil = () => <PageVide titre="Accueil" />;
 export const Boutique = () => <Catalogue key="boutique" titre="Boutique" promo={false} />;
 export const Promos = () => <Catalogue key="promos" titre="Promos" promo />;
-export const Produit = () => <PageVide titre="Produit" />;
 export const APropos = () => <PageVide titre="À propos" />;
 export const Introuvable = () => (
   <PageVide titre="Page introuvable">
