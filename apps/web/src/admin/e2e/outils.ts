@@ -42,7 +42,12 @@ export async function ouvrir(page: Page, adresse: string, changer: (e: ReturnTyp
 
 export const titre = (page: Page, nom: string | RegExp) => expect(page.getByRole('heading', { level: 1, name: nom })).toBeVisible();
 export const toastDit = (page: Page, texte: string | RegExp) => expect(page.getByRole('status', { name: 'Messages' })).toContainText(texte);
-export const annuler = (page: Page) => page.getByRole('status', { name: 'Messages' }).getByRole('button', { name: 'Annuler' }).click();
+export async function annuler(page: Page): Promise<void> {
+  const bouton = page.getByRole('status', { name: 'Messages' }).getByRole('button', { name: 'Annuler' });
+  // Le toast d'avant met un instant à partir.
+  await expect(bouton).toHaveCount(1);
+  await bouton.click();
+}
 
 /** Rien ne dépasse, et tout ce qui se touche fait au moins 44 px de haut. */
 export async function verifierEcran(page: Page): Promise<void> {

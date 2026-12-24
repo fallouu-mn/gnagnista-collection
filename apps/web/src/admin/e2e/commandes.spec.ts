@@ -1,0 +1,102 @@
+import type { Page } from '@playwright/test';
+import { annuler, capture, commande, expect, ouvrir, test, titre, toastDit, verifierEcran } from './outils';
+
+const liste = (page: Page) => page.getByRole('main').getByRole('link');
+const bouton = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name, exact: true });
+const statut = (page: Page, nom: string) => expect(page.getByRole('main').getByText(nom, { exact: true }).first()).toBeVisible();
+/** Le stock de l'ensemble rouge en M. */
+const stock = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('gc-exemple')!) as { produits: { variantes: { id: string; stock: number }[] }[] }).produits.flatMap((p) => p.variantes).find((v) => v.id === 'ex-rouge-m')!.stock);
+
+test('liste : à traiter d’abord, recherche et statuts', async ({ page }) => {
+  await ouvrir(page, '/admin/commandes', (e) => {
+    e.commandes = [
+      commande({ reference: 'GNA-0055', prenom: 'Khady', quartier: 'Pikine', statut: 'CONFIRMEE' }),
+      commande({ reference: 'GNA-0054', prenom: 'Aminata', quartier: 'Médina' }),
+      commande({ reference: 'GNA-0053', prenom: 'Coumba', statut: 'PAIEMENT_ATTENDU', paiement: 'WAVE' }),
+      commande({ reference: 'GNA-0052', prenom: 'Awa', mode: 'RETRAIT', quartier: null, statut: 'A_VERIFIER', paiement: 'ORANGE_MONEY' }),
+      commande({ reference: 'GNA-0051', prenom: 'Sokhna', statut: 'LIVREE' }),
+    ];
+  });
+  await titre(page, 'Commandes');
+  await expect(liste(page)).toHaveText([/Awa, retrait sur place/, /Aminata, Médina/, /Khady/, /Sokhna/]);
+  await verifierEcran(page);
+  await capture(page, '05-commandes');
+  await page.getByRole('button', { name: 'Confirmées' }).click();
+  await expect(liste(page)).toHaveText([/Khady/]);
+  await liste(page).first().click();
+  await titre(page, 'GNA-0055');
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await expect(page.getByRole('button', { name: 'Confirmées' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(liste(page)).toHaveText([/Khady/]);
+
+  await page.getByRole('button', { name: 'Paiement attendu' }).click();
+  await expect(liste(page)).toHaveText([/Coumba/]);
+  await page.getByRole('button', { name: 'Toutes' }).click();
+  await page.getByRole('searchbox').fill('0054');
+  await expect(liste(page)).toHaveText([/Aminata/]);
+  await page.getByRole('searchbox').fill('Coumba');
+  await expect(page.getByText('Regardez aussi dans « Paiement attendu ».')).toBeVisible();
+});
+
+test('à vérifier : le montant exact, puis « Argent reçu » ou « Pas reçu »', async ({ page }) => {
+  await ouvrir(page, '/admin/commandes', (e) => {
+    e.commandes = ['GNA-0052', 'GNA-0051'].map((reference) => commande({ reference, prenom: 'Awa', statut: 'A_VERIFIER', paiement: 'ORANGE_MONEY', retire: { [`${reference}-0`]: 1 } }));
+  });
+  const depart = await stock(page);
+  await page.getByRole('link', { name: /GNA-0052/ }).click();
+  const paiement = page.getByRole('region', { name: 'Paiement à vérifier' });
+  await expect(paiement).toContainText('Orange Money');
+  await expect(paiement).toContainText('20 000 FCFA');
+  await expect(page.getByText('Une capture d’écran peut être fausse')).toBeVisible();
+  await verifierEcran(page);
+  await capture(page, '05-verifier');
+  await bouton(page, 'Argent reçu').click();
+  await toastDit(page, 'GNA-0052 : argent reçu, commande confirmée');
+  await expect(page.getByRole('status', { name: 'Messages' }).getByRole('button', { name: 'Annuler' })).toHaveCount(0);
+  await statut(page, 'Confirmée');
+  expect(await stock(page)).toBe(depart);
+
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.getByRole('link', { name: /GNA-0051/ }).click();
+  await bouton(page, 'Pas reçu').click();
+  await toastDit(page, 'les articles reviennent en stock');
+  await statut(page, 'Annulée');
+  expect(await stock(page)).toBe(depart + 1);
+});
+
+test('nouvelle : confirmer, annuler, livrer', async ({ page }) => {
+  await ouvrir(page, '/admin/commandes/cmd-GNA-0050', (e) => { e.commandes = [commande()]; });
+  await titre(page, 'GNA-0050');
+  const depart = await stock(page);
+  await capture(page, '05-commande');
+  await bouton(page, 'Confirmer').click();
+  await statut(page, 'Confirmée');
+  expect(await stock(page)).toBe(depart - 1);
+  await annuler(page);
+  await statut(page, 'Nouvelle');
+  expect(await stock(page)).toBe(depart);
+
+  await bouton(page, 'Confirmer').click();
+  await statut(page, 'Confirmée');
+  await bouton(page, 'Annuler').click();
+  await statut(page, 'Annulée');
+  await annuler(page);
+  await statut(page, 'Confirmée');
+  expect(await stock(page)).toBe(depart - 1);
+  await bouton(page, 'Livrée').click();
+  await expect(page.getByRole('link', { name: 'Ajouter son avis' })).toBeVisible();
+});
+
+test('refus et liste vide', async ({ page }) => {
+  await ouvrir(page, '/admin/commandes', (e) => {
+    e.commandes = [commande({ lignes: [{ ...commande().lignes[0]!, quantite: 20 }], total: 400000 })];
+  });
+  await liste(page).first().click();
+  await bouton(page, 'Confirmer').click();
+  await toastDit(page, 'Ajustez le stock avant de confirmer.');
+  await statut(page, 'Nouvelle');
+  await page.goto('/admin/commandes?statut=ANNULEE');
+  await expect(page.getByText('Aucune commande ici.')).toBeVisible();
+  await page.goto('/admin/commandes/inconnue');
+  await expect(page.getByText('Cette commande n’existe pas.')).toBeVisible();
+});
