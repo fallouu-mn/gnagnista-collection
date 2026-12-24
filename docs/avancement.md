@@ -38,6 +38,14 @@ Terminé le 23 décembre 2026.
 - `archiveLe` existe déjà dans `Product` et dans la première migration (`archive_le`).
 
 ## Session A, boutique
+Commencée le 24 décembre 2026, branche `boutique`.
+
+**Fait**
+- Étape 1, cadre : en-tête, barre du bas, pied de page, transition en pile, bouton WhatsApp flottant.
+
+**À savoir**
+- Les tests de la boutique sont dans `apps/web/src/shop`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/shop/e2e`. Vitest : `npx vitest run --dir src/shop`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore.
+
 ## Session B, serveur
 ## Session C, admin
 ## Assemblage

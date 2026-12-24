@@ -1,0 +1,80 @@
+import { expect, menu, sansDebordement, surTelephone, test } from './outils';
+
+test('le menu suit la page et mène partout', async ({ page }) => {
+  await page.goto('/');
+  for (const [nom, adresse] of [['Boutique', '/boutique'], ['Promos', '/promos'], ['Accueil', '/']] as const) {
+    await menu(page).getByRole('link', { name: nom }).click();
+    await expect(page).toHaveURL(adresse);
+    await expect(menu(page).getByRole('link', { name: nom })).toHaveAttribute('aria-current', 'page');
+    await sansDebordement(page);
+  }
+});
+
+test('naviguer très vite et revenir ne laisse aucune transition bloquée', async ({ page }) => {
+  await page.goto('/boutique');
+  for (const nom of ['Promos', 'Accueil', 'Boutique', 'Promos']) await menu(page).getByRole('link', { name: nom }).click({ noWaitAfter: true });
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Boutique' })).toBeVisible();
+  // Il ne reste ni copie de l'ancienne page, ni bande de couleur, ni décalage.
+  await expect(page.locator('[inert]')).toBeEmpty();
+  expect(await page.locator('#contenu').evaluate((e) => getComputedStyle(e.parentElement!).transform)).toBe('none');
+});
+
+test('revenir en arrière rend la même hauteur de page', async ({ page }) => {
+  await page.goto('/boutique');
+  await page.evaluate(() => scrollTo(0, 200));
+  await page.waitForTimeout(100);
+  const avant = await page.evaluate(() => scrollY);
+  expect(avant).toBeGreaterThan(0);
+  await menu(page).getByRole('link', { name: 'Promos' }).click();
+  await expect(page).toHaveURL('/promos');
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(avant);
+});
+
+test('l’icône de compte mène à l’espace vendeuse et montre la connexion', async ({ page }) => {
+  await page.goto('/');
+  const compte = page.getByRole('link', { name: /Espace vendeuse/ });
+  await expect(page.getByTestId('point-vendeuse')).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem('gc-vendeuse', '1'));
+  await page.reload();
+  await expect(page.getByTestId('point-vendeuse')).toBeVisible();
+  await compte.click();
+  await expect(page).toHaveURL('/admin');
+});
+
+test('le pied de page donne les réseaux et la signature', async ({ page }) => {
+  await page.goto('/');
+  const pied = page.locator('footer');
+  await expect(pied.getByRole('link', { name: '+221 78 365 59 83' })).toHaveAttribute('href', 'https://wa.me/221783655983');
+  await expect(pied.getByRole('link', { name: 'TikTok' })).toHaveAttribute('href', 'https://www.tiktok.com/@missgrandbal2025');
+  await expect(pied.getByRole('link', { name: 'Snapchat' })).toBeVisible();
+  await expect(pied.getByRole('link', { name: 'Fallou Mbacké Ndiaye' })).toHaveAttribute('href', 'https://falloumn.netlify.app');
+});
+
+test('au clavier : lien d’évitement, puis le contenu reprend le focus après un changement de page', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeFocused();
+  await menu(page).getByRole('link', { name: 'Boutique' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/boutique');
+  await expect.poll(() => page.evaluate(() => document.activeElement !== document.body && document.activeElement!.contains(document.getElementById('contenu')))).toBe(true);
+});
+
+test('le panier s’ouvre depuis le bouton visible', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: surTelephone(page) ? 'Panier' : 'Ouvrir le panier' }).click();
+  await page.getByRole('dialog', { name: 'Votre panier' }).getByRole('link', { name: 'Voir la collection' }).click();
+  await expect(page).toHaveURL('/boutique');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('avec les animations réduites, on change de page sans grand mouvement', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await menu(page).getByRole('link', { name: 'Boutique' }).click();
+  await expect(page.locator('[inert]')).toBeEmpty();
+  await expect(page.getByRole('heading', { level: 1, name: 'Boutique' })).toBeInViewport();
+});

@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import { BoutonLien } from '../ui';
+import { Titre } from './composants/Titre';
 
-/** Pages vides du socle : la session A les remplace. */
+/** Pages encore vides : chaque étape en remplace une. */
 function PageVide({ titre, children }: { titre: string; children?: ReactNode }) {
   return (
-    <main className="page py-24">
+    <section className="page min-h-[80svh] pt-[calc(12px+clamp(34px,5vw,70px))] pb-[90px] tablette:pt-[clamp(34px,5vw,70px)]">
       <title>{`${titre} | Gnagnista Collection`}</title>
-      <h1 className="text-geant">{titre}</h1>
+      <Titre niveau="h1" lignes={[titre]} className="text-geant" />
       {children}
-    </main>
+    </section>
   );
 }
 
@@ -19,6 +20,7 @@ export const Produit = () => <PageVide titre="Produit" />;
 export const APropos = () => <PageVide titre="À propos" />;
 export const Introuvable = () => (
   <PageVide titre="Page introuvable">
+    <p className="mt-4 text-xl">Cette adresse ne mène nulle part. L’article a peut-être été retiré.</p>
     <BoutonLien to="/boutique" className="mt-8">Revenir à la boutique</BoutonLien>
   </PageVide>
 );
