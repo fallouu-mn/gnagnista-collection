@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ComponentProps, type FormEvent, useState } from 'react';
 import { admin } from '../../donnees/admin';
 import { ErreurAffichable } from '../../donnees/transport';
-import { Bouton, Champ, Panneau, toast } from '../../ui';
+import { Bouton, Champ, cite, Panneau, toast } from '../../ui';
 import { Attente } from '../composants/Attente';
 import { ChampMotDePasse } from '../composants/ChampMotDePasse';
 import { Etiquette, Ligne } from '../composants/Ligne';
@@ -100,7 +100,7 @@ function Formulaire({ r, remettre }: { r: ReglagesAdmin; remettre: () => void })
 
       <Sous>Stock</Sous>
       <div className="flex items-center justify-between gap-4">
-        <p><span className="font-semibold">M’alerter quand il reste</span><span className="block text-note text-doux">{s.seuilStock >= 2 ? `Vos clientes voient aussi « Plus que ${s.seuilStock} » à partir de là.` : 'Vos clientes voient « Dernière pièce » quand il en reste une.'}</span></p>
+        <p><span className="font-semibold">M’alerter quand il reste</span><span className="block text-note text-doux">{s.seuilStock >= 2 ? `Vos clientes voient aussi ${cite(`Plus que ${s.seuilStock}`)} à partir de là.` : `Vos clientes voient ${cite('Dernière pièce')} quand il en reste une.`}</span></p>
         <Quantite nom="seuil d’alerte" valeur={s.seuilStock} max={50} changer={(seuilStock) => setS((avant) => ({ ...avant, seuilStock }))} />
       </div>
 

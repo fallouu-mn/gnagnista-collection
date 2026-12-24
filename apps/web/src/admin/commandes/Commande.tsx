@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { admin } from '../../donnees/admin';
-import { Bouton, BoutonLien, toast } from '../../ui';
+import { Bouton, BoutonLien, cite, toast } from '../../ui';
 import { Attente } from '../composants/Attente';
 import { Ligne } from '../composants/Ligne';
 import { Page } from '../composants/Page';
@@ -54,7 +54,7 @@ function Detail({ c }: { c: CommandeAdmin }) {
       actions: <>{bouton('Annuler', 'ANNULEE', 'annulée', 'contour')}{bouton('Elle a payé', 'A_VERIFIER', 'paiement à vérifier')}</>,
     },
     CONFIRMEE: {
-      note: c.mode === 'RETRAIT' ? 'Le stock a été retiré. Touchez « Livrée » quand la cliente a pris ses articles.' : 'Le stock a été retiré. Touchez « Livrée » quand la cliente a reçu ses articles.',
+      note: `Le stock a été retiré. Touchez ${cite('Livrée')} quand la cliente a ${c.mode === 'RETRAIT' ? 'pris' : 'reçu'} ses articles.`,
       actions: <>{bouton('Annuler', 'ANNULEE', 'annulée, les articles reviennent en stock', 'contour')}{bouton('Livrée', 'LIVREE', 'livrée')}</>,
     },
     LIVREE: {

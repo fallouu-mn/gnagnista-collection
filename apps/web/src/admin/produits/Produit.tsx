@@ -1,6 +1,6 @@
 import { detailTaille, fcfa, type ProduitAdmin } from '@gnagnista/shared';
 import { Link, Navigate, useParams } from 'react-router';
-import { Bouton, BoutonLien, classes, Icone } from '../../ui';
+import { Bouton, BoutonLien, cite, classes, Icone } from '../../ui';
 import { Attente } from '../composants/Attente';
 import { BoutonSupprimer } from '../composants/BoutonSupprimer';
 import { Etiquette, Vignette } from '../composants/Ligne';
@@ -77,7 +77,7 @@ function Stock({ p }: { p: ProduitAdmin }) {
           );
         })}
       </ul>
-      <p className="mt-3.5 text-note text-doux">Vous avez vendu une pièce hors du site ? Touchez « Vendu » une fois.</p>
+      <p className="mt-3.5 text-note text-doux">Vous avez vendu une pièce hors du site ? Touchez {cite('Vendu')} une fois.</p>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { useParams } from 'react-router';
 import { admin } from '../../donnees/admin';
 import { ErreurAffichable } from '../../donnees/transport';
-import { Bouton, Champ, GroupePuces, Icone, Puce, toast } from '../../ui';
+import { Bouton, Champ, cite, GroupePuces, Icone, Puce, toast } from '../../ui';
 import { Attente, Vide } from '../composants/Attente';
 import { BoutonSupprimer } from '../composants/BoutonSupprimer';
 import { MessageErreur } from '../composants/MessageErreur';
@@ -48,7 +48,7 @@ function Formulaire({ c, toutes, siens }: { c: CategorieAdmin; toutes: Categorie
         ...(m.imageId !== undefined && { imageId: c.image }), ...(m.guideTailles !== undefined && { guideTailles: c.guideTailles }),
       };
       retour();
-      toast({ texte: m.nom ? `Catégorie renommée « ${apres.nom} »` : `« ${apres.nom} » est à jour`, detail: m.nom && siens.length ? 'Ses produits ont suivi' : undefined, annuler: annulation(['categories'], () => admin.modifierCategorie(c.id, avant)) });
+      toast({ texte: m.nom ? `Catégorie renommée ${cite(apres.nom)}` : `${cite(apres.nom)} est à jour`, detail: m.nom && siens.length ? 'Ses produits ont suivi' : undefined, annuler: annulation(['categories'], () => admin.modifierCategorie(c.id, avant)) });
     },
     echec: (e) => (e instanceof ErreurAffichable && e.champs.nom ? setErreurs({ nom: e.champs.nom }) : montrerErreur(e)),
   });
@@ -129,7 +129,7 @@ function Suppression({ c, toutes, siens, apres }: { c: CategorieAdmin; toutes: C
     change,
     succes: () => {
       apres();
-      toast({ texte: `Catégorie « ${c.nom} » supprimée`, detail: siens.length ? `${pluriel(siens.length, 'produit')} dans « ${vers!.nom} »` : undefined, annuler: annulation(change, recreer) });
+      toast({ texte: `Catégorie ${cite(c.nom)} supprimée`, detail: siens.length ? `${pluriel(siens.length, 'produit')} dans ${cite(vers!.nom)}` : undefined, annuler: annulation(change, recreer) });
     },
   });
   return (

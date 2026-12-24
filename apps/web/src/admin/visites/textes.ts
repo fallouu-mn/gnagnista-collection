@@ -1,4 +1,5 @@
 import type { VisiteuseDetail, VisiteuseResume } from '@gnagnista/shared';
+import { cite } from '../../ui/cite';
 
 export type Periode = 1 | 7 | 30;
 
@@ -33,7 +34,7 @@ export function phrase(e: Evenement, premiere: boolean): string {
       const page = PAGES[e.detail ?? ''] ?? (e.detail ? `la page ${e.detail}` : 'une page');
       return premiere ? `Arrive sur ${page}` : `Ouvre ${page}`;
     }
-    case 'RECHERCHE': return `Cherche « ${e.detail ?? ''} »`;
+    case 'RECHERCHE': return `Cherche ${cite(e.detail ?? '')}`;
     case 'FILTRE': return e.detail ? `Filtre par ${e.detail.charAt(0).toLowerCase()}${e.detail.slice(1)}` : 'Utilise un filtre';
     case 'PRODUIT_VU': return `Regarde ${article}`;
     case 'PANIER_AJOUT': return `Ajoute ${article}${taille && `${taille},`} au panier`;

@@ -1,5 +1,6 @@
 export { Bouton, BoutonExterne, BoutonIcone, BoutonLien, type VarianteBouton } from './Bouton';
 export { Champ, ChampTexte } from './Champ';
+export { cite } from './cite';
 export { classes } from './classes';
 export { Compteur } from './Compteur';
 export { EcranErreur, EcranVide, Chargement } from './Ecrans';

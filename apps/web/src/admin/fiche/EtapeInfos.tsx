@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type KeyboardEvent, useState } from 'react';
 import { admin } from '../../donnees/admin';
 import { ErreurAffichable } from '../../donnees/transport';
-import { Bouton, Champ, ChampTexte, GroupePuces, Icone, Puce, toast } from '../../ui';
+import { Bouton, Champ, ChampTexte, cite, GroupePuces, Icone, Puce, toast } from '../../ui';
 import { MessageErreur } from '../composants/MessageErreur';
 import { messageErreur, requetes, useAction } from '../donnees';
 import { entier, jourDe } from '../outils';
@@ -77,7 +77,7 @@ function NouvelleCategorie({ creee }: { creee: (c: CategorieAdmin) => void }) {
     succes: (c) => {
       cache.setQueryData(requetes.categories().queryKey, (l) => [...(l ?? []), c]);
       creee(c);
-      toast({ texte: `Catégorie « ${c.nom} » créée`, detail: 'Elle est déjà visible dans la boutique' });
+      toast({ texte: `Catégorie ${cite(c.nom)} créée`, detail: 'Elle est déjà visible dans la boutique' });
     },
     echec: (e) => setErreur((e instanceof ErreurAffichable && e.champs.nom) || messageErreur(e)),
   });

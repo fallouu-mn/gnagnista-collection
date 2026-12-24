@@ -15,7 +15,7 @@ export async function creerCompte(base: Base, terminal: Terminal): Promise<void>
   const existe = await compteExiste(base, email);
   if (existe) {
     dire('Ce compte existe déjà. Son mot de passe sera remplacé, et ses appareils seront déconnectés.');
-    if ((await demander(terminal, 'Écrivez « oui » pour continuer : ')).trim().toLowerCase() !== 'oui') return dire('Rien n’a changé.');
+    if ((await demander(terminal, 'Écrivez «\u00a0oui\u00a0» pour continuer : ')).trim().toLowerCase() !== 'oui') return dire('Rien n’a changé.');
   }
   for (;;) {
     const motDePasse = await demander(terminal, `Mot de passe, ${MOT_DE_PASSE_MIN} caractères au moins (rien ne s’affiche) : `, { cachee: true });

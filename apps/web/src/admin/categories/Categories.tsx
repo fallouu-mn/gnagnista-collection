@@ -4,7 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { admin } from '../../donnees/admin';
 import { ErreurAffichable } from '../../donnees/transport';
-import { Bouton, Champ, toast } from '../../ui';
+import { Bouton, Champ, cite, toast } from '../../ui';
 import { Attente } from '../composants/Attente';
 import { IconeAdmin } from '../composants/IconeAdmin';
 import { Ligne } from '../composants/Ligne';
@@ -14,7 +14,7 @@ import { pluriel } from '../outils';
 
 const detail = (c: CategorieAdmin): string => {
   const articles = c.nombre ? pluriel(c.nombre, 'produit') : 'Vide';
-  return c.visible ? (c.nombre ? articles : 'Vide, affichée « Bientôt »') : `${articles}, masquée`;
+  return c.visible ? (c.nombre ? articles : `Vide, affichée ${cite('Bientôt')}`) : `${articles}, masquée`;
 };
 
 export function Categories() {
@@ -36,7 +36,7 @@ function Creation() {
     change: ['categories'],
     succes: (c) => {
       setNom('');
-      toast({ texte: `Catégorie « ${c.nom} » créée`, detail: 'Elle est déjà visible dans la boutique', action: { texte: 'Compléter', faire: () => { void aller(`/admin/categories/${c.id}`); } } });
+      toast({ texte: `Catégorie ${cite(c.nom)} créée`, detail: 'Elle est déjà visible dans la boutique', action: { texte: 'Compléter', faire: () => { void aller(`/admin/categories/${c.id}`); } } });
     },
     echec: (e) => (e instanceof ErreurAffichable && e.champs.nom ? setErreur(e.champs.nom) : montrerErreur(e)),
   });
@@ -58,7 +58,7 @@ function ListeCategories({ liste }: { liste: CategorieAdmin[] }) {
   const annulation = useAnnulation();
   const { lancer } = useAction(({ ids }: { ids: string[]; avant: string[]; nom: string }) => admin.ordonnerCategories(ids), {
     change: ['categories'],
-    succes: (_, { nom, avant }) => toast({ cle: 'ordre', texte: `« ${nom} » monte d’une place`, annuler: annulation(['categories'], () => admin.ordonnerCategories(avant)) }),
+    succes: (_, { nom, avant }) => toast({ cle: 'ordre', texte: `${cite(nom)} monte d’une place`, annuler: annulation(['categories'], () => admin.ordonnerCategories(avant)) }),
   });
   const monter = (i: number) => {
     const avant = liste.map((c) => c.id);

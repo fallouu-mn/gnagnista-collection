@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ErreurAffichable } from '../../donnees/transport';
-import { Bouton, classes, toast } from '../../ui';
+import { Bouton, cite, classes, toast } from '../../ui';
 import { Attente } from '../composants/Attente';
 import { LIEN, Page } from '../composants/Page';
 import { montrerErreur, requetes, useProduit } from '../donnees';
@@ -120,7 +120,7 @@ function Formulaire({ categories, produit }: { categories: CategorieAdmin[]; pro
     if (await envoi.attendre()) await envoyer(derniere.current, publier);
     else {
       montrer('photos');
-      toast({ texte: 'Une photo n’est pas partie', detail: 'Votre fiche est gardée. Touchez « Réessayer » sur la photo.', erreur: true });
+      toast({ texte: 'Une photo n’est pas partie', detail: `Votre fiche est gardée. Touchez ${cite('Réessayer')} sur la photo.`, erreur: true });
     }
     setAttente(false);
   };

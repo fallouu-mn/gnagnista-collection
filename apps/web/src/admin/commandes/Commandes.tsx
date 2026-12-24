@@ -1,7 +1,7 @@
 import { STATUTS } from '@gnagnista/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { GroupePuces, Puce } from '../../ui';
+import { cite, GroupePuces, Puce } from '../../ui';
 import { Attente, Vide } from '../composants/Attente';
 import { Liste } from '../composants/Ligne';
 import { Page } from '../composants/Page';
@@ -28,7 +28,7 @@ export function Commandes() {
       <Attente requete={commandes}>
         {(liste) => liste.length > 0
           ? <Liste>{liste.map((c) => <LigneCommande key={c.id} c={c} />)}</Liste>
-          : <Vide>{q ? `Aucune commande trouvée pour « ${q} ».${statut ? '' : ' Regardez aussi dans « Paiement attendu ».'}` : statut ? 'Aucune commande ici.' : 'Aucune commande pour le moment. Vous serez prévenue dès la première.'}</Vide>}
+          : <Vide>{q ? `Aucune commande trouvée pour ${cite(q)}.${statut ? '' : ` Regardez aussi dans ${cite('Paiement attendu')}.`}` : statut ? 'Aucune commande ici.' : 'Aucune commande pour le moment. Vous serez prévenue dès la première.'}</Vide>}
       </Attente>
     </Page>
   );

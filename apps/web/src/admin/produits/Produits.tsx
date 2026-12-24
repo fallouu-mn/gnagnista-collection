@@ -2,7 +2,7 @@ import { fcfa, type ProduitAdmin } from '@gnagnista/shared';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { Link, useLocation } from 'react-router';
-import { BoutonLien, DOUX } from '../../ui';
+import { BoutonLien, cite, DOUX } from '../../ui';
 import { Attente, Vide } from '../composants/Attente';
 import { Etiquette, Ligne, Liste } from '../composants/Ligne';
 import { LIEN, Page } from '../composants/Page';
@@ -31,7 +31,7 @@ export function Produits() {
             <>
               {visibles.length > 0 && <Recherche nom="Chercher un produit" valeur={mots} changer={(q) => regler('q', q)} />}
               {visibles.length === 0 && <Vide>Votre boutique est vide. Ajoutez votre premier produit : trois photos suffisent pour commencer.</Vide>}
-              {visibles.length > 0 && trouves.length === 0 && <Vide>Aucun produit trouvé pour « {mots} ».</Vide>}
+              {visibles.length > 0 && trouves.length === 0 && <Vide>Aucun produit trouvé pour {cite(mots)}.</Vide>}
               <Liste>
                 {trouves.map((p) => p.id === publie
                   ? <motion.div key={p.id} initial={{ x: '-100%' }} animate={{ x: 0 }} transition={{ duration: 0.55, ease: DOUX }}><LigneProduit p={p} /></motion.div>

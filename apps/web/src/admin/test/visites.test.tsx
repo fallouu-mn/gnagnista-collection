@@ -6,6 +6,10 @@ import { ecart, phrase, venue } from '../visites/textes';
 
 const e = (action: string, detail: string | null = null, nom?: string) => ({ action, date: '2026-12-24T14:02:00Z', detail, produit: nom ? { nom, slug: 'x' } : null, commande: null });
 
+it('colle les guillemets au texte par des espaces insécables', () => {
+  expect(phrase(e('RECHERCHE', 'robe longue'), false)).toBe('Cherche «\u00a0robe longue\u00a0»');
+});
+
 describe('visites', () => {
   it('cache l’écart tant que la période d’avant vaut 0', () => {
     for (const jours of [1, 7, 30] as const) {
