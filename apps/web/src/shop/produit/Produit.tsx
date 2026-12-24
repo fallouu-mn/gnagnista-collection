@@ -34,7 +34,7 @@ function Fiche({ produit: p, complet }: { produit: ProduitDetail; complet: boole
   return (
     <>
       <title>{`${p.nom} | Gnagnista Collection`}</title>
-      <article className="mx-auto grid max-w-site min-[861px]:grid-cols-2 min-[861px]:gap-[clamp(28px,4vw,64px)] min-[861px]:px-bord min-[861px]:pt-6">
+      <article data-fiche className="mx-auto grid max-w-site min-[861px]:grid-cols-2 min-[861px]:gap-[clamp(28px,4vw,64px)] min-[861px]:px-bord min-[861px]:pt-6">
         <div className="relative min-[861px]:sticky min-[861px]:top-[92px] min-[861px]:h-[calc(100svh-116px)] min-[861px]:max-h-[900px] min-[861px]:min-h-[480px]">
           <Galerie photos={p.photos} nom={p.nom} />
           <Retour />
@@ -153,7 +153,7 @@ const AttenteDetails = () => (
 
 function Attente() {
   return (
-    <div className="mx-auto grid max-w-site min-[861px]:grid-cols-2 min-[861px]:gap-[clamp(28px,4vw,64px)] min-[861px]:px-bord min-[861px]:pt-6">
+    <div data-fiche className="mx-auto grid max-w-site min-[861px]:grid-cols-2 min-[861px]:gap-[clamp(28px,4vw,64px)] min-[861px]:px-bord min-[861px]:pt-6">
       <title>Gnagnista Collection</title>
       <div className="h-[58svh] bg-voile min-[861px]:h-[calc(100svh-116px)]" />
       <div className="grid content-start gap-5 px-bord pt-6 min-[861px]:px-0"><div className="h-10 w-3/4 bg-voile" /><div className="h-6 w-1/3 bg-voile" /><AttenteDetails /></div>

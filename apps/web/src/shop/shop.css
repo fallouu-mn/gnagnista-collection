@@ -8,10 +8,11 @@
   background: radial-gradient(90% 60% at 50% 100%, #fff 20%, #fff0 100%), linear-gradient(#fde3ec00, #fddbe7cc 48%, #fff5f8 88%);
 }
 
-/* L'affiche que le serveur met dans la page d'accueil (apps/api/src/site.ts), à la place exacte de l'ouverture, en attendant le site. Téléphone seulement. */
-.affiche-avance { position: relative; top: var(--spacing-entete); height: calc(100svh - var(--spacing-entete) - var(--spacing-barre)); min-height: 520px; max-height: 1000px; overflow: clip; background: var(--color-tendre); }
+/* L'affiche que le serveur met dans la page d'accueil (apps/api/src/site.ts), à la place exacte de l'ouverture, qui vient se poser dessus. Téléphone et tablette : sur ordinateur, trois affiches se partagent la place. */
+.affiche-avance { position: absolute; z-index: -1; inset: var(--spacing-entete) 0 auto; height: calc(100svh - var(--spacing-entete) - var(--spacing-barre)); min-height: 520px; max-height: 1000px; overflow: clip; background: var(--color-tendre); }
 .affiche-avance img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 6%; }
-@media (min-width: 47.5625rem) { .affiche-avance { display: none; } }
+@media (min-width: 47.5625rem) { .affiche-avance { top: var(--spacing-entete-ordi); height: calc(100svh - var(--spacing-entete-ordi)); } }
+@media (min-width: 64rem) { .affiche-avance { display: none; } }
 
 /* Hors de l'écran, plus rien ne bouge. */
 .zoom { animation: zoom 13s ease-in-out infinite alternate; }
@@ -87,10 +88,13 @@
 .egaliseur i:nth-child(4) { animation-delay: -.75s; }
 @keyframes egaliseur { to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .egaliseur i { transform: scaleY(.8); } }
-@media (max-width: 53.75rem) { body:has(main [data-achat]) { --achat: 80px; } }
-/* Fiche, au téléphone : le bouton passe à droite. Le prix, les couleurs et les tailles lui laissent sa colonne : il ne les couvre jamais. */
-@media (max-width: 47.5rem) {
-  body:has(main [data-galerie]) [data-musique] > * { left: auto; right: .75rem; transform-origin: calc(100% - 44px) calc(100% - 28px); }
+/* Fiche, au téléphone et sur tablette : le bouton passe à droite, au-dessus du bouton d'achat. Le prix, les couleurs et les tailles lui laissent sa colonne : il ne les couvre jamais. Sa place est prise dès l'attente de l'article. */
+@media (max-width: 63.99rem), (hover: none) {
+  body:has(main [data-fiche]) { --achat: 80px; }
+  body:has(main [data-fiche]) [data-musique] > * { left: auto; right: .75rem; transform-origin: calc(100% - 44px) calc(100% - 28px); }
+  /* Rond, comme au téléphone : sa colonne reste étroite. */
+  body:has(main [data-fiche]) [data-musique] > button { padding-inline: .5rem; }
+  body:has(main [data-fiche]) [data-musique] > button > span:last-child { display: none; }
   .cote-musique { padding-right: 56px; }
 }
 @media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }

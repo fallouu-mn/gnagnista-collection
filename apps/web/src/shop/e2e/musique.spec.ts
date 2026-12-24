@@ -98,15 +98,16 @@ test('sur une fiche, le bouton Musique ne couvre pas le bouton d’achat', async
   else expect(son.x + son.width < achat.x || son.y > achat.y + achat.height || son.y + son.height < achat.y).toBe(true);
 });
 
-test('au téléphone, le bouton Musique passe à droite sur une fiche seulement, et ne cache ni prix, ni taille, ni achat', async ({ page }) => {
-  test.skip(!surTelephone(page), 'Au téléphone seulement');
+for (const couche of [false, true]) test(`le bouton Musique passe à droite sur une fiche seulement, et ne cache ni prix, ni taille, ni achat${couche ? ', tablette couchée' : ''}`, async ({ page }) => {
+  const largeur = couche ? 1180 : page.viewportSize()!.width;
+  test.skip(page.viewportSize()!.width > 1000 || (couche && surTelephone(page)), 'Au téléphone et sur tablette seulement');
+  if (couche) await page.setViewportSize({ width: largeur, height: 820 });
   await page.addInitScript(() => localStorage.setItem('gc-son', 'non'));
   // Beaucoup de tailles et de couleurs, et un prix barré : le cas le plus large.
   await avecEtat(page, (e) => {
     const p = e.produits.find((x) => x.slug === 'ensemble-sira-rouge')!;
     p.variantes = ['Rouge', 'Bleu nuit', 'Rose poudré', 'Vert'].flatMap((couleur) => ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Taille unique'].map((taille) => ({ id: `v-${couleur}-${taille}`, taille, couleur, codeCouleur: '#aa0033', stock: 3 })));
   });
-  const largeur = page.viewportSize()!.width;
   await page.goto('/boutique');
   await expect(bouton(page)).toBeInViewport();
   expect((await bouton(page).boundingBox())!.x).toBeLessThan(largeur / 2);
