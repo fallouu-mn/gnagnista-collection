@@ -39,6 +39,51 @@ Terminé le 23 décembre 2026.
 
 ## Session A, boutique
 ## Session B, serveur
+Terminé le 24 décembre 2026, sur la branche `serveur`. Les 9 étapes du prompt sont faites, avec 96 tests.
+
+**Fait**
+- Toutes les routes du contrat, pour la boutique et l'admin, et les tâches de l'heure.
+- `npm run admin:create` : crée le compte vendeuse, ou change son mot de passe et déconnecte ses appareils.
+- Aperçu de partage dans `/produit/:slug`, `sitemap.xml`, `robots.txt`.
+- Essai du site construit, en mode production, sur une base locale : commande, capture, stock et aperçu.
+
+**À faire avant de lancer cette branche**
+- `npm run db:deploy` : ajoute la colonne `retire` à `order_items`. Elle note les pièces vraiment retirées, pour qu'une annulation rende exactement ce nombre. Elle n'est **pas** encore sur Neon ; sans elle, les commandes échouent.
+- `npm install` : nouveau paquet `@node-rs/argon2`, demandé par la règle du serveur.
+- `npm run admin:create`, dans un vrai terminal comme PowerShell.
+
+**Base de test**
+- Les tests n'utilisent jamais Neon. Ils lancent un PostgreSQL privé avec les programmes déjà installés sur le PC (version 14), dans `node_modules/.cache/pg-test`. Ailleurs, donner `TEST_DATABASE_URL` : un serveur où l'on peut créer des bases.
+
+**À savoir pour la session A**
+- Visites : pour `WHATSAPP_OUVERT` et `PAIEMENT_OUVERT` après une commande, mettre la référence (`GNA-0042`) dans `detail`. C'est ce qui relie la visite à la commande.
+- Une commande en `RETRAIT` est refusée (`champs.mode`) si `retrait` est `null` dans `/api/settings`.
+- Erreur en plus du contrat : `429`, code `TROP_DE_DEMANDES`, avec un message affichable.
+- Un article masqué ou inconnu donne une page en code 404, mais le site s'affiche quand même.
+
+**À savoir pour la session C**
+- `PATCH products/:id` : envoyer `variantes` seulement si la vendeuse a changé les tailles ou le stock. Le stock du formulaire remplace celui de la base : une vente faite pendant la saisie serait perdue.
+- Photos : envoyer à Cloudinary exactement `file`, `folder` (= `dossier`), `timestamp`, `api_key` et `signature`. Tout autre paramètre invalide la signature.
+- Les photos et vidéos des réglages arrivent en adresses affichables. Le formulaire peut les renvoyer telles quelles, ou envoyer un nouvel identifiant.
+- Supprimer une catégorie : `nombre` compte aussi les articles à la corbeille.
+- Erreurs en plus du contrat : `401 CONNEXION_REFUSEE`, `403 ORIGINE_REFUSEE`, `429 TROP_DE_DEMANDES`, `503 ENVOI_INDISPONIBLE` (Cloudinary pas réglé).
+
+**Choix faits quand le contrat ne disait rien**
+- Limite de 10 commandes par heure : par appareil (adresse et navigateur), plus 60 par adresse, car des clientes d'un même opérateur partagent la même. Seule une empreinte reste en mémoire, rien en base.
+- Session de 30 jours. Mot de passe de 10 caractères au moins.
+- Visites sur 7 ou 30 jours : somme des visiteuses de chaque jour. Une cliente venue 3 jours compte 3 fois.
+- Provenances : TikTok, Snapchat, WhatsApp, Google, Instagram, Facebook, direct, sinon « Autre ».
+- Listes limitées : 500 commandes, 200 visiteuses, 100 alertes, les plus récentes. La recherche porte sur toutes les commandes.
+
+**Pas vérifié**
+- Le vrai Cloudinary (envoi et effacement) : essayé seulement avec de fausses réponses.
+- L'aperçu dans WhatsApp, sur un vrai téléphone et avec le vrai domaine.
+- PostgreSQL 14 pour les tests ; la version de Neon peut être différente.
+- Node 22, comme pour le socle.
+
+**Manque connu**
+- Une photo retirée d'un article reste sur Cloudinary, pour que « Annuler » marche. Seule la corbeille efface les photos.
+
 ## Session C, admin
 ## Assemblage
 
