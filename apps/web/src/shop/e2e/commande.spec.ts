@@ -1,0 +1,183 @@
+import type { Page } from '@playwright/test';
+import { avecEtat, expect, ouvrirPanier, sansDebordement, test } from './outils';
+
+const LIGNES = [{ slug: 'ensemble-sira-rouge', varianteId: 'ex-rouge-m', quantite: 2 }, { slug: 'robe-awa-leopard', varianteId: 'ex-awa-m', quantite: 1 }];
+
+/** Le vrai WhatsApp et le vrai Wave ne sont jamais ouverts pendant un essai. */
+test.beforeEach(async ({ context, page }) => {
+  for (const site of ['https://wa.me/**', 'https://pay.wave.com/**']) await context.route(site, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>App ouverte</h1>' }));
+  await page.addInitScript((lignes) => {
+    if (sessionStorage.getItem('essai') || !location.host.startsWith('localhost')) return;
+    sessionStorage.setItem('essai', '1');
+    localStorage.setItem('gc-panier', JSON.stringify({ version: 1, state: { lignes } }));
+  }, LIGNES);
+});
+
+const tiroir = (page: Page) => page.getByRole('dialog');
+async function jusquAuPaiement(page: Page) {
+  await ouvrirPanier(page);
+  await tiroir(page).getByRole('button', { name: 'Commander sur WhatsApp' }).click();
+  await tiroir(page).getByLabel('Prénom').fill('Fatou');
+  await tiroir(page).getByLabel('Quartier').fill('Mermoz');
+  await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
+  await expect(page.getByRole('dialog', { name: 'Paiement' })).toBeVisible();
+}
+const messageOuvert = (page: Page) => new URL(page.url()).searchParams.get('text') ?? '';
+
+test('commander sur WhatsApp : le message est exact, puis le panier se vide', async ({ page }) => {
+  await page.goto('/boutique');
+  await jusquAuPaiement(page);
+  await sansDebordement(page);
+  await tiroir(page).getByRole('button', { name: /Commander sur WhatsApp/ }).click();
+  await page.waitForURL('https://wa.me/221783655983?**');
+  const message = messageOuvert(page);
+  expect(message).toContain('*Commande GNA-0042*');
+  expect(message).toContain('1. Ensemble Sira rouge, taille M, rouge (promo)\n   2 x 20 000 = 40 000 FCFA');
+  expect(message).toContain('*Total : 55 000 FCFA* (hors livraison)');
+  expect(message).toContain('Prénom : Fatou\nLivraison à : Mermoz');
+  await page.goBack();
+  const pret = page.getByRole('dialog', { name: 'C’est prêt' });
+  await expect(pret).toContainText('GNA-0042');
+  await expect(pret).toContainText('Total : 55 000 FCFA');
+  await expect(pret.getByRole('link', { name: 'Rouvrir WhatsApp' })).toBeVisible();
+  await pret.getByRole('link', { name: 'Continuer mes achats' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('nombre')).toHaveCount(0);
+  // Prénom et quartier sont retenus pour la prochaine fois.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gc-infos')!).state)).toEqual({ prenom: 'Fatou', quartier: 'Mermoz', mode: 'LIVRAISON' });
+});
+
+for (const { moyen, titre, aide } of [{ moyen: 'Wave', titre: 'Paiement par Wave', aide: 'votre app Wave' }, { moyen: 'Orange Money', titre: 'Paiement par Orange Money', aide: '#144#' }]) {
+  test(`payer par ${moyen} : copier, recharger, puis envoyer la capture`, async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/boutique');
+    await jusquAuPaiement(page);
+    await tiroir(page).getByRole('button', { name: `Payer avec ${moyen}` }).click();
+    const panneau = page.getByRole('dialog', { name: titre });
+    await expect(panneau).toContainText('55 000 FCFA');
+    await expect(panneau).toContainText('78 365 59 83');
+    await expect(panneau).toContainText('Gnagna Diouf');
+    await expect(panneau).toContainText(aide);
+    await panneau.getByRole('button', { name: 'Copier : numéro' }).click();
+    await expect(panneau.getByRole('button', { name: 'Copié : numéro' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('783655983');
+    await panneau.getByRole('button', { name: 'Copier : montant' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('55000');
+    await page.reload();
+    await expect(panneau).toContainText('GNA-0042');
+    await panneau.getByRole('button', { name: 'J’ai payé, envoyer ma capture' }).click();
+    await page.waitForURL('https://wa.me/221783655983?**');
+    expect(messageOuvert(page)).toContain(`*Payé par ${moyen}*, je vous envoie la capture juste après.`);
+    await page.goBack();
+    await expect(page.getByRole('dialog', { name: 'Merci !' })).toContainText('GNA-0042 réservée');
+    // Le stock est réservé, le panier vidé.
+    expect(await page.evaluate(() => {
+      const e = JSON.parse(localStorage.getItem('gc-exemple')!);
+      return [e.commandes[0].statut, e.produits[0].variantes[1].stock, JSON.parse(localStorage.getItem('gc-panier')!).state.lignes.length];
+    })).toEqual(['A_VERIFIER', 3, 0]);
+  });
+}
+
+test('avec un lien marchand, Wave s’ouvre avec le montant exact et le panneau attend le retour', async ({ page }) => {
+  await avecEtat(page, (e) => { e.reglages.lienWave = 'https://pay.wave.com/m/essai/c/sn/'; });
+  await page.goto('/boutique');
+  await jusquAuPaiement(page);
+  await tiroir(page).getByRole('button', { name: 'Payer avec Wave' }).click();
+  await page.waitForURL('https://pay.wave.com/m/essai/c/sn/?amount=55000');
+  await page.goBack();
+  const panneau = page.getByRole('dialog', { name: 'Paiement par Wave' });
+  await expect(panneau.getByRole('link', { name: 'Rouvrir Wave' })).toHaveAttribute('href', 'https://pay.wave.com/m/essai/c/sn/?amount=55000');
+  await expect(panneau.getByRole('button', { name: /Copier/ })).toHaveCount(0);
+});
+
+test('changer de moyen annule la première commande et garde le panier', async ({ page }) => {
+  await page.goto('/boutique');
+  await jusquAuPaiement(page);
+  await tiroir(page).getByRole('button', { name: 'Payer avec Wave' }).click();
+  await page.getByRole('button', { name: 'Changer de moyen de paiement' }).click();
+  await page.getByRole('dialog', { name: 'Paiement', exact: true }).getByRole('button', { name: 'Payer avec Orange Money' }).click();
+  await expect(page.getByRole('dialog', { name: 'Paiement par Orange Money' })).toContainText('GNA-0043');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gc-exemple')!).commandes.slice(0, 2).map((c: { statut: string }) => c.statut))).toEqual(['PAIEMENT_ATTENDU', 'ANNULEE']);
+  // Panneau fermé : le panier permet d'y revenir.
+  await page.getByRole('dialog', { name: 'Paiement par Orange Money' }).getByRole('button', { name: 'Fermer' }).click();
+  await ouvrirPanier(page);
+  await page.getByRole('button', { name: 'Reprendre' }).click();
+  await expect(page.getByRole('dialog', { name: 'Paiement par Orange Money' })).toBeVisible();
+});
+
+test('un champ oublié est signalé sous le champ, et rien ne part', async ({ page }) => {
+  await page.goto('/boutique');
+  await ouvrirPanier(page);
+  await tiroir(page).getByRole('button', { name: 'Commander sur WhatsApp' }).click();
+  await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
+  await expect(tiroir(page).getByLabel('Prénom')).toHaveAccessibleDescription('Écrivez votre prénom.');
+  await expect(tiroir(page).getByLabel('Prénom')).toBeFocused();
+  await expect(tiroir(page).getByLabel('Quartier')).toHaveAccessibleDescription('Écrivez votre quartier de livraison.');
+  // Retrait sur place : le quartier n'est plus demandé, et le message le dit.
+  await tiroir(page).getByRole('button', { name: /Venir sur place/ }).click();
+  await expect(tiroir(page).getByLabel('Quartier')).toHaveCount(0);
+  await tiroir(page).getByLabel('Prénom').fill('Awa');
+  await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
+  await expect(tiroir(page)).toContainText('Retrait sur place, à Thiaroye.');
+  await tiroir(page).getByRole('button', { name: /Commander sur WhatsApp/ }).click();
+  await page.waitForURL('https://wa.me/**');
+  expect(messageOuvert(page)).toContain('Prénom : Awa\nRetrait sur place, à Thiaroye');
+});
+
+test('une promo finit pendant la commande : le panier corrigé demande une nouvelle validation', async ({ page }) => {
+  await page.clock.install();
+  await avecEtat(page, (e) => { e.produits[0]!.promoFin = new Date(Date.now() + 60_000).toISOString(); });
+  await page.goto('/boutique');
+  await jusquAuPaiement(page);
+  await expect(tiroir(page)).toContainText('55 000 FCFA');
+  await page.clock.fastForward(120_000);
+  await tiroir(page).getByRole('button', { name: /Commander sur WhatsApp/ }).click();
+  const panier = page.getByRole('dialog', { name: 'Votre panier' });
+  await expect(panier.getByRole('alert')).toContainText('Votre panier a changé');
+  await expect(panier).toContainText('Nouveau prix : 25 000 FCFA, au lieu de 20 000 FCFA');
+  await expect(panier.getByTestId('total')).toHaveText('65 000 FCFA');
+  // Aucune commande n'a été créée. La deuxième validation passe.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gc-exemple')!).commandes.length)).toBe(0);
+  await panier.getByRole('button', { name: 'Commander sur WhatsApp' }).click();
+  await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
+  await tiroir(page).getByRole('button', { name: /Commander sur WhatsApp/ }).click();
+  await page.waitForURL('https://wa.me/**');
+  expect(messageOuvert(page)).toContain('*Total : 65 000 FCFA*');
+});
+
+test('tout le parcours se fait au clavier seul', async ({ page }) => {
+  await page.goto('/produit/robe-awa-leopard');
+  const touche = async (nom: string | RegExp) => {
+    // On avance avec Tab jusqu'au bouton voulu, comme une personne sans souris.
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab');
+      const trouve = await page.evaluate(() => { const e = document.activeElement as HTMLElement; return e.getAttribute('aria-label') ?? e.innerText ?? ''; });
+      if (typeof nom === 'string' ? trouve.trim() === nom : nom.test(trouve)) { await page.keyboard.press('Enter'); return; }
+    }
+    throw new Error(`« ${String(nom)} » n’est pas atteint au clavier`);
+  };
+  await expect(page.getByRole('button', { name: 'Choisissez une taille' })).toBeVisible();
+  await touche('L');
+  await touche('Ajouter au panier');
+  await expect(page.getByRole('status', { name: 'Messages' })).toContainText('est dans votre panier');
+  await touche(/^(Voir le panier|Panier, 4 articles|Ouvrir le panier, 4 articles)$/);
+  await touche('Commander sur WhatsApp');
+  await expect(page.getByLabel('Prénom')).toBeFocused();
+  await page.keyboard.type('Fatou');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Mermoz');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Paiement', exact: true })).toBeVisible();
+  await touche(/^Commander sur WhatsApp/);
+  await page.waitForURL('https://wa.me/**');
+  expect(messageOuvert(page)).toContain('Robe Awa léopard, taille L');
+});
+
+test('avec les animations réduites, la commande va jusqu’au bout', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/boutique');
+  await jusquAuPaiement(page);
+  await tiroir(page).getByRole('button', { name: 'Payer avec Wave' }).click();
+  await page.getByRole('button', { name: 'J’ai payé, envoyer ma capture' }).click();
+  await page.waitForURL('https://wa.me/**');
+});

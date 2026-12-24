@@ -45,6 +45,7 @@ Commencée le 24 décembre 2026, branche `boutique`.
 - Étape 2, boutique et promos : recherche, catégories, tailles, couleurs, prix et tri dans l’adresse, cartes qui se réorganisent, deuxième photo.
 - Étape 3, fiche produit : photo qui s’agrandit, galerie et zoom, couleurs, tailles, stock restant, guide, « Me prévenir », « Compléter la tenue », articles proches, partage.
 - Étape 4, panier : quantités, retrait avec « Annuler », total qui défile, toasts, vol de la photo au premier ajout, connexion perdue. L’appareil garde des identifiants, jamais un prix.
+- Étape 5, commande : livraison ou retrait, prénom, quartier, choix entre Wave, Orange Money et WhatsApp, mode lien ou mode manuel, panneau de la capture après un rechargement, « votre panier a changé ».
 
 **À savoir**
 - Les tests de la boutique sont dans `apps/web/src/shop`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/shop/e2e`. Vitest : `npx vitest run --dir src/shop`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore.

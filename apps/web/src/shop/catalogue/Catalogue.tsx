@@ -32,7 +32,7 @@ export function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
   const filtres = lireFiltres(adresse);
   const { pages, ...criteres } = filtres;
   const base = { ...criteres, ...(promo && { promo: true }) };
-  const { data: categories } = useQuery({ ...requetes.categories(), enabled: !promo });
+  const { data: categories, isPending: categoriesEnAttente } = useQuery({ ...requetes.categories(), enabled: !promo });
   const liste = useQueries({ queries: Array.from({ length: pages }, (_, i) => requetes.produits({ ...base, page: i + 1 })), combine: assembler });
 
   // Deux changements rapprochés partent chacun du dernier demandé, pas de l'adresse encore affichée.
@@ -62,6 +62,12 @@ export function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
                 <Puce key={c.id} active={c.slug === filtres.categorie} onClick={() => changer('categorie', c.slug)}>{c.nom}{c.nombre === 0 && <small className="ml-1.5 text-[13px] font-normal">Bientôt</small>}</Puce>
               ))}
             </GroupePuces>
+          )}
+          {/* La place des boutons est prise dès le départ : la grille ne descend pas quand ils arrivent. */}
+          {!promo && categoriesEnAttente && (
+            <div aria-hidden="true" className="flex flex-wrap gap-2.5">
+              {['w-[68px]', 'w-[118px]', 'w-[88px]', 'w-[136px]'].map((largeur) => <span key={largeur} className={`h-touche rounded-full bg-voile ${largeur}`} />)}
+            </div>
           )}
           <button type="button" onClick={() => setPanneau(true)} className="min-h-touche px-1 font-semibold underline decoration-ruban decoration-3 underline-offset-7">Filtrer et trier{actifs > 0 && ` (${actifs})`}</button>
         </div>

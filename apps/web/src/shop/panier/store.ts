@@ -46,6 +46,12 @@ export function retirer(varianteId: string): () => void {
   return () => { if (ligne) changer((ls) => (ls.some((l) => l.varianteId === varianteId) ? ls : [...ls.slice(0, place), ligne, ...ls.slice(place)])); };
 }
 
+/** Après une commande : enlève ce qui est commandé, garde ce qui a été ajouté depuis. */
+export const retirerCommandees = (commandees: { varianteId: string; quantite: number }[]): void => changer((ls) => ls.flatMap((l) => {
+  const reste = l.quantite - (commandees.find((c) => c.varianteId === l.varianteId)?.quantite ?? 0);
+  return reste > 0 ? [{ ...l, quantite: reste }] : [];
+}));
+
 /** Le tiroir est-il ouvert ? Rien à garder sur l'appareil. */
 export const useTiroir = create<{ ouvert: boolean }>(() => ({ ouvert: false }));
 export const ouvrirPanier = (): void => useTiroir.setState({ ouvert: true });

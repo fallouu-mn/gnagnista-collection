@@ -23,12 +23,16 @@ test('naviguer très vite et revenir ne laisse aucune transition bloquée', asyn
 test('revenir en arrière rend la même hauteur de page', async ({ page }) => {
   await page.goto('/boutique');
   await page.evaluate(() => scrollTo(0, 200));
+  await expect(page.getByRole('button', { name: 'Ensembles' })).toBeVisible();
+  await expect(page.locator('#contenu [data-carte]').first()).toBeVisible();
   await page.waitForTimeout(100);
+  // Ce qui arrive après coup ne pousse pas la page.
+  expect(Math.abs(await page.evaluate(() => scrollY) - 200)).toBeLessThanOrEqual(2);
   const avant = await page.evaluate(() => scrollY);
   expect(avant).toBeGreaterThan(0);
   await menu(page).getByRole('link', { name: 'Promos' }).click();
   await expect(page).toHaveURL('/promos');
-  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await page.goBack();
   // Au pixel près : un écran de téléphone arrondit.
   await expect.poll(() => page.evaluate((y) => Math.abs(scrollY - y), avant)).toBeLessThanOrEqual(2);

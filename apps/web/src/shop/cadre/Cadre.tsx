@@ -1,6 +1,7 @@
 import { useReducedMotion } from 'motion/react';
 import { useEffect } from 'react';
 import { ScrollRestoration, useLocation, useOutlet } from 'react-router';
+import { PanneauCommande } from '../commande/PanneauCommande';
 import { useDevoilement } from '../composants/useDevoilement';
 import { Panier } from '../panier/Panier';
 import { fermerPanier, suivreAutresOnglets } from '../panier/store';
@@ -34,6 +35,7 @@ export function Cadre() {
       <WhatsAppFlottant />
       <Barre />
       <Panier />
+      <PanneauCommande delai={300} />
     </div>
   );
 }
