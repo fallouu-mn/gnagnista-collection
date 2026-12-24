@@ -84,3 +84,7 @@
 @media (prefers-reduced-motion: reduce) { .egaliseur i { transform: scaleY(.8); } }
 @media (max-width: 53.75rem) { body:has(main [data-achat]) { --achat: 80px; } }
 @media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
+
+/* Le nœud se serre quand le ruban arrive au message de commande. */
+.noeud { scale: 0; transition: scale .7s var(--ease-rebond); }
+[data-noue] .noeud { scale: 1; }

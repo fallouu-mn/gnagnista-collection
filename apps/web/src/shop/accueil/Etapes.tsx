@@ -2,6 +2,7 @@ import { messageCommande, type Reglages } from '@gnagnista/shared';
 import { minuscule } from '../apropos/textesApropos';
 import { Bulle } from '../commande/PanneauCommande';
 import { Titre } from '../composants/Titre';
+import { Noeud } from '../ruban/Ruban';
 import { useNouveautes } from './Nouveautes';
 
 export function Etapes({ reglages }: { reglages: Reglages }) {
@@ -35,6 +36,7 @@ export function Etapes({ reglages }: { reglages: Reglages }) {
               reference: 'GNA-0042', prenom: 'Fatou', livraison: { mode: 'LIVRAISON', quartier: 'Mermoz' },
               lignes: [{ nom: article.nom, taille: 'M', promo: article.pourcentage > 0, quantite: 1, prixUnitaire: article.prixActif, url: `${location.origin}/produit/${article.slug}` }],
             })} />
+            <Noeud />
             <figcaption className="mt-3 text-center text-note">Un exemple de message, prêt à envoyer.</figcaption>
           </figure>
         )}

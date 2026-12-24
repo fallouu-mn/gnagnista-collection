@@ -49,6 +49,7 @@ Commencée le 24 décembre 2026, branche `boutique`.
 - Étape 6, accueil : rideau avec le logo (une fois par visite), trois vidéos, titre qui s’écrit, promos avec compte à rebours, nouveautés, duo, catégories, présentation, étapes, avis (cachés tant qu’il n’y en a aucun).
 - Étape 7, À propos : couverture avec le nom derrière la tête, son texte, Miss Grand Bal 2025, parcours et infos pratiques. Une ligne vide reste cachée.
 - Musique d’ambiance : carte « Un peu de musique ? », puis bouton fixe en bas à gauche. Chargée au toucher seulement, coupée quand la page est cachée, absente de l’admin.
+- Étape 8, ruban : dessiné au défilement et fini en nœud, ruban défilant entre l’ouverture et les promos.
 
 **À savoir**
 - Les tests de la boutique sont dans `apps/web/src/shop`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/shop/e2e`. Vitest : `npx vitest run --dir src/shop`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore.
