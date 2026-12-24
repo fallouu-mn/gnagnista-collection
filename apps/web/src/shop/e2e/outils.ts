@@ -6,7 +6,8 @@ export const test = base.extend<{ sansErreur: void }>({
   sansErreur: [async ({ page }, use) => {
     const problemes: string[] = [];
     page.on('pageerror', (e) => problemes.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error') problemes.push(m.text()); });
+    // Une image demandée pendant que le test coupe le réseau n'est pas une erreur du site.
+    page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED')) problemes.push(m.text()); });
     await use();
     expect(problemes).toEqual([]);
   }, { auto: true }],
@@ -32,3 +33,5 @@ function etatDepart() {
     avis: [] as { id: string; nom: string; message: string; commandeId: null; accord: boolean; publie: boolean }[], alertesLues: [], connectee: null, prochainNumero: 42,
   };
 }
+
+export const ouvrirPanier = (page: Page) => page.getByRole('button', { name: surTelephone(page) ? /^Panier/ : /^Ouvrir le panier/ }).click();

@@ -1,19 +1,26 @@
 import { useReducedMotion } from 'motion/react';
+import { useEffect } from 'react';
 import { ScrollRestoration, useLocation, useOutlet } from 'react-router';
 import { useDevoilement } from '../composants/useDevoilement';
 import { Panier } from '../panier/Panier';
+import { fermerPanier, suivreAutresOnglets } from '../panier/store';
 import '../shop.css';
 import { Barre } from './Barre';
 import { Entete } from './Entete';
 import { Pied } from './Pied';
 import { TransitionPages } from './TransitionPages';
+import { useReseau } from './useReseau';
 import { WhatsAppFlottant } from './WhatsAppFlottant';
 
 /** Ce qui entoure toutes les pages de la boutique, et ne bouge pas quand on passe de l'une à l'autre. */
 export function Cadre() {
   useDevoilement();
+  useReseau();
+  useEffect(suivreAutresOnglets, []);
   const page = useOutlet();
   const { pathname } = useLocation();
+  // Le bouton Retour du téléphone, panier ouvert : la page change et le tiroir se ferme.
+  useEffect(() => fermerPanier, [pathname]);
   return (
     <div className="pb-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] tablette:pb-0">
       <a href="#contenu" className="sr-only z-60 bg-blanc focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:p-3 focus:font-semibold">Aller au contenu</a>

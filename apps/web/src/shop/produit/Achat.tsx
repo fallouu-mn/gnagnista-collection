@@ -1,10 +1,11 @@
 import { lienWhatsApp, type ProduitDetail } from '@gnagnista/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useReducedMotion } from 'motion/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Bouton, BoutonExterne, classes, GroupePuces, Puce } from '../../ui';
 import { messageStock } from '../composants/Prix';
 import { useReglages } from '../outils';
-import { ajouter } from '../panier/store';
+import { ajouterAuPanier } from '../panier/ajout';
 import { choixDeDepart, couleursDe, messagePrevenir, taillesDe } from './choix';
 
 /** Couleur, taille, stock restant. `children` se place entre le choix et le bouton, qui reste sous le pouce. */
@@ -14,7 +15,8 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
   const [ajoute, setAjoute] = useState(false);
   const groupe = useRef<HTMLDivElement>(null);
   const minuterie = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const reduit = useReducedMotion();
+  const reduit = useReducedMotion() ?? false;
+  const cache = useQueryClient();
   const whatsapp = useReglages()?.whatsapp;
   useEffect(() => () => clearTimeout(minuterie.current), []);
 
@@ -35,7 +37,7 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
       if (!reduit) groupe.current!.animate([{ transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(7px)' }, { transform: 'none' }], { duration: 320 });
       return;
     }
-    if (ajouter(p.slug, choisie.id, choisie.stock) === null) return;
+    if (!ajouterAuPanier(p, choisie, cache, document.querySelector('[data-galerie]'), reduit)) return;
     setAjoute(true);
     clearTimeout(minuterie.current);
     minuterie.current = setTimeout(() => setAjoute(false), 1300);

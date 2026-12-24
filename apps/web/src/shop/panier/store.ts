@@ -50,3 +50,13 @@ export function retirer(varianteId: string): () => void {
 export const useTiroir = create<{ ouvert: boolean }>(() => ({ ouvert: false }));
 export const ouvrirPanier = (): void => useTiroir.setState({ ouvert: true });
 export const fermerPanier = (): void => useTiroir.setState({ ouvert: false });
+
+/** L'icône du panier devient une coche, le temps de confirmer l'ajout. */
+export const useSac = create<{ coche: boolean }>(() => ({ coche: false }));
+
+/** Deux onglets ouverts : le panier est le même dans les deux. */
+export function suivreAutresOnglets(): () => void {
+  const relireOnglet = (e: StorageEvent) => { if (e.key === 'gc-panier') void usePanier.persist.rehydrate(); };
+  addEventListener('storage', relireOnglet);
+  return () => removeEventListener('storage', relireOnglet);
+}
