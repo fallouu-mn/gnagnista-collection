@@ -23,8 +23,9 @@
   --color-orange-money: #ff7900;
   --color-bulle: #d9fdd3;
 
+  /* Pas de system-ui en secours : Chrome sous Windows met 300 ms à la trouver, avant même le premier affichage. */
   --font-titre: Gloock, Georgia, serif;
-  --font-texte: 'Figtree Variable', system-ui, sans-serif;
+  --font-texte: 'Figtree Variable', sans-serif;
 
   --text-geant: clamp(3rem, 9vw, 7.5rem);
   --text-geant--line-height: 1.05;
