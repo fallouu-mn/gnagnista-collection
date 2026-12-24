@@ -54,7 +54,7 @@ function Reglage({ tous, depart }: { tous: ProduitAdmin[]; depart: ProduitAdmin[
     echec: (e) => { if (e instanceof ErreurAffichable) setErreurs(e.champs); montrerErreur(e); },
   });
   const arret = useAction((p: ProduitAdmin) => admin.modifierProduit(p.id, { prixPromo: null }), {
-    change: ['produits', 'alertes'], succes: (_, p) => terminer([p], `Promo arrêtée : ${p.nom}`, `Il revient à ${fcfa(p.prix)}`),
+    change: ['produits', 'alertes'], succes: (_, p) => terminer([p], `Promo arrêtée : ${p.nom}`, `Le prix revient à ${fcfa(p.prix)}`),
   });
   const enCours = lancement.enCours || arret.enCours;
   const valider = () => {

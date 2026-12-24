@@ -61,7 +61,7 @@ function StockBas({ produits, seuil }: { produits: ProduitAdmin[]; seuil: number
   return (
     <Liste>
       {bas.map((p) => (
-        <Ligne key={p.id} vers={`/admin/produits/${p.id}`} image={couverture(p)} titre={p.nom} details={[taillesBasses(p, seuil).map((v) => `${nomTaille(p, v)} : ${v.stock || 'épuisé'}`).join(' · ')]} />
+        <Ligne key={p.id} vers={`/admin/produits/${p.id}`} image={couverture(p)} titre={p.nom} details={[taillesBasses(p, seuil).map((v) => `${nomTaille(p, v)} : ${v.stock || 'épuisée'}`).join(' · ')]} />
       ))}
     </Liste>
   );

@@ -57,7 +57,7 @@ test('prolonge une promo, puis l’arrête', async ({ page }) => {
 
   await ligne(page, 'Ensemble Sira rouge').click();
   await page.getByRole('button', { name: 'Arrêter la promo' }).click();
-  await toastDit(page, 'Il revient à 25 000 FCFA');
+  await toastDit(page, 'Le prix revient à 25 000 FCFA');
   await expect(ligne(page, 'Ensemble Sira rouge')).toHaveCount(0);
   await annuler(page);
   await expect(ligne(page, 'Ensemble Sira rouge')).toContainText('19 000 FCFA');

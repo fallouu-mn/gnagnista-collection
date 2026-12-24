@@ -68,7 +68,7 @@ test('« Vendu » retire une pièce, s’annule, et s’arrête à zéro', async
 test('masquer, puis annuler', async ({ page }) => {
   await ouvrir(page, '/admin/produits/ex-awa');
   await page.getByRole('button', { name: 'Masquer de la boutique' }).click();
-  await toastDit(page, 'Robe Awa léopard est masqué');
+  await toastDit(page, 'Robe Awa léopard n’est plus en ligne');
   await expect(page.getByRole('button', { name: 'Remettre en ligne' })).toBeVisible();
   await annuler(page);
   await expect(page.getByRole('button', { name: 'Masquer de la boutique' })).toBeVisible();
@@ -78,7 +78,7 @@ test('supprimer, annuler, puis remettre depuis la corbeille', async ({ page }) =
   await ouvrir(page, '/admin/produits');
   await ligne(page, 'Robe Awa').click();
   await page.getByRole('button', { name: 'Supprimer ce produit' }).click();
-  await toastDit(page, 'Robe Awa léopard est supprimé');
+  await toastDit(page, 'Robe Awa léopard est dans la corbeille');
   await titre(page, 'Produits');
   await expect(ligne(page, 'Robe Awa')).toHaveCount(0);
   await annuler(page);
@@ -93,7 +93,7 @@ test('supprimer, annuler, puis remettre depuis la corbeille', async ({ page }) =
   await verifierEcran(page);
   await capture(page, '02-corbeille');
   await page.getByRole('button', { name: 'Remettre Robe Awa léopard' }).click();
-  await toastDit(page, 'Il est masqué');
+  await toastDit(page, 'L’article est masqué');
   await expect(page.getByText('La corbeille est vide.')).toBeVisible();
 });
 

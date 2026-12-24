@@ -10,7 +10,10 @@ type Visible = Exclude<StatutProduit, 'ARCHIVE'>;
 const image = (p: ProduitAdmin) => couverture(p) ?? undefined;
 const TOUCHES = ['produits', 'categories', 'alertes'] as const;
 
-/** Masquer, remettre en ligne, dupliquer, supprimer et remettre. Chaque geste s'annule depuis son toast. */
+/**
+ * Masquer, remettre en ligne, dupliquer, supprimer et remettre. Chaque geste s'annule depuis son toast.
+ * Un nom d'article est masculin ou féminin : jamais d'adjectif ni de participe accordé juste après lui.
+ */
 export function useGestes() {
   const aller = useNavigate();
   const cache = useQueryClient();
@@ -20,7 +23,7 @@ export function useGestes() {
   const statut = useAction(({ p, vers }: { p: ProduitAdmin; vers: Visible }) => admin.modifierProduit(p.id, { statut: vers }), {
     change,
     succes: (_, { p, vers }) => toast({
-      image: image(p), texte: vers === 'EN_LIGNE' ? `${p.nom} est en ligne` : `${p.nom} est masqué`, detail: vers === 'EN_LIGNE' ? undefined : 'Vos clientes ne le voient plus',
+      image: image(p), texte: vers === 'EN_LIGNE' ? `${p.nom} est en ligne` : `${p.nom} n’est plus en ligne`, detail: vers === 'EN_LIGNE' ? undefined : 'Vos clientes ne voient plus cet article',
       annuler: annulation(change, () => admin.modifierProduit(p.id, { statut: p.statut as Visible })),
     }),
   });
@@ -38,13 +41,13 @@ export function useGestes() {
     change,
     succes: (_, p) => {
       void aller('/admin/produits', { replace: true });
-      toast({ image: image(p), texte: `${p.nom} est supprimé`, detail: 'Gardé 30 jours dans la corbeille', annuler: annulation(change, () => admin.restaurerProduit(p.id, p.statut as Visible)) });
+      toast({ image: image(p), texte: `${p.nom} est dans la corbeille`, detail: 'Vous avez 30 jours pour remettre cet article', annuler: annulation(change, () => admin.restaurerProduit(p.id, p.statut as Visible)) });
     },
   });
 
   const retour = useAction((p: ProduitAdmin) => admin.restaurerProduit(p.id), {
     change,
-    succes: (p) => toast({ image: image(p), texte: `${p.nom} est de retour`, detail: 'Il est masqué : vérifiez-le, puis remettez-le en ligne', action: { texte: 'Voir', faire: () => { void aller(`/admin/produits/${p.id}`); } } }),
+    succes: (p) => toast({ image: image(p), texte: `${p.nom} est de retour`, detail: 'L’article est masqué : vérifiez-le, puis remettez-le en ligne', action: { texte: 'Voir', faire: () => { void aller(`/admin/produits/${p.id}`); } } }),
   });
 
   return {
