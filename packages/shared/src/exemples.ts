@@ -66,7 +66,7 @@ export function produitsExemple(maintenant = new Date()): ProduitAdmin[] {
 
 export const ACCUEIL_EXEMPLE: Accueil = {
   videos: [
-    { id: '/videos/v1.mp4', affiche: '/photos/p1.jpg', lien: '/produit/robe-awa-leopard' },
+    { id: '/videos/v1.mp4', affiche: '/photos/p1.jpg', lien: '/produit/ensemble-sira-rouge' },
     { id: '/videos/v2.mp4', affiche: '/photos/p2.jpg', lien: '/produit/ensemble-sira-rouge' },
     { id: '/videos/v3.mp4', affiche: '/photos/p3.jpg', lien: '/produit/ensemble-mame-jaune' },
   ],

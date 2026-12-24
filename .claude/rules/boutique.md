@@ -15,3 +15,5 @@ paths:
 - Une catégorie vide s'affiche avec « Bientôt ».
 - « Plus que 2 » et « Dernière pièce » suivent la taille choisie et le vrai stock.
 - Témoignages : sans photo, un toutes les 3 secondes, pause au toucher. Section cachée s'il n'y en a aucun.
+- Musique d'ambiance : après l'ouverture, une carte propose « Écouter », « Plus tard » ou « Non merci ». Elle ne bloque pas la page et se range dans le bouton Musique si la cliente fait défiler. Ce bouton reste fixe en bas à gauche, pour couper ou remettre la musique.
+- La musique ne démarre jamais sans un toucher. Le fichier se charge à ce moment-là seulement. Elle se coupe quand la page est cachée (WhatsApp, Wave, écran éteint) et continue d'une page à l'autre. « Plus tard » : on repropose après 12 heures. « Écouter » ou « Non merci » : on ne repropose plus. Absente de l'admin.

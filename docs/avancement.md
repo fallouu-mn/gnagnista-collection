@@ -21,14 +21,12 @@ Terminé le 23 décembre 2026.
 **Reste, avant la mise en ligne**
 - Relancer `npm run check`, `npm run build` et `npm run e2e` sous Node 22 : tout n'a été essayé que sous Node 26.
 
-**À décider**
-- La première vidéo mène à l'ensemble rouge (Sira) dans la maquette, mais encore à `/produit/robe-awa-leopard` dans `packages/shared/src/exemples.ts` et dans les réglages déjà en base.
-
 **À savoir pour les sessions A, B et C**
 - Les routes de la boutique sont dans `src/shop/routes.tsx`, l'entrée de l'admin dans `src/admin/index.tsx`, les routes de l'API dans `apps/api/src/routes.ts`. Personne n'a besoin de toucher à `src/routeur.tsx`.
 - Données : `boutique` et `requetes` depuis `src/donnees`, `admin` depuis `src/donnees/admin` (dans `src/admin` seulement, ESLint le vérifie).
 - Tous les composants se voient sur `/ui` avec `npm run dev:web`. Cette page n'existe pas en production.
 - Connexion d'exemple : n'importe quel e-mail et mot de passe, sauf le mot de passe « faux », qui montre l'erreur. Les données factices sont gardées dans `localStorage`, clé `gc-exemple` : l'effacer remet tout à zéro.
+- Musique d'ambiance : le fichier est dans `apps/web/public/ambiance.mp3`, mais rien n'est codé. C'est à la session A de le faire.
 - Un média dont l'identifiant commence par « / » est un fichier du site, pas une image Cloudinary. Le serveur doit renvoyer cette adresse telle quelle.
 - `/api/sante` ne touche pas à la base, pour laisser Neon se mettre en veille.
 - La base refuse un stock négatif et un avis publié sans texte ou sans accord (contraintes écrites à la main dans la migration).
