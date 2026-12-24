@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { numeroLocal } from '@gnagnista/shared';
-import { useSyncExternalStore } from 'react';
+import { type RefObject, useEffect, useState, useSyncExternalStore } from 'react';
 import { requetes } from '../donnees/requetes';
 
 export const useReglages = () => useQuery(requetes.reglages()).data;
@@ -21,6 +21,20 @@ const surDefilement = (rappel: () => void) => {
 };
 /** Vrai ou faux selon la position de la page. `test` doit être une fonction stable. */
 export const useDefilement = (test: () => boolean) => useSyncExternalStore(surDefilement, test);
+
+/** Vrai quand la cliente peut voir l'élément : dans l'écran, et page au premier plan. */
+export function useAlEcran(element: RefObject<Element | null>, seuil = 0): boolean {
+  const [alEcran, setAlEcran] = useState(false);
+  const [devant, setDevant] = useState(() => !document.hidden);
+  useEffect(() => {
+    const observateur = new IntersectionObserver((vus) => setAlEcran(vus.at(-1)!.isIntersecting), { threshold: seuil });
+    observateur.observe(element.current!);
+    const suivre = () => setDevant(!document.hidden);
+    document.addEventListener('visibilitychange', suivre);
+    return () => { observateur.disconnect(); document.removeEventListener('visibilitychange', suivre); };
+  }, [element, seuil]);
+  return alEcran && devant;
+}
 
 /** Le navigateur peut refuser de garder (navigation privée) : on continue sans. */
 export const memoire = {

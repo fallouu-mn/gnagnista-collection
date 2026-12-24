@@ -3,12 +3,14 @@ import { useEffect } from 'react';
 import { ScrollRestoration, useLocation, useOutlet } from 'react-router';
 import { PanneauCommande } from '../commande/PanneauCommande';
 import { useDevoilement } from '../composants/useDevoilement';
+import { useProfondeur } from '../composants/useProfondeur';
 import { Panier } from '../panier/Panier';
 import { fermerPanier, suivreAutresOnglets } from '../panier/store';
 import '../shop.css';
 import { Barre } from './Barre';
 import { Entete } from './Entete';
 import { Pied } from './Pied';
+import { Rideau } from './Rideau';
 import { TransitionPages } from './TransitionPages';
 import { useReseau } from './useReseau';
 import { WhatsAppFlottant } from './WhatsAppFlottant';
@@ -20,6 +22,7 @@ export function Cadre() {
   useEffect(suivreAutresOnglets, []);
   const page = useOutlet();
   const { pathname } = useLocation();
+  useProfondeur(pathname);
   // Le bouton Retour du téléphone, panier ouvert : la page change et le tiroir se ferme.
   useEffect(() => fermerPanier, [pathname]);
   return (
@@ -35,7 +38,8 @@ export function Cadre() {
       <WhatsAppFlottant />
       <Barre />
       <Panier />
-      <PanneauCommande delai={300} />
+      <PanneauCommande />
+      <Rideau />
     </div>
   );
 }

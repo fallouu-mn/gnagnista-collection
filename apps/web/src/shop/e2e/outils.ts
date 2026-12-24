@@ -2,8 +2,11 @@ import { CATEGORIES_EXEMPLE, produitsExemple, REGLAGES_EXEMPLE } from '@gnagnist
 import { expect, type Page, test as base } from '@playwright/test';
 
 /** Chaque test échoue si la page signale une erreur. */
-export const test = base.extend<{ sansErreur: void }>({
-  sansErreur: [async ({ page }, use) => {
+export const test = base.extend<{ sansErreur: void; ouverture: boolean }>({
+  /** Vrai : le rideau et la proposition de musique apparaissent, comme à une première visite. */
+  ouverture: [false, { option: true }],
+  sansErreur: [async ({ page, ouverture }, use) => {
+    if (!ouverture) await page.addInitScript(() => { sessionStorage.setItem('gc-rideau', '1'); if (!localStorage.getItem('gc-son')) localStorage.setItem('gc-son', 'non'); });
     const problemes: string[] = [];
     page.on('pageerror', (e) => problemes.push(e.message));
     // Une image demandée pendant que le test coupe le réseau n'est pas une erreur du site.

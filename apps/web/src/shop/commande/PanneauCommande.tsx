@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { boutique } from '../../donnees/boutique';
 import { ErreurAffichable } from '../../donnees/transport';
 import { Bouton, BoutonExterne, BoutonLien, classes, Panneau } from '../../ui';
+import { useRideau } from '../cadre/etatRideau';
 import { useReglages } from '../outils';
 import { ouvrirPanier, retirerCommandees } from '../panier/store';
 import { messageDuLien, morceaux } from './changements';
@@ -11,16 +12,18 @@ import { allerA, aRappeler, type CommandeEnCours, fermerPanneau, garderCommande,
 import { cleCommande } from './useCommander';
 
 /** Payer, faire la capture, l'envoyer. Le panneau revient tout seul après un rechargement. */
-export function PanneauCommande({ delai }: { /** Laisse l'ouverture du site se finir. */ delai: number }) {
+export function PanneauCommande() {
+  const rideau = useRideau((s) => s.etat);
   const commande = useCommande((s) => s.commande);
   const ouvert = useVue((s) => s.panneau);
   useEffect(() => {
+    if (rideau !== 'fini') return;
     const { commande: gardee } = useCommande.getState();
     if (!gardee) return;
     if (!aRappeler(gardee, Date.now())) { garderCommande(null); return; }
-    const minuterie = setTimeout(ouvrirPanneau, delai);
+    const minuterie = setTimeout(ouvrirPanneau, 300);
     return () => clearTimeout(minuterie);
-  }, [delai]);
+  }, [rideau]);
   const prete = commande?.etape === 'PRETE';
   const titre = !commande ? 'Commande' : prete ? (commande.moyen ? 'Merci !' : 'C’est prêt') : `Paiement par ${commande.moyen ? NOM_MOYEN[commande.moyen] : 'téléphone'}`;
   // Le message est parti dans WhatsApp : une fois lu, il n'y a plus rien à rappeler.

@@ -1,1 +1,41 @@
 /* Ce que Tailwind dit mal : dégradés de satin, masques, boucles. Valeurs de docs/maquette/index.html. */
+.satin-ouverture { background: repeating-linear-gradient(90deg, #f9b3ca 0, #fcd0de 2.4%, #fee3ec 4%, #fbc4d6 5.6%, #f6a5c0 7%); }
+.satin-voile { background: repeating-linear-gradient(100deg, #f9b3ca 0, #fee3ec 5%, #fbc4d6 9%, #f58fb2 12%); }
+
+/* Du rose au blanc : les visages restent dégagés, le titre se lit. */
+.brume::after {
+  content: ''; position: absolute; inset: 40% 0 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(90% 60% at 50% 100%, #fff 20%, #fff0 100%), linear-gradient(#fde3ec00, #fddbe7cc 48%, #fff5f8 88%);
+}
+
+/* Hors de l'écran, plus rien ne bouge. */
+.zoom { animation: zoom 13s ease-in-out infinite alternate; }
+[data-arret] .zoom { animation-play-state: paused; }
+@keyframes zoom { to { transform: scale(1.12); } }
+
+.progression { transform-origin: 0; animation: ruban linear forwards; }
+
+.curseur::after { content: ''; position: absolute; left: .05em; bottom: -.2em; width: .05em; height: 1em; background: var(--color-vif); animation: curseur .9s steps(1) infinite; }
+@keyframes curseur { 50% { opacity: 0; } }
+
+/* Le premier article s'aligne sur le reste de la page. */
+.rail { --debut: max(var(--spacing-bord), calc((100vw - var(--container-site)) / 2 + var(--spacing-bord))); padding-inline: var(--debut); scroll-padding-inline: var(--debut); scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+
+/* Un petit rideau de cabine devant chaque nouveauté, levé une seule fois. */
+.cabine > a > span:first-child::after {
+  content: ''; position: absolute; inset: -1px; z-index: 2; transform-origin: 50% 0;
+  background: repeating-linear-gradient(90deg, #f9b3ca 0, #fcd0de 6%, #fee3ec 10%, #fbc4d6 14%, #f6a5c0 18%);
+  transition: transform 1.1s cubic-bezier(.7, 0, .15, 1);
+}
+.cabine:nth-child(even) > a > span:first-child::after { transition-delay: .14s; }
+.cabine[data-dedans] > a > span:first-child::after { transform: translateY(-102%); }
+
+/* La couronne tombe et se pose. */
+.couronne { transform: translateY(-140%) rotate(-14deg); transition: transform 1s .25s cubic-bezier(.3, 1.5, .5, 1); }
+[data-dedans] .couronne { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cabine > a > span:first-child::after { display: none; }
+  .couronne { transform: none; }
+}
