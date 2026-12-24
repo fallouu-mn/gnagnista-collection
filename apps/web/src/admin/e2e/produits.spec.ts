@@ -23,6 +23,25 @@ test('la liste montre l’état de chaque article et se cherche', async ({ page 
   await expect(page.getByText('Aucun produit trouvé pour « zzz ».')).toBeVisible();
 });
 
+test('une alerte attend que le message du geste soit parti, et s’oublie après « Annuler »', async ({ page }) => {
+  await ouvrir(page, '/admin/produits/ex-rouge');
+  const cloche = (n: number) => expect(page.getByRole('link', { name: `Alertes, ${n} nouvelles` })).toBeVisible();
+  const vendu = page.getByRole('button', { name: 'Vendu : une pièce en moins, taille S' });
+  const avant = Number((await page.getByRole('link', { name: /^Alertes, \d+ nouvelles/ }).getAttribute('aria-label'))!.match(/\d+/)![0]);
+  await vendu.click();
+  // L'alerte est déjà comptée, mais « Annuler » reste là.
+  await cloche(avant + 1);
+  await toastDit(page, 'Stock : 3 vers 2');
+  await annuler(page);
+  await cloche(avant);
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('status', { name: 'Messages' })).not.toContainText('Plus que 2');
+  await vendu.click();
+  await cloche(avant + 1);
+  await toastDit(page, 'Stock : 3 vers 2');
+  await expect(page.getByRole('status', { name: 'Messages' })).toContainText('Plus que 2 : Ensemble Sira rouge, taille S', { timeout: 12_000 });
+});
+
 test('« Vendu » retire une pièce, s’annule, et s’arrête à zéro', async ({ page }) => {
   await ouvrir(page, '/admin/produits/ex-rouge');
   const stock = (t: string) => page.getByRole('status', { name: `Stock, taille ${t}` });
