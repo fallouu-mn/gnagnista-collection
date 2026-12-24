@@ -1,6 +1,7 @@
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import { partDessinee, tracer } from './trace';
+import { auRepos } from '../outils';
+import { hauteursDe, partDessinee, tracer } from './trace';
 
 const POINTS = 80;
 
@@ -37,23 +38,24 @@ export function Ruban() {
       svg.setAttribute('viewBox', `0 0 ${o.width} ${o.height}`);
       svg.setAttribute('height', String(o.height));
       chemin.setAttribute('stroke-width', telephone ? '9' : '22');
-      chemin.setAttribute('d', tracer({
+      const trace = tracer({
         largeur: o.width, telephone,
         nouveautes: { haut: nouveautes.top - o.top, hauteur: nouveautes.height, gauche: grille.left },
         etapes: { haut: etapes.top - o.top },
         noeud: { gauche: noeud.left, haut: noeud.top - o.top, largeur: noeud.width },
-      }));
+      });
+      chemin.setAttribute('d', trace);
       longueur = chemin.getTotalLength();
       chemin.style.strokeDasharray = String(longueur);
-      let max = 0;
-      hauteurs = Array.from({ length: POINTS + 1 }, (_, i) => (max = Math.max(max, chemin.getPointAtLength((longueur * i) / POINTS).y)));
+      hauteurs = hauteursDe(trace, POINTS);
       dessiner();
     };
-    // Une photo qui arrive, un avis de plus, l'écran qui tourne : on remesure.
-    const taille = new ResizeObserver(mesurer);
+    // Une photo qui arrive, un avis de plus, l'écran qui tourne : on remesure, une fois pour tous.
+    let annuler = () => {};
+    const taille = new ResizeObserver(() => { annuler(); annuler = auRepos(mesurer); });
     taille.observe(page);
     addEventListener('scroll', bouge, { passive: true });
-    return () => { taille.disconnect(); removeEventListener('scroll', bouge); cancelAnimationFrame(image); };
+    return () => { taille.disconnect(); annuler(); removeEventListener('scroll', bouge); cancelAnimationFrame(image); };
   }, [reduit]);
   return (
     <svg ref={dessin} aria-hidden="true" className="pointer-events-none absolute top-0 left-0 w-full overflow-visible">

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { retirerRideau } from './shop/cadre/leverRideau';
+import { retirerRideau } from './shop/cadre/etatRideau';
 import { EcranErreur } from './ui';
 
 /** Dernier filet : un bogue, ou un fichier qui n'a pas pu se charger. */

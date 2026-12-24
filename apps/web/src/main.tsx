@@ -8,7 +8,8 @@ import { routeur } from './routeur';
 import './styles.css';
 import { Toasts } from './ui';
 
-createRoot(document.getElementById('racine')!).render(
+const racine = createRoot(document.getElementById('racine')!);
+const demarrer = () => racine.render(
   <StrictMode>
     <QueryClientProvider client={creerCache()}>
       <MotionConfig reducedMotion="user">
@@ -18,3 +19,6 @@ createRoot(document.getElementById('racine')!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+// Le rideau et l'affiche s'affichent d'abord : préparer la boutique occupe le téléphone un moment. Page ouverte en arrière-plan : rien ne s'affiche, on n'attend pas.
+if (document.hidden) demarrer();
+else requestAnimationFrame(() => setTimeout(demarrer));

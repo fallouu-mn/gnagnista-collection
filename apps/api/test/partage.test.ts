@@ -28,6 +28,7 @@ const donnees = (page: string) => JSON.parse(/<script type="application\/ld\+jso
 
 describe('page d’accueil', () => {
   it('part avec l’affiche de la première vidéo, sans attendre la base ni laisser passer de balise', async () => {
+    const annonce = async () => (await m.appeler('/')).entetes.get('link');
     await m.base.siteSettings.upsert({
       where: { id: 1 }, create: { id: 1, accueil: { phrases: [], videos: [{ id: 'gnagnista/v', affiche: '/photos/a"><b>.jpg', lien: null }] } },
       update: { accueil: { phrases: [], videos: [{ id: 'gnagnista/v', affiche: '/photos/a"><b>.jpg', lien: null }] } },
@@ -35,11 +36,17 @@ describe('page d’accueil', () => {
     // La première demande lance la lecture ; les suivantes ont l'affiche.
     expect(await lire('/')).toContain('id="racine"');
     await expect.poll(() => lire('/')).toContain('<img src="/photos/a&quot;&gt;&lt;b&gt;.jpg" alt="" fetchpriority="high" />');
+    expect(await annonce()).toMatch(/^<\/marque\//);
     expect(await lire('/boutique')).not.toContain('affiche-avance');
   });
 });
 
 describe('aperçu de partage', () => {
+  it('annonce la photo et l’article avec la page', async () => {
+    const lien = async (slug: string) => (await m.appeler(`/produit/${slug}`)).entetes.get('link');
+    expect(await lien('robe-awa')).toMatch(/^<https:\/\/res\.cloudinary\.com\/gc\/image\/upload\/f_auto,q_auto\/gnagnista\/awa>; rel=preload; as=image; fetchpriority=high, <\/api\/products\/robe-awa>; rel=preload; as=fetch; crossorigin, /);
+    expect(await lien('inconnue')).not.toContain('/api/products/');
+  });
   it('met le titre, le prix et la photo dans la page', async () => {
     const page = await lire('/produit/robe-awa');
     expect(page).toContain('<title>Robe Awa, 20 000 FCFA | Gnagnista Collection</title>');
@@ -48,7 +55,7 @@ describe('aperçu de partage', () => {
     expect(meta(page, 'og:image')).toBe('https://res.cloudinary.com/gc/image/upload/c_limit,w_800,q_auto,f_jpg/gnagnista/awa');
     expect(meta(page, 'og:url')).toBe(`${SITE}/produit/robe-awa`);
     expect([page.match(/<title>/g), page.match(/name="description"/g)].map((x) => x!.length)).toEqual([1, 1]);
-    expect(page).toContain('<div id="racine"><!--affiche--></div>');
+    expect(page).toContain('<!--affiche-->');
     expect(donnees(page)).toMatchObject({
       '@type': 'Product', name: 'Robe Awa', image: [expect.any(String), `${SITE}/photos/awa2.jpg`],
       offers: { price: 20000, priceCurrency: 'XOF', availability: 'https://schema.org/InStock', priceValidUntil: '2090-01-05' },
@@ -83,7 +90,7 @@ describe('Google', () => {
   it('donne le plan du site, sans article masqué, et cache l’admin', async () => {
     const plan = await m.appeler<string>('/sitemap.xml');
     expect([plan.statut, plan.entetes.get('content-type')]).toEqual([200, 'application/xml; charset=utf-8']);
-    expect([...plan.corps.matchAll(/<loc>(.*?)<\/loc>/g)].map((x) => x[1]!.replace(SITE, '')).sort()).toEqual(['/', '/a-propos', '/boutique', '/produit/piege', '/produit/robe-awa', '/promos']);
+    expect([...plan.corps.matchAll(/<loc>(.*?)<\/loc>/g)].map((x) => x[1]!.replace(SITE, '')).sort()).toEqual(['/', '/a-propos', '/boutique', '/conditions', '/produit/piege', '/produit/robe-awa', '/promos']);
     const robots = await lire('/robots.txt');
     expect(robots).toContain('Disallow: /admin');
     expect(robots).toContain(`Sitemap: ${SITE}/sitemap.xml`);

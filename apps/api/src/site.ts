@@ -28,6 +28,9 @@ function enAvance(dossier: string): string {
   ].join(', ');
 }
 
+/** L'image principale passe devant tout le reste. Une adresse étrange reste hors de l'en-tête. */
+const annonceImage = (adresse: string | undefined) => (adresse && /^[\w\-./:%,~@+=&?]+$/.test(adresse) ? `<${adresse}>; rel=preload; as=image; fetchpriority=high, ` : '');
+
 /** Sert le site construit par Vite. Toute adresse sans extension renvoie index.html : React Router fait le reste. */
 export function servirSite(dossier: string, contexte?: Contexte): Router {
   const site = Router();
@@ -44,17 +47,19 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
     // L'accueil part avec l'affiche de la première vidéo : elle se voit avant l'arrivée du JavaScript.
     // Gardée en mémoire, relue en arrière-plan : la page n'attend jamais la base.
     let affiche = '';
+    let avanceAccueil = avance;
     let relue = 0;
     const relireAffiche = async (): Promise<void> => {
       if (Date.now() - relue < 60_000) return;
       relue = Date.now();
       const adresse = (await reglagesPublics(contexte)).accueil.videos[0]?.affiche;
       affiche = adresse ? `<div class="brume affiche-avance"><img src="${echapper(adresse)}" alt="" fetchpriority="high" /></div>` : '';
+      avanceAccueil = annonceImage(adresse) + avance;
     };
     site.get('/', async (_req, res) => {
       relireAffiche().catch((erreur: unknown) => { contexte.journal.error(resumeErreur(erreur), 'affiche de l’accueil illisible'); });
       const html = await lirePage();
-      res.set({ 'Cache-Control': 'no-cache', Link: avance }).type('html').send(html.replace('<!--affiche-->', () => affiche));
+      res.set({ 'Cache-Control': 'no-cache', Link: avanceAccueil }).type('html').send(html.replace('<!--affiche-->', () => affiche));
     });
 
     site.get('/produit/:slug', async (req, res, suite) => {
@@ -66,9 +71,10 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
         contexte.journal.error(resumeErreur(erreur), 'aperçu de partage impossible');
         return suite();
       }
-      res.set({ 'Cache-Control': 'no-cache', Link: avance });
       // L'article n'est plus en vente : la page le dit à la cliente, et le code 404 le dit à Google.
-      if (!apercu) return res.status(404).sendFile(join(dossier, 'index.html'));
+      if (!apercu) return res.set({ 'Cache-Control': 'no-cache', Link: avance }).status(404).sendFile(join(dossier, 'index.html'));
+      // La photo et l'article partent avec la page : sinon la photo attend le code du site, puis l'article.
+      res.set({ 'Cache-Control': 'no-cache', Link: `${annonceImage(apercu.photo)}</api/products/${encodeURIComponent(req.params.slug)}>; rel=preload; as=fetch; crossorigin, ${avance}` });
       res.type('html').send(habillerPage(await lirePage(), apercu));
     });
   }

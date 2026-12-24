@@ -19,8 +19,8 @@ export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Re
   const texte = useRef<SVGTextPathElement>(null);
   const reduit = useReducedMotion();
   const alEcran = useAlEcran(cadre);
-  // Sous le rideau, personne ne le voit : replacer les lettres ralentirait l'arrivée.
-  const cache = useRideau((r) => r.etat === 'baisse');
+  // Le satin d'abord, le texte ensuite : placer ses lettres prend du temps, et sous le rideau personne ne les voit.
+  const cache = useRideau((r) => r.etat !== 'fini');
   const phrases = ['Gnagnista Collection', apropos.zones && `Livraison ${minuscule(apropos.zones)}`, retrait && `Retrait sur place à ${retrait.ville}`, 'Wave et Orange Money', 'Commande sur WhatsApp'].filter((p): p is string => !!p);
   const motif = phrases.map((p) => p + SEPARE).join('');
   const ou = useRef(0);
@@ -50,7 +50,7 @@ export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Re
         </defs>
         <path d={VAGUE} transform="translate(0 7)" fill="none" stroke="#a80c45" strokeOpacity={0.35} strokeWidth={58} />
         <path d={VAGUE} fill="none" stroke="url(#satin-defilant)" strokeWidth={58} />
-        <text dy="9" className="fill-noir font-titre text-[31px] whitespace-pre tablette:text-[27px]"><textPath ref={texte} href="#vague">{motif.repeat(copies(motif))}</textPath></text>
+        {!cache && <text dy="9" className="fill-noir font-titre text-[31px] whitespace-pre tablette:text-[27px]"><textPath ref={texte} href="#vague">{motif.repeat(copies(motif))}</textPath></text>}
       </svg>
     </div>
   );

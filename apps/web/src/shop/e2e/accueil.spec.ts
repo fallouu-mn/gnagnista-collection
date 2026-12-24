@@ -1,6 +1,6 @@
-import { avecEtat, expect, sansDebordement, surTelephone, test } from './outils';
+import { avecEtat, expect, sansDebordement, test } from './outils';
 
-/** Le rideau dure 3 s, ou 4 si le logo tarde. Un PC occupé peut le ralentir encore. */
+/** Le rideau dure 1,8 s. Un PC occupé peut le ralentir. */
 const LEVEE = { timeout: 10_000 };
 
 test.describe('première visite', () => {
@@ -18,13 +18,32 @@ test.describe('première visite', () => {
     await expect(rideau).toHaveCount(0);
   });
 
-  test('aucune vidéo ne part sous le rideau ; elles partent quand il se lève', async ({ page }) => {
-    // Une vidéo ne se télécharge qu'à la lecture : on note où en est le rideau à chaque départ.
+  test('le rideau est parti en 1,8 seconde, même si la boutique n’arrive pas', async ({ page }) => {
+    // Le code du site ne vient jamais : le rideau se lève quand même.
+    await page.route('**/assets/index-*.js', () => undefined);
+    await page.addInitScript(() => {
+      const temps: Record<string, number> = {};
+      Object.assign(window, { temps });
+      new MutationObserver(() => {
+        const la = !!document.getElementById('rideau');
+        if (la) temps.pose ??= performance.now();
+        else if (temps.pose) temps.parti ??= performance.now();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+    const duree = () => page.evaluate(() => { const { pose, parti } = (window as unknown as { temps: { pose?: number; parti?: number } }).temps; return pose && parti ? parti - pose : 0; });
+    await expect.poll(duree, LEVEE).toBeGreaterThan(1500);
+    // 1,8 seconde, plus une petite marge pour le PC des tests.
+    expect(await duree()).toBeLessThan(2100);
+  });
+
+  test('aucune vidéo ne part avant l’image principale, ni sous le rideau ; elles partent ensuite, une à la fois au téléphone et sur tablette', async ({ page }) => {
+    // Une vidéo ne se télécharge qu'à la lecture : on note ce qui est prêt à chaque départ.
     await page.addInitScript(() => {
       const departs: boolean[] = [];
       Object.assign(window, { departs });
       const lire = HTMLMediaElement.prototype.play;
-      HTMLMediaElement.prototype.play = function () { departs.push(sessionStorage.getItem('gc-rideau') === '1'); return lire.call(this); };
+      HTMLMediaElement.prototype.play = function () { departs.push(!document.getElementById('rideau') && [...document.querySelectorAll<HTMLImageElement>('[aria-label="Vidéos des collections"] img')].some((i) => i.complete && i.naturalWidth > 0)); return lire.call(this); };
     });
     const departs = () => page.evaluate(() => (window as unknown as { departs: boolean[] }).departs);
     await page.goto('/');
@@ -32,14 +51,15 @@ test.describe('première visite', () => {
     await expect.poll(async () => (await departs()).length).toBeGreaterThan(0);
     expect(await departs()).not.toContain(false);
     expect(await page.locator('video').evaluateAll((v) => v.every((x) => (x as HTMLVideoElement).preload === 'none'))).toBe(true);
+    const jouent = () => page.getByRole('region', { name: 'Vidéos des collections' }).locator('video').evaluateAll((v) => v.filter((x) => !(x as HTMLVideoElement).paused).length);
+    await expect.poll(jouent).toBe(page.viewportSize()!.width < 1024 ? 1 : 3);
   });
 
   test('un toucher lève le rideau sans attendre', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#contenu')).toBeHidden();
     await page.getByTestId('rideau').click();
     expect(await page.evaluate(() => sessionStorage.getItem('gc-rideau'))).toBe('1');
-    await expect(page.locator('#contenu')).toBeVisible();
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
     await expect(page.getByTestId('rideau')).toHaveCount(0);
   });
 
@@ -68,7 +88,7 @@ test('les vidéos s’enchaînent : au doigt sur téléphone, au clic ensuite', 
   const cadre = page.getByRole('region', { name: 'Vidéos des collections' });
   await page.getByRole('button', { name: 'Mettre les animations en pause' }).click();
   await expect(page.getByRole('button', { name: 'Relancer les animations' })).toBeVisible();
-  if (surTelephone(page)) {
+  if (page.viewportSize()!.width < 1024) {
     await expect(cadre.getByRole('link', { name: 'Voir la tenue de la vidéo 1' })).toBeVisible();
     await cadre.evaluate((e) => {
       const doigt = (x: number) => [new Touch({ identifier: 1, target: e, clientX: x, clientY: 300 })];

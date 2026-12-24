@@ -13,7 +13,7 @@ export const echapper = (texte: string) => texte.replace(/[&<>"']/g, (c) => ENTI
 const jsonDansPage = (valeur: unknown) => JSON.stringify(valeur).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 /** Titre, prix et photo pour WhatsApp, et les données de l'article pour Google. null si l'article n'est pas en vente. */
-export async function apercuProduit({ base, config, maintenant }: Contexte, slug: string): Promise<{ titre: string; description: string; entete: string } | null> {
+export async function apercuProduit({ base, config, maintenant }: Contexte, slug: string): Promise<{ titre: string; description: string; entete: string; /** Celle que la fiche montre en premier. */ photo?: string } | null> {
   const p = await base.product.findFirst({
     where: { slug, statut: 'EN_LIGNE' }, include: { medias: { where: { type: 'PHOTO' }, orderBy: { ordre: 'asc' } }, variantes: { select: { stock: true } } },
   });
@@ -39,7 +39,7 @@ export async function apercuProduit({ base, config, maintenant }: Contexte, slug
     },
   };
   return {
-    titre: `${titre} | ${MARQUE}`, description,
+    titre: `${titre} | ${MARQUE}`, description, photo: p.medias[0] && adresseMedia(config, p.medias[0].cloudinaryId),
     entete: [
       `<link rel="canonical" href="${echapper(url)}" />`,
       ...metas.flatMap(([nom, valeur]) => (valeur ? `<meta property="${nom}" content="${echapper(valeur)}" />` : [])),
@@ -60,7 +60,7 @@ export function habillerPage(page: string, a: { titre: string; description: stri
 export async function planDuSite({ base, config }: Contexte): Promise<string> {
   const produits = await base.product.findMany({ where: { statut: 'EN_LIGNE' }, select: { slug: true, modifieLe: true }, orderBy: { publieLe: 'desc' } });
   const pages = [
-    ...['/', '/boutique', '/promos', '/a-propos'].map((chemin) => ({ chemin, date: null })),
+    ...['/', '/boutique', '/promos', '/a-propos', '/conditions'].map((chemin) => ({ chemin, date: null })),
     ...produits.map((p) => ({ chemin: `/produit/${encodeURIComponent(p.slug)}`, date: jourDe(p.modifieLe) })),
   ];
   const lignes = pages.map((p) => `  <url><loc>${echapper(config.siteUrl + p.chemin)}</loc>${p.date ? `<lastmod>${p.date}</lastmod>` : ''}</url>`);

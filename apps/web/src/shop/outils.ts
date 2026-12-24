@@ -42,6 +42,13 @@ export function useAlEcran(element: RefObject<Element | null>, seuil = 0): boole
   return alEcran && devant;
 }
 
+/** Fait quelque chose quand le téléphone a un moment, vite quand même. Rend de quoi annuler. Safari n'a pas requestIdleCallback. */
+export function auRepos(faire: () => void): () => void {
+  if (typeof requestIdleCallback === 'undefined') { const minuterie = setTimeout(faire, 60); return () => clearTimeout(minuterie); }
+  const repos = requestIdleCallback(faire, { timeout: 250 });
+  return () => cancelIdleCallback(repos);
+}
+
 /** Le navigateur peut refuser de garder (navigation privée) : on continue sans. */
 export const memoire = {
   lire(cle: string, ou: 'local' | 'session' = 'local'): string | null {

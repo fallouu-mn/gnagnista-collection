@@ -1,6 +1,5 @@
 @import 'tailwindcss';
-@import '@fontsource/gloock/latin-400.css';
-@import '@fontsource/gloock/latin-ext-400.css';
+@import '@fontsource/gloock/400.css';
 @import '@fontsource-variable/figtree/wght.css';
 
 /* Valeurs relevées dans docs/maquette/index.html. */
