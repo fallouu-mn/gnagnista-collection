@@ -1,0 +1,90 @@
+/* Ce que Tailwind dit mal : dégradés de satin, masques, boucles. Valeurs de docs/maquette/index.html. */
+.satin-ouverture { background: repeating-linear-gradient(90deg, #f9b3ca 0, #fcd0de 2.4%, #fee3ec 4%, #fbc4d6 5.6%, #f6a5c0 7%); }
+.satin-voile { background: repeating-linear-gradient(100deg, #f9b3ca 0, #fee3ec 5%, #fbc4d6 9%, #f58fb2 12%); }
+
+/* Du rose au blanc : les visages restent dégagés, le titre se lit. */
+.brume::after {
+  content: ''; position: absolute; inset: 40% 0 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(90% 60% at 50% 100%, #fff 20%, #fff0 100%), linear-gradient(#fde3ec00, #fddbe7cc 48%, #fff5f8 88%);
+}
+
+/* Hors de l'écran, plus rien ne bouge. */
+.zoom { animation: zoom 13s ease-in-out infinite alternate; }
+[data-arret] .zoom { animation-play-state: paused; }
+@keyframes zoom { to { transform: scale(1.12); } }
+
+.progression { transform-origin: 0; animation: ruban linear forwards; }
+
+.curseur::after { content: ''; position: absolute; left: .05em; bottom: -.2em; width: .05em; height: 1em; background: var(--color-vif); animation: curseur .9s steps(1) infinite; }
+@keyframes curseur { 50% { opacity: 0; } }
+
+/* Le premier article s'aligne sur le reste de la page. */
+.rail { --debut: max(var(--spacing-bord), calc((100vw - var(--container-site)) / 2 + var(--spacing-bord))); padding-inline: var(--debut); scroll-padding-inline: var(--debut); scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+
+/* Un petit rideau de cabine devant chaque nouveauté, levé une seule fois. */
+.cabine > a > span:first-child::after {
+  content: ''; position: absolute; inset: -1px; z-index: 2; transform-origin: 50% 0;
+  background: repeating-linear-gradient(90deg, #f9b3ca 0, #fcd0de 6%, #fee3ec 10%, #fbc4d6 14%, #f6a5c0 18%);
+  transition: transform 1.1s cubic-bezier(.7, 0, .15, 1);
+}
+.cabine:nth-child(even) > a > span:first-child::after { transition-delay: .14s; }
+.cabine[data-dedans] > a > span:first-child::after { transform: translateY(-102%); }
+
+/* La couronne tombe et se pose. */
+.couronne { transform: translateY(-140%) rotate(-14deg); transition: transform 1s .25s cubic-bezier(.3, 1.5, .5, 1); }
+[data-dedans] .couronne { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cabine > a > span:first-child::after { display: none; }
+  .couronne { transform: none; }
+}
+
+/* La couverture : photo, nom, puis silhouette. Les deux images sont calées l'une sur l'autre. */
+.couverture { position: relative; isolation: isolate; overflow: clip; padding-top: 34vw; background: linear-gradient(90deg, #dfe1ea 20%, #bcbecd 82%); }
+.couverture-photo { position: relative; width: 100vw; aspect-ratio: 4/5; }
+.couverture-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.couverture-photo .couverture-fond { left: -62.5%; width: 225%; max-width: none; mask-image: linear-gradient(#0000 2%, #000 30%); }
+.couverture h1 { position: absolute; left: 50%; bottom: 51.5%; translate: -50% 0; width: 100vw; text-align: center; font-size: calc(26.5vw * var(--mot)); line-height: .86; color: var(--color-vif); white-space: nowrap; }
+.couverture h1 span { display: block; overflow: clip; padding: .06em 0 .12em; margin-bottom: -.12em; }
+.couverture h1 i { display: block; font-style: normal; transform: translateY(112%); transition: transform 1.3s .25s var(--ease-doux); }
+.couverture h1 span + span i { transition-delay: .42s; }
+.couverture[data-dedans] h1 i { transform: none; }
+.couverture-legende { position: absolute; left: 18px; top: 18px; line-height: 1.4; }
+.couverture-legende b { display: block; margin-bottom: 2px; font: 400 22px/1.1 var(--font-titre); }
+@media (min-width: 47.5625rem) {
+  .couverture { height: calc(100svh - var(--spacing-entete-ordi)); min-height: 560px; max-height: 1000px; padding-top: 0; }
+  .couverture-photo { position: absolute; bottom: 0; left: 50%; translate: -50% 0; width: min(66vw, 104svh, 1100px); }
+  .couverture h1 { bottom: 50.5%; font-size: calc(min(14.6vw, 29svh) * var(--ligne)); }
+  .couverture h1 span { display: inline-block; padding: .08em .02em .16em; margin: 0 .1em; }
+  /* Le bouton Musique garde son coin. */
+  .couverture-legende { left: var(--spacing-bord); top: auto; bottom: 96px; max-width: 230px; }
+  .couverture-legende b { margin-bottom: 8px; font-size: 28px; }
+}
+@media (min-width: 47.5625rem) and (orientation: portrait) {
+  .couverture { height: 88vw; max-height: none; }
+  .couverture-photo { width: 92vw; }
+  .couverture-legende { bottom: auto; top: 24px; max-width: none; }
+}
+
+.couronne-miss { transform: translateY(-260%); transition: transform 1.1s .15s cubic-bezier(.3, 1.35, .5, 1); }
+[data-dedans] .couronne-miss { transform: none; }
+.etoile { transform: scale(0); }
+.elue[data-dedans] .etoile { animation: etoile 3.6s ease-in-out infinite; }
+@keyframes etoile { 0%, 100% { transform: scale(0) rotate(-30deg); } 45%, 60% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .couverture h1 i, .couronne-miss, .etoile { transform: none; } }
+
+/* Musique : quatre barres qui dansent. Le bouton passe au-dessus du bouton d'achat, et les messages au-dessus de lui. */
+[data-musique] i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(.35); }
+.egaliseur i { animation: egaliseur .9s ease-in-out infinite alternate; }
+.egaliseur i:nth-child(2) { animation-delay: -.5s; }
+.egaliseur i:nth-child(3) { animation-delay: -.2s; }
+.egaliseur i:nth-child(4) { animation-delay: -.75s; }
+@keyframes egaliseur { to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .egaliseur i { transform: scaleY(.8); } }
+@media (max-width: 53.75rem) { body:has(main [data-achat]) { --achat: 80px; } }
+@media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
+
+/* Le nœud se serre quand le ruban arrive au message de commande. */
+.noeud { scale: 0; transition: scale .7s var(--ease-rebond); }
+[data-noue] .noeud { scale: 1; }

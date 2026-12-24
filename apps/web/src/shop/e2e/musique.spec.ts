@@ -1,0 +1,113 @@
+import type { Page } from '@playwright/test';
+import { expect, menu, surTelephone, test } from './outils';
+
+test.use({ ouverture: true });
+/** La carte arrive après le rideau : plus de 3 secondes, davantage sur une machine chargée. */
+const OUVERTURE = { timeout: 12_000 };
+
+/** Remplace le lecteur : on vérifie quand il joue, pas le son lui-même. */
+async function lecteurSuivi(page: Page): Promise<string[]> {
+  const demandes: string[] = [];
+  page.on('request', (r) => { if (r.url().endsWith('/ambiance.mp3')) demandes.push(r.url()); });
+  await page.addInitScript(() => {
+    const suivi = window as unknown as { son: HTMLAudioElement | null };
+    suivi.son = null;
+    const Original = window.Audio;
+    window.Audio = function (src?: string) { suivi.son = new Original(src); return suivi.son; } as unknown as typeof Audio;
+  });
+  return demandes;
+}
+const enLecture = (page: Page) => page.evaluate(() => { const { son } = window as unknown as { son: HTMLAudioElement | null }; return !!son && !son.paused; });
+const carte = (page: Page) => page.getByRole('dialog', { name: 'Ambiance musicale' });
+const bouton = (page: Page) => page.getByRole('button', { name: 'Musique' });
+const choix = (page: Page) => page.evaluate(() => localStorage.getItem('gc-son'));
+
+test('« Écouter » lance la musique, qui continue d’une page à l’autre et se tait page cachée', async ({ page }) => {
+  const demandes = await lecteurSuivi(page);
+  await page.goto('/boutique');
+  await expect(carte(page)).toBeVisible(OUVERTURE);
+  // Rien ne se charge avant le toucher.
+  expect(demandes).toEqual([]);
+  await carte(page).getByRole('button', { name: 'Écouter' }).click();
+  await expect(carte(page)).toHaveCount(0);
+  await expect(bouton(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(bouton(page)).toBeFocused();
+  await expect.poll(() => enLecture(page)).toBe(true);
+  expect(demandes.length).toBeGreaterThan(0);
+  await menu(page).getByRole('link', { name: 'Promos' }).click();
+  await expect(page).toHaveURL('/promos');
+  expect(await enLecture(page)).toBe(true);
+
+  const cacher = (cachee: boolean) => page.evaluate((c) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: c });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, cachee);
+  await cacher(true);
+  expect(await enLecture(page)).toBe(false);
+  await cacher(false);
+  await expect.poll(() => enLecture(page)).toBe(true);
+
+  await bouton(page).click();
+  await expect(bouton(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => enLecture(page)).toBe(false);
+  expect(await choix(page)).toBe('non');
+  // Une réponse suffit : elle n'est plus proposée, et rien ne démarre seul.
+  await page.reload();
+  await expect(bouton(page)).toBeVisible(OUVERTURE);
+  await expect(carte(page)).toHaveCount(0);
+  expect(await enLecture(page)).toBe(false);
+});
+
+test('« Plus tard » repropose après 12 heures, « Non merci » jamais', async ({ page }) => {
+  await page.goto('/boutique');
+  await carte(page).getByRole('button', { name: 'Plus tard' }).click(OUVERTURE);
+  await expect(carte(page)).toHaveCount(0);
+  await page.reload();
+  await expect(bouton(page)).toBeVisible(OUVERTURE);
+  await expect(carte(page)).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem('gc-son', String(Date.now() - 13 * 3_600_000)));
+  await page.reload();
+  await carte(page).getByRole('button', { name: 'Non merci' }).click(OUVERTURE);
+  expect(await choix(page)).toBe('non');
+});
+
+test('la carte se range quand on fait défiler, ou avec Échap', async ({ page }) => {
+  await page.goto('/boutique');
+  await expect(carte(page)).toBeVisible(OUVERTURE);
+  await page.mouse.wheel(0, 100);
+  await expect(carte(page)).toBeVisible(OUVERTURE);
+  await page.mouse.wheel(0, 300);
+  await expect(carte(page)).toHaveCount(0);
+  await expect(bouton(page)).toBeInViewport();
+  await page.evaluate(() => localStorage.removeItem('gc-son'));
+  await page.reload();
+  await expect(carte(page)).toBeVisible(OUVERTURE);
+  await page.keyboard.press('Escape');
+  await expect(carte(page)).toHaveCount(0);
+});
+
+test('sur une fiche, le bouton Musique ne couvre pas le bouton d’achat', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gc-son', 'non'));
+  await page.goto('/produit/robe-awa-leopard');
+  await expect(bouton(page)).toBeInViewport();
+  await page.getByRole('button', { name: 'M', exact: true }).click();
+  await page.waitForTimeout(600);
+  const son = (await bouton(page).boundingBox())!;
+  const achat = (await page.getByRole('button', { name: 'Ajouter au panier' }).boundingBox())!;
+  if (surTelephone(page)) expect(son.y + son.height).toBeLessThanOrEqual(achat.y);
+  else expect(son.x + son.width < achat.x || son.y > achat.y + achat.height || son.y + son.height < achat.y).toBe(true);
+});
+
+test('quand la musique ne se charge pas, on le dit et on peut réessayer', async ({ page }) => {
+  await page.addInitScript(() => { HTMLMediaElement.prototype.play = () => Promise.reject(new Error('panne')); localStorage.setItem('gc-son', 'non'); });
+  await page.goto('/boutique');
+  await bouton(page).click();
+  await expect(page.getByText('La musique ne se lance pas')).toBeVisible();
+  await expect(bouton(page)).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('l’espace vendeuse reste silencieux', async ({ page }) => {
+  await page.goto('/admin');
+  await page.waitForTimeout(1000);
+  await expect(bouton(page)).toHaveCount(0);
+});

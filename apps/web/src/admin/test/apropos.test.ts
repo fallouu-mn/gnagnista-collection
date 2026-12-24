@@ -14,8 +14,9 @@ describe('à propos', () => {
     }
   });
   it('dit ce qui manque', () => {
-    expect(resteAFaire(APROPOS)).toBe('où vous livrez, les échanges et vos horaires');
-    expect(resteAFaire({ ...APROPOS, photo: null, zones: 'Dakar', echanges: 'Non' })).toBe('votre photo et vos horaires');
+    expect(resteAFaire(APROPOS)).toBe('les échanges');
+    expect(resteAFaire({ ...APROPOS, zones: '', horaires: '' })).toBe('où vous livrez, les échanges et vos horaires');
+    expect(resteAFaire({ ...APROPOS, photo: null, horaires: '', echanges: 'Non' })).toBe('votre photo et vos horaires');
   });
   it('nettoie, ou montre le champ à corriger', () => {
     expect(lireApropos({ ...APROPOS, zones: ' Dakar ' })).toEqual({ apropos: { ...APROPOS, zones: 'Dakar' } });

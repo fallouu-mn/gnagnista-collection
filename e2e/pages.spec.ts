@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 const PAGES = [
-  ['/', 'Accueil'],
+  ['/', 'Gnagnista Collection. Entrez, on vous habille.'],
   ['/boutique', 'Boutique'],
   ['/promos', 'Promos'],
-  ['/produit/robe-awa-leopard', 'Produit'],
-  ['/a-propos', 'À propos'],
+  ['/produit/robe-awa-leopard', 'Robe Awa léopard'],
+  ['/a-propos', 'Gnagna Diouf'],
   ['/admin', 'Espace vendeuse'],
 ] as const;
 
@@ -15,7 +15,7 @@ for (const [adresse, titre] of PAGES) {
     page.on('pageerror', (e) => problemes.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') problemes.push(m.text()); });
     await page.goto(adresse);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(titre);
+    await expect(page.getByRole('heading', { level: 1, name: titre, exact: true })).toBeVisible();
     await expect(page).toHaveTitle(/Gnagnista Collection/);
     expect(problemes).toEqual([]);
     // Rien ne dépasse de l'écran.

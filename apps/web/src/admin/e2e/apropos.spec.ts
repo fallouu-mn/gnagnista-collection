@@ -3,8 +3,8 @@ import { annuler, capture, expect, ouvrir, test, titre, toastDit, verifierEcran 
 test('compléter la page À propos, puis annuler', async ({ page }) => {
   await ouvrir(page, '/admin/apropos');
   await titre(page, 'À propos');
-  await expect(page.getByText('Complété à 78 %')).toBeVisible();
-  await expect(page.getByText('À compléter : où vous livrez, les échanges et vos horaires.')).toBeVisible();
+  await expect(page.getByText('Complété à 92 %')).toBeVisible();
+  await expect(page.getByText('À compléter : les échanges.')).toBeVisible();
   await verifierEcran(page);
   await capture(page, '07-apropos');
   await capture(page, '07-apropos-entier', true);
@@ -15,8 +15,9 @@ test('compléter la page À propos, puis annuler', async ({ page }) => {
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await toastDit(page, 'Votre page À propos est à jour');
   await annuler(page);
-  await expect(page.getByText('Complété à 78 %')).toBeVisible();
-  await expect(page.getByLabel('Où livrez-vous ?')).toHaveValue('');
+  await expect(page.getByText('Complété à 92 %')).toBeVisible();
+  await expect(page.getByLabel('Échanges et retours')).toHaveValue('');
+  await expect(page.getByLabel('Où livrez-vous ?')).toHaveValue(/^Partout au Sénégal/);
 });
 
 test('changer puis retirer la photo', async ({ page }) => {
@@ -30,7 +31,7 @@ test('changer puis retirer la photo', async ({ page }) => {
   expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('gc-exemple')!) as { reglages: { apropos: { photo: string } } }).reglages.apropos.photo)).toMatch(/^blob:/);
   await page.getByRole('button', { name: 'Retirer la photo' }).click();
   await expect(photo).toHaveCount(0);
-  await expect(page.getByText('Complété à 71 %')).toBeVisible();
+  await expect(page.getByText('Complété à 85 %')).toBeVisible();
 });
 
 test('hors ligne, la photo se renvoie et les textes restent', async ({ page, context }) => {

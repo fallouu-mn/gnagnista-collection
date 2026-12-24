@@ -42,6 +42,9 @@ describe('listes', () => {
 });
 
 it('compte ce qui manque à la page À propos', () => {
-  expect(manquants(APROPOS)).toEqual(['zones', 'echanges', 'horaires']);
-  expect(completion(APROPOS)).toBe(78);
+  const vide = { ...APROPOS, zones: '', horaires: '' };
+  expect(manquants(vide)).toEqual(['zones', 'echanges', 'horaires']);
+  expect(completion(vide)).toBe(78);
+  expect(manquants(APROPOS)).toEqual(['echanges']);
+  expect(completion(APROPOS)).toBe(92);
 });

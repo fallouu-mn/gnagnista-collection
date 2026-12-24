@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import admin from './apps/web/src/admin/e2e/playwright.config';
+import boutique from './apps/web/src/shop/e2e/playwright.config';
 
 const PORT = 5174;
 /** Les longs parcours passent sur le site construit : c'est bien plus rapide que le serveur de développement. */
@@ -29,6 +30,11 @@ export default defineConfig({
     })),
     // Ce parcours importe le code source : il lui faut le serveur de développement.
     { ...admin.projects![0], ...deAdmin, name: 'admin alerte', testMatch: '**/alerte.spec.ts', use: { ...admin.projects![0]!.use, ...useAdmin } },
+    // Les tests de la boutique, à ses trois tailles et avec ses délais, sur le site construit.
+    ...boutique.projects!.map((p) => ({
+      ...p, name: `boutique ${p.name}`, testDir: 'apps/web/src/shop/e2e', timeout: boutique.timeout,
+      use: { ...p.use, baseURL: `http://localhost:${PORT_SITE}`, actionTimeout: boutique.use!.actionTimeout, trace: boutique.use!.trace },
+    })),
   ],
   webServer: [
     {
