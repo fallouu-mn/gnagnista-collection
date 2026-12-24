@@ -14,13 +14,19 @@ export const useMedia = (condition: string) => useSyncExternalStore(
   () => matchMedia(condition).matches,
 );
 
-const surDefilement = (rappel: () => void) => {
-  addEventListener('scroll', rappel, { passive: true });
-  addEventListener('resize', rappel);
-  return () => { removeEventListener('scroll', rappel); removeEventListener('resize', rappel); };
-};
-/** Vrai ou faux selon la position de la page. `test` doit être une fonction stable. */
-export const useDefilement = (test: () => boolean) => useSyncExternalStore(surDefilement, test);
+/** Vrai ou faux selon la position de la page. `test` doit être une fonction stable. Lue juste avant l'image suivante : la lire pendant l'affichage obligerait à mettre la page en place deux fois. */
+export function useDefilement(test: () => boolean): boolean {
+  const [vrai, setVrai] = useState(false);
+  useEffect(() => {
+    let image = 0;
+    const lire = () => { image ||= requestAnimationFrame(() => { image = 0; setVrai(test()); }); };
+    lire();
+    addEventListener('scroll', lire, { passive: true });
+    addEventListener('resize', lire);
+    return () => { cancelAnimationFrame(image); removeEventListener('scroll', lire); removeEventListener('resize', lire); };
+  }, [test]);
+  return vrai;
+}
 
 /** Vrai quand la cliente peut voir l'élément : dans l'écran, et page au premier plan. */
 export function useAlEcran(element: RefObject<Element | null>, seuil = 0): boolean {

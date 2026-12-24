@@ -21,10 +21,12 @@ export function EnPromo({ video }: { video?: string }) {
 function Section({ produits, video }: { produits: ProduitCarte[]; video?: string }) {
   const section = useRef<HTMLElement>(null);
   const alEcran = useAlEcran(section);
+  // La section dépasse un peu sous l'ouverture. Sa vidéo attend d'être vraiment vue : deux à la fois divisent la fluidité par deux.
+  const bienVue = useAlEcran(section, 0.35);
   const reduit = useReducedMotion();
   return (
     <section ref={section} data-arret={!alEcran || undefined} className="relative isolate overflow-clip bg-vif pt-[clamp(104px,12vw,170px)] pb-[clamp(56px,8vw,110px)] text-blanc">
-      {video && !reduit && <VideoDouce src={video} jouer={alEcran} className="zoom absolute inset-0 size-full object-cover object-[50%_30%] opacity-26 mix-blend-luminosity" />}
+      {video && !reduit && <VideoDouce src={video} jouer={bienVue} className="zoom absolute inset-0 size-full object-cover object-[50%_30%] opacity-26 mix-blend-luminosity" />}
       <div className="relative">
         <div className="page mb-9 flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
           <Titre lignes={['En promo']} />

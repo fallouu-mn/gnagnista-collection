@@ -2,6 +2,7 @@ import type { Reglages } from '@gnagnista/shared';
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { minuscule } from '../apropos/textesApropos';
+import { useRideau } from '../cadre/etatRideau';
 import { useAlEcran } from '../outils';
 
 const VAGUE = 'M-60 78C240 8 420 150 720 84S1220 10 1500 88';
@@ -18,11 +19,13 @@ export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Re
   const texte = useRef<SVGTextPathElement>(null);
   const reduit = useReducedMotion();
   const alEcran = useAlEcran(cadre);
+  // Sous le rideau, personne ne le voit : replacer les lettres ralentirait l'arrivée.
+  const cache = useRideau((r) => r.etat === 'baisse');
   const phrases = ['Gnagnista Collection', apropos.delai && `Livraison ${minuscule(apropos.delai)}`, retrait && `Retrait sur place à ${retrait.ville}`, 'Wave et Orange Money', 'Commande sur WhatsApp'].filter((p): p is string => !!p);
   const motif = phrases.map((p) => p + SEPARE).join('');
   const ou = useRef(0);
   useEffect(() => {
-    if (reduit || !alEcran) return;
+    if (reduit || !alEcran || cache) return;
     const t = texte.current!;
     let image = 0;
     let avant = performance.now();
@@ -37,7 +40,7 @@ export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Re
     };
     image = requestAnimationFrame(pas);
     return () => cancelAnimationFrame(image);
-  }, [reduit, alEcran, motif]);
+  }, [reduit, alEcran, cache, motif]);
   return (
     <div ref={cadre} role="img" aria-label={`${phrases.join('. ')}.`} className="pointer-events-none relative z-3 -my-[120px] h-60 overflow-clip">
       <svg viewBox="0 0 1440 170" aria-hidden="true" className="absolute top-1/2 left-1/2 w-[max(100%,1000px)] max-w-none -translate-1/2 overflow-visible">
