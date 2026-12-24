@@ -90,10 +90,18 @@ test('les vidéos s’enchaînent : au doigt sur téléphone, au clic ensuite', 
 
 test('le duo change, et ses points mènent aux fiches', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Jaune et cacao' }).click();
+  await page.getByRole('button', { name: 'Ensemble Mame jaune' }).click();
   await expect(page.getByRole('link', { name: 'Voir Ensemble Sira rouge' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Voir Ensemble Mame cacao' }).click();
   await expect(page).toHaveURL('/produit/ensemble-mame-cacao');
+});
+
+test('« À porter à deux » suit « Compléter la tenue » : sans articles reliés, ou s’ils sont épuisés, la section n’existe pas', async ({ page }) => {
+  await avecEtat(page, (e) => { e.produits.forEach((p) => { p.lies = p.id === 'ex-awa' ? ['ex-marron'] : []; }); e.produits.find((p) => p.id === 'ex-marron')!.variantes.forEach((v) => { v.stock = 0; }); });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Derrière la collection' })).toBeAttached();
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('heading', { name: 'À porter à deux' })).toHaveCount(0);
 });
 
 test('une nouveauté s’ouvre, et au retour sa photo n’est plus derrière un rideau', async ({ page }) => {

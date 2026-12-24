@@ -1,4 +1,6 @@
+import { CATEGORIES_EXEMPLE, produitsExemple, versDetail } from '@gnagnista/shared/exemples';
 import { describe, expect, it } from 'vitest';
+import { duosDe } from '../accueil/duos';
 import { premiereFin, reste } from '../accueil/rebours';
 import { DEBUT, deuxLignes, type Ecriture, lettreSuivante } from '../accueil/titre';
 import { depuisQuand, phrases } from '../apropos/textesApropos';
@@ -23,6 +25,23 @@ describe('le titre qui s’écrit', () => {
   it('laisse une phrase seule écrite', () => {
     const fini = { phrase: 0, lettres: 3, sens: -1, attente: 2600 } as const;
     expect(lettreSuivante(fini, ['Oui'])).toBe(fini);
+  });
+});
+
+describe('à porter à deux', () => {
+  const fiches = (changer: (p: ReturnType<typeof produitsExemple>) => void = () => {}) => {
+    const produits = produitsExemple();
+    changer(produits);
+    return produits.map((p) => versDetail(p, produits, CATEGORIES_EXEMPLE, 2));
+  };
+  const noms = (f = fiches()) => duosDe(f).map((d) => d.map((p) => p.slug));
+  it('prend les articles reliés, chacun une seule fois', () => {
+    expect(noms()).toEqual([['ensemble-sira-rouge', 'ensemble-sira-marine'], ['ensemble-mame-jaune', 'ensemble-mame-cacao']]);
+  });
+  it('laisse de côté un article épuisé, et ne montre rien sans lien', () => {
+    expect(noms(fiches((p) => p[2]!.variantes.forEach((v) => { v.stock = 0; })))[0]).toEqual(['ensemble-sira-rouge', 'ensemble-mame-jaune']);
+    expect(noms(fiches((p) => p.forEach((x) => { x.lies = []; })))).toEqual([]);
+    expect(noms([])).toEqual([]);
   });
 });
 
