@@ -83,7 +83,7 @@ describe('POST /api/orders', () => {
   });
   it('signale chaque champ oublié', async () => {
     const r = await commander<ErreurContrat>(panier({ prenom: ' ', quartier: '' }));
-    expect([r.statut, r.corps.erreur.champs]).toEqual([400, { prenom: 'Écrivez votre prénom.', quartier: 'Écrivez votre quartier de livraison.' }]);
+    expect([r.statut, r.corps.erreur.champs]).toEqual([400, { prenom: 'Écrivez votre prénom.', quartier: 'Écrivez votre quartier, ou votre ville.' }]);
   });
   it('accepte le retrait sur place seulement s’il est proposé, sans quartier', async () => {
     const corps = panier({ mode: 'RETRAIT', quartier: undefined });

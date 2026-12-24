@@ -5,6 +5,7 @@ import { Titre } from './composants/Titre';
 
 export { Accueil } from './accueil/Accueil';
 export { APropos } from './apropos/APropos';
+export { Conditions } from './conditions/Conditions';
 export { Produit } from './produit/Produit';
 
 function PageSimple({ titre, children }: { titre: string; children: ReactNode }) {

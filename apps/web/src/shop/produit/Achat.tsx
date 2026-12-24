@@ -48,7 +48,7 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
   return (
     <>
       {couleurs.length > 1 && (
-        <div>
+        <div className="cote-musique">
           <b>Couleur</b>
           <GroupePuces nom="Couleur" className="mt-2">
             {couleurs.map(({ nom, code }) => (
@@ -59,7 +59,7 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
           </GroupePuces>
         </div>
       )}
-      <div>
+      <div className="cote-musique">
         <b>Taille</b>
         <div ref={groupe} role="group" aria-label="Taille" aria-describedby="reste" className="mt-2 flex flex-wrap gap-2.5">
           {tailles.map((v) => (

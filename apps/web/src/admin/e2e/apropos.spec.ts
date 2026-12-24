@@ -17,7 +17,7 @@ test('compléter la page À propos, puis annuler', async ({ page }) => {
   await annuler(page);
   await expect(page.getByText('Complété à 92 %')).toBeVisible();
   await expect(page.getByLabel('Échanges et retours')).toHaveValue('');
-  await expect(page.getByLabel('Où livrez-vous ?')).toHaveValue(/^Partout au Sénégal/);
+  await expect(page.getByLabel('Où livrez-vous ?')).toHaveValue('Partout dans le monde');
 });
 
 test('changer puis retirer la photo', async ({ page }) => {

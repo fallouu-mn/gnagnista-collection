@@ -1,6 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { Cadre } from './cadre/Cadre';
-import { APropos, Accueil, Boutique, Introuvable, Produit, Promos } from './pages';
+import { APropos, Accueil, Boutique, Conditions, Introuvable, Produit, Promos } from './pages';
 
 /** Routes de la boutique (session A). */
 export const routesBoutique: RouteObject[] = [
@@ -12,6 +12,7 @@ export const routesBoutique: RouteObject[] = [
       { path: '/promos', Component: Promos },
       { path: '/produit/:slug', Component: Produit },
       { path: '/a-propos', Component: APropos },
+      { path: '/conditions', Component: Conditions },
       { path: '*', Component: Introuvable },
     ],
   },

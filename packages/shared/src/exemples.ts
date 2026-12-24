@@ -73,7 +73,7 @@ export const ACCUEIL_EXEMPLE: Accueil = {
   phrases: ['Gnagnista Collection', 'Entrez, on vous habille'],
 };
 
-/** Vraies informations du cahier des charges. Zones, délai et horaires confirmés le 24 décembre 2026. Les échanges attendent Gnagna : vides, donc cachés. */
+/** Vraies informations du cahier des charges. Zones, délai, prix de la livraison et horaires confirmés le 24 décembre 2026. Les échanges attendent Gnagna : vides, donc cachés. */
 export const APROPOS: Apropos = {
   photo: '/photos/gnagna-portrait.jpg',
   nom: 'Gnagna Diouf',
@@ -86,9 +86,9 @@ export const APROPOS: Apropos = {
   ].join('\n'),
   lancement: '2026-12',
   ville: 'Thiaroye',
-  zones: 'Partout au Sénégal et dans le monde, selon le livreur',
+  zones: 'Partout dans le monde',
   delai: 'En moins de 24 h au Sénégal',
-  fraisLivraison: 'Selon votre quartier',
+  fraisLivraison: 'Fixé par le livreur, selon l’endroit',
   retrait: 'Oui, à Thiaroye',
   echanges: '',
   horaires: '24 h sur 24, 7 jours sur 7',

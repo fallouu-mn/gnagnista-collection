@@ -91,7 +91,8 @@ describe('commande', () => {
   const ok = { lignes: [{ varianteId: 'v1', quantite: 1 }], prenom: 'Fatou', paiement: null, totalVu: 15000 };
   it('demande le quartier pour une livraison, pas pour un retrait', () => {
     expect(NouvelleCommandeSchema.safeParse({ ...ok, mode: 'RETRAIT' }).success).toBe(true);
-    expect(NouvelleCommandeSchema.safeParse({ ...ok, mode: 'LIVRAISON', quartier: ' ' }).success).toBe(false);
+    expect(NouvelleCommandeSchema.safeParse({ ...ok, mode: 'LIVRAISON', quartier: ' ' }).error!.issues[0]!.message).toBe('Écrivez votre quartier, ou votre ville.');
+    expect(NouvelleCommandeSchema.safeParse({ ...ok, mode: 'LIVRAISON', quartier: 'Paris, France' }).success).toBe(true);
     expect(NouvelleCommandeSchema.safeParse({ ...ok, mode: 'RETRAIT', prenom: ' ' }).success).toBe(false);
   });
   it('rend toujours autant de stock qu’il en a retiré', () => {

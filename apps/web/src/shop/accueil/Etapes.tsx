@@ -9,10 +9,10 @@ export function Etapes({ reglages }: { reglages: Reglages }) {
   const produits = useNouveautes().data?.produits ?? [];
   const article = produits.find((p) => p.stockTotal > 0 && !p.pourcentage) ?? produits[0];
   const { retrait, apropos } = reglages;
-  const livraison = `Chez vous${apropos.delai && ` ${minuscule(apropos.delai)}`}`;
+  const livraison = apropos.delai ? `Chez vous ${minuscule(apropos.delai)}, partout ailleurs sur demande.` : 'Chez vous, partout dans le monde.';
   const etapes = [
     ['Remplissez votre panier', 'Taille, couleur, quantité : le total se calcule seul.'],
-    retrait ? ['Livraison ou sur place', `${livraison}, ou venez chercher votre tenue à ${retrait.ville}.`] : ['Donnez votre quartier', `${livraison}.`],
+    retrait ? ['Livraison ou sur place', `${livraison} Ou venez chercher votre tenue à ${retrait.ville}.`] : ['Donnez votre quartier, ou votre ville', livraison],
     ['Payez, ou commandez sur WhatsApp', 'Wave, Orange Money, ou tout dans la discussion.'],
   ] as const;
   return (

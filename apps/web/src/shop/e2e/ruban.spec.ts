@@ -19,7 +19,9 @@ test('le ruban se dessine en défilant et finit en nœud', async ({ page }) => {
 });
 
 test('le ruban défilant dit l’essentiel, et s’adapte aux réglages', async ({ page }) => {
-  await avecEtat(page, (e) => { e.reglages.apropos.retrait = ''; e.reglages.apropos.delai = ''; });
+  await page.goto('/');
+  await expect(page.getByRole('img', { name: /^Gnagnista Collection\. Livraison partout dans le monde\. Retrait sur place à Thiaroye\./ })).toBeVisible();
+  await avecEtat(page, (e) => { e.reglages.apropos.retrait = ''; e.reglages.apropos.zones = ''; });
   await page.goto('/');
   await expect(page.getByRole('img', { name: 'Gnagnista Collection. Wave et Orange Money. Commande sur WhatsApp.' })).toBeVisible();
   // Même court, le texte couvre toute la vague jusqu'au bout d'un tour.

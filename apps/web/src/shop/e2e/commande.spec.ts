@@ -18,7 +18,7 @@ async function jusquAuPaiement(page: Page) {
   await ouvrirPanier(page);
   await tiroir(page).getByRole('button', { name: 'Commander sur WhatsApp' }).click();
   await tiroir(page).getByLabel('Prénom').fill('Fatou');
-  await tiroir(page).getByLabel('Quartier').fill('Mermoz');
+  await tiroir(page).getByLabel('Quartier, ou ville et pays').fill('Mermoz');
   await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(page.getByRole('dialog', { name: 'Paiement' })).toBeVisible();
 }
@@ -112,10 +112,10 @@ test('un champ oublié est signalé sous le champ, et rien ne part', async ({ pa
   await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(tiroir(page).getByLabel('Prénom')).toHaveAccessibleDescription('Écrivez votre prénom.');
   await expect(tiroir(page).getByLabel('Prénom')).toBeFocused();
-  await expect(tiroir(page).getByLabel('Quartier')).toHaveAccessibleDescription('Écrivez votre quartier de livraison.');
+  await expect(tiroir(page).getByLabel('Quartier, ou ville et pays')).toHaveAccessibleDescription('Écrivez votre quartier, ou votre ville.');
   // Retrait sur place : le quartier n'est plus demandé, et le message le dit.
   await tiroir(page).getByRole('button', { name: /Venir sur place/ }).click();
-  await expect(tiroir(page).getByLabel('Quartier')).toHaveCount(0);
+  await expect(tiroir(page).getByLabel('Quartier, ou ville et pays')).toHaveCount(0);
   await tiroir(page).getByLabel('Prénom').fill('Awa');
   await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(tiroir(page)).toContainText('Retrait sur place, à Thiaroye.');

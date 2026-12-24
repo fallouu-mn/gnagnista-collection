@@ -86,7 +86,7 @@ test('sans prénom ni quartier, rien ne part ; en retrait, le quartier n’est p
   await tiroir(page).getByRole('button', { name: 'Commander sur WhatsApp' }).click();
   await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(tiroir(page).getByLabel('Prénom')).toHaveAccessibleDescription('Écrivez votre prénom.');
-  await expect(tiroir(page).getByLabel('Quartier')).toHaveAccessibleDescription('Écrivez votre quartier de livraison.');
+  await expect(tiroir(page).getByLabel('Quartier')).toHaveAccessibleDescription('Écrivez votre quartier, ou votre ville.');
   await expect(page).toHaveURL(/\/produit\//);
   await tiroir(page).getByRole('button', { name: /Venir sur place/ }).click();
   await expect(tiroir(page).getByLabel('Quartier')).toHaveCount(0);

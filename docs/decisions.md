@@ -46,3 +46,13 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Ensemble à motif « FF »** : il ressemble au motif de Fendi. Il n'est pas dans les produits d'exemple. La vidéo d'accueil et l'affiche qui le montraient sont remplacées depuis le 24 décembre 2026. Ne le remets pas en ligne.
 - **Témoignages** : Fatou Ndoye, Madeleine et Ndeye Fatou Laye Ndiang sont de vraies clientes. Leurs avis ne sont pas encore reçus. N'en écris aucun à leur place.
 - **Chiffres de la maquette** : les noms, prix, stocks, commandes et visites y sont inventés. Ils servent aux essais, jamais en production.
+
+## Finitions décidées le 24 décembre 2026
+
+- **Page `/conditions`** : texte fixe dans le code, repris mot pour mot de la maquette. Il n'est pas modifiable dans l'admin. Lien dans le pied de page. Le lien pour refuser le suivi des visites s'y trouve aussi.
+- **Livraison** : partout dans le monde. Le prix est fixé par le livreur, selon l'endroit : le site n'affiche aucune grille de prix et le total reste « hors livraison ». « Moins de 24 h » vaut pour tout le Sénégal (précisé ensuite par Fallou, le même jour). La maquette et le cahier des charges disent encore « Dakar et banlieue » : c'est cette ligne qui compte, y compris dans `/conditions`.
+- **Champ de livraison** : « Quartier, ou ville et pays ». Toujours obligatoire.
+- **Bouton « Partager »** sur la fiche : partage du téléphone, sinon copie du lien `/produit/:slug`, avec un toast.
+- **Icône** : couronne blanche sur rose, fichiers dans `docs/icones`, et `manifest.webmanifest`.
+- **Mot de passe oublié** : plus tard, après l'ouverture. **Taille portée sur la photo** : abandonné.
+- **Bouton Musique** : à droite sur la fiche produit, au téléphone seulement, pour ne cacher ni le prix, ni les tailles, ni le bouton d'achat. Partout ailleurs, en bas à gauche.
