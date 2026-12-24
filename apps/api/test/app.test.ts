@@ -57,6 +57,17 @@ describe('serveur', () => {
     expect((await fetch(`${url}/photos/absente.jpg`)).status).toBe(404);
     expect((await fetch(`${url}/assets/a-123.js`)).headers.get('cache-control')).toContain('immutable');
   });
+  it('compresse le code du site, sauf pour un navigateur qui ne sait pas le lire', async () => {
+    const lire = async (codage: string, chemin = '/assets/a-123.js') => {
+      const r = await fetch(url + chemin, { headers: { 'Accept-Encoding': codage } });
+      return [r.status, r.headers.get('content-encoding'), r.headers.get('vary'), await r.text()];
+    };
+    expect(await lire('gzip, deflate, br')).toEqual([200, 'br', 'Accept-Encoding', 'export {}']);
+    expect(await lire('gzip')).toEqual([200, 'gzip', 'Accept-Encoding', 'export {}']);
+    expect(await lire('identity')).toEqual([200, null, 'Accept-Encoding', 'export {}']);
+    expect((await lire('br', '/assets/..%2findex.html'))[1]).toBeNull();
+    expect((await lire('br', '/assets/absent.js'))[0]).toBe(404);
+  });
   it('ne journalise ni recherche, ni en-tête, ni adresse IP', async () => {
     lignes.length = 0;
     await fetch(`${url}/api/sante?q=Fatou`, { headers: { 'X-Jeton': 'jeton-secret' } });

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import express, { Router } from 'express';
+import { assetsCompresses } from './compression';
 import type { Contexte } from './contexte';
 import { introuvable } from './erreurs';
 import { resumeErreur } from './journal';
@@ -18,7 +19,7 @@ export function referencement(ctx: Contexte): Router {
 export function servirSite(dossier: string, contexte?: Contexte): Router {
   const site = Router();
   // Les fichiers de /assets portent une empreinte dans leur nom : ils ne changent jamais.
-  site.use('/assets', express.static(join(dossier, 'assets'), { immutable: true, maxAge: '1y', index: false }));
+  site.use('/assets', assetsCompresses(join(dossier, 'assets')), express.static(join(dossier, 'assets'), { immutable: true, maxAge: '1y', index: false }));
   site.use(express.static(dossier, { maxAge: '1d', index: false }));
 
   if (contexte) {
