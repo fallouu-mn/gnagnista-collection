@@ -8,7 +8,7 @@ test('compléter la page À propos, puis annuler', async ({ page }) => {
   await verifierEcran(page);
   await capture(page, '07-apropos');
   await capture(page, '07-apropos-entier', true);
-  await page.getByLabel('Où livrez-vous ?').fill('Dakar et banlieue');
+  await page.getByLabel('Où livrez-vous ?').fill('Thiès et Mbour');
   await page.getByLabel('Échanges et retours').fill('Sous 3 jours, article non porté');
   await page.getByLabel('Quand répondez-vous ?').fill('Tous les jours, de 9 h à 21 h');
   await expect(page.getByText('Tout est rempli.')).toBeVisible();

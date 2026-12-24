@@ -14,11 +14,11 @@ test('la page se lit comme un magazine, et cache ce qui manque', async ({ page }
 });
 
 test('une information remplie apparaît, une autre photo passe dans l’arche', async ({ page }) => {
-  await avecEtat(page, (e) => { Object.assign(e.reglages.apropos, { photo: '/photos/awa1.jpg', zones: 'Dakar et banlieue', titre: '' }); });
+  await avecEtat(page, (e) => { Object.assign(e.reglages.apropos, { photo: '/photos/awa1.jpg', zones: 'Thiès et Mbour', titre: '' }); });
   await page.goto('/a-propos');
   await expect(page.getByRole('heading', { level: 1, name: 'Gnagna Diouf' })).toBeVisible();
   await expect(page.getByRole('img', { name: /fondatrice de Gnagnista/ })).toHaveAttribute('src', '/photos/awa1.jpg');
-  await expect(page.locator('#contenu').getByText('Dakar et banlieue')).toBeAttached();
+  await expect(page.locator('#contenu').getByText('Thiès et Mbour')).toBeAttached();
   await expect(page.getByRole('heading', { name: /Élue/ })).toHaveCount(0);
   await sansDebordement(page);
 });

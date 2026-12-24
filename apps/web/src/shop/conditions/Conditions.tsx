@@ -15,7 +15,7 @@ function Partie({ titre, children }: { titre: string; children: ReactNode }) {
   );
 }
 
-/** Le texte de la maquette, fixe. Seuls la ville, le retrait et le numéro viennent des réglages. */
+/** Le texte de la maquette, fixe, sauf la phrase sur le suivi : elle dit tout ce qui est noté. Seuls la ville, le retrait et le numéro viennent des réglages. */
 export function Conditions() {
   const r = useReglages();
   const refuse = useSuivi((s) => s.refuse);
@@ -42,7 +42,7 @@ export function Conditions() {
       </Partie>
       <Partie titre="Vos informations">
         <p>Nous gardons seulement ce qui sert à votre commande : votre prénom, votre quartier ou votre ville, les articles choisis et le total. Vos échanges et vos captures restent dans WhatsApp.</p>
-        <p>Pour améliorer la boutique, le site note aussi les pages et les articles regardés, sous un numéro anonyme, pendant 30 jours. Il n’y associe ni votre position, ni votre adresse internet.</p>
+        <p>Pour améliorer la boutique, le site note aussi les pages et les articles regardés, les recherches, les ajouts au panier et le site d’où vous venez. Tout est rangé sous un numéro anonyme, pendant 30 jours. Le site n’y associe ni votre position, ni votre adresse internet.</p>
         <p>{refuse ? 'Vos visites ne sont pas comptées.' : 'Vous pouvez refuser ce suivi.'} <ChoixSuivi /></p>
         <ul className="grid list-disc gap-1.5 pl-[22px]">
           <li>Vos informations ne sont ni vendues, ni données à des publicitaires.</li>

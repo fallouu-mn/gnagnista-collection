@@ -22,6 +22,7 @@ test('les conditions s’ouvrent depuis le pied de page et disent l’essentiel'
 test('le refus du suivi se fait aussi depuis les conditions', async ({ page }) => {
   await page.goto('/conditions');
   const texte = page.locator('#contenu');
+  await expect(texte).toContainText('les recherches, les ajouts au panier et le site d’où vous venez. Tout est rangé sous un numéro anonyme, pendant 30 jours.');
   await texte.getByRole('button', { name: 'Refuser le suivi' }).click();
   await expect(texte).toContainText('Vos visites ne sont pas comptées.');
   await expect(page.locator('footer').getByRole('button', { name: 'Accepter le suivi' })).toBeVisible();

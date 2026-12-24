@@ -12,7 +12,7 @@ export const CHAMPS: DescriptionChamp[] = [
   { cle: 'histoire', label: 'Votre histoire', court: 'votre histoire', aide: 'Comment avez-vous commencé ? Qu’est-ce que vous aimez dans vos tenues ? Pour qui les choisissez-vous ?', exemple: 'J’ai commencé…', max: 4000, genre: 'texte' },
   { cle: 'lancement', label: 'Quand avez-vous lancé la marque ?', court: 'la date de lancement', aide: 'Le site calcule la durée tout seul.', exemple: '2026-12', genre: 'mois' },
   { cle: 'ville', label: 'Votre ville ou quartier', court: 'votre ville', exemple: 'Dakar', max: 60 },
-  { cle: 'zones', label: 'Où livrez-vous ?', court: 'où vous livrez', exemple: 'Dakar et banlieue', max: 200 },
+  { cle: 'zones', label: 'Où livrez-vous ?', court: 'où vous livrez', exemple: 'Partout dans le monde', max: 200 },
   { cle: 'delai', label: 'En combien de temps ?', court: 'le délai de livraison', exemple: '24 à 48 h', max: 80 },
   { cle: 'fraisLivraison', label: 'Prix de la livraison', court: 'le prix de la livraison', exemple: 'Selon le quartier', max: 120 },
   { cle: 'retrait', label: 'La cliente peut venir sur place ?', court: 'le retrait sur place', aide: 'Laissez vide pour proposer seulement la livraison.', exemple: 'Oui, à Thiaroye', max: 120 },
