@@ -15,7 +15,7 @@ import { useVoirErreur } from '../composants/useVoirErreur';
 import { montrerErreur, requetes, useAction, useAnnulation } from '../donnees';
 import { entier, jourDe, pluriel } from '../outils';
 import { chercher, couverture, enPromo, horsCorbeille } from '../produits/calculs';
-import { type ErreursPromo, lirePromo, promoAvant, saisieDepart } from './modele';
+import { type ErreursPromo, lirePromo, prixApres, promoAvant, saisieDepart } from './modele';
 
 const REDUCTIONS = ['10', '20', '30', '50'];
 
@@ -63,8 +63,9 @@ function Reglage({ tous, depart }: { tous: ProduitAdmin[]; depart: ProduitAdmin[
     else setErreurs(lu.erreurs);
   };
 
-  const prix = entier(saisie.prix);
-  const vue = saisie.mode === 'pourcentage' ? (entier(saisie.pourcentage) ?? 0) : choisis.length === 1 && prix ? pourcentage({ prix: choisis[0]!.prix, prixPromo: prix }) : 0;
+  const apres = choisis.length === 1 ? prixApres(saisie, choisis[0]!) : null;
+  const reduction = saisie.mode === 'pourcentage' ? (entier(saisie.pourcentage) ?? 0) : apres ? pourcentage({ prix: choisis[0]!.prix, prixPromo: apres }) : 0;
+  const vue = reduction > 0 && reduction <= 90 ? `−${reduction} %` : '';
   return (
     <Page titre={seule ? 'Modifier la promo' : 'Nouvelle promo'} parent="/admin/promos" actions={<Bouton enCours={enCours} onClick={valider}>{seule && choisis.length === 1 ? 'Enregistrer' : choisis.length ? `Mettre ${pluriel(choisis.length, 'article')} en promo` : 'Mettre en promo'}</Bouton>}>
       <Sous>La réduction</Sous>
@@ -76,7 +77,7 @@ function Reglage({ tous, depart }: { tous: ProduitAdmin[]; depart: ProduitAdmin[
       {saisie.mode === 'pourcentage' && libre && <div className="mt-4"><Champ label="Réduction en %" forme="carre" inputMode="numeric" autoComplete="off" autoFocus maxLength={2} placeholder="15" value={saisie.pourcentage} onChange={(e) => changer({ pourcentage: e.target.value.replace(/\D/g, '') })} erreur={erreurs.pourcentage} /></div>}
       {saisie.mode === 'prix' && <div className="mt-4"><Champ label="Prix promo (FCFA)" forme="carre" inputMode="numeric" autoComplete="off" placeholder="15000" value={saisie.prix} onChange={(e) => changer({ prix: e.target.value.replace(/\D/g, '') })} erreur={erreurs.prixPromo} /></div>}
       {!(saisie.mode === 'pourcentage' && libre) && <MessageErreur>{erreurs.pourcentage}</MessageErreur>}
-      <p aria-live="polite" className="mt-2 min-h-6 font-semibold text-vif">{vue > 0 && vue <= 90 && `La cliente verra −${vue} %, avec l’ancien prix barré`}</p>
+      <p aria-live="polite" className="mt-2 min-h-6 font-semibold text-vif">{apres ? `La cliente verra ${fcfa(apres)} au lieu de ${fcfa(choisis[0]!.prix)}${vue && `, soit ${vue}`}` : vue && `La cliente verra ${vue}, avec l’ancien prix barré`}</p>
 
       <div className="mt-3">
         <Champ label="Dernier jour" forme="carre" type="date" min={jourDe(new Date())} aide="Facultatif. L’ancien prix revient seul après cette date." value={saisie.fin} onChange={(e) => changer({ fin: e.target.value })} erreur={erreurs.fin} />
@@ -87,15 +88,18 @@ function Reglage({ tous, depart }: { tous: ProduitAdmin[]; depart: ProduitAdmin[
       {tous.length === 0 && <p>Ajoutez d’abord un produit.</p>}
       {tousVisibles && tous.length > 8 && <Recherche nom="Chercher un article" valeur={mots} changer={setMots} />}
       <ul className="tablette:grid tablette:grid-cols-2 tablette:gap-x-8">
-        {visibles.map((p) => (
-          <li key={p.id}>
-            <label className="flex min-h-[60px] cursor-pointer items-center gap-3.5 border-b border-noir/11 py-3 has-focus-visible:outline-3 has-focus-visible:outline-vif">
-              <Vignette src={couverture(p)} />
-              <span className="min-w-0 flex-1"><b className="block wrap-break-word">{p.nom}</b><span className="block text-note text-doux">{fcfa(p.prix)}{enPromo(p) && ', déjà en promo'}</span></span>
-              <input type="checkbox" checked={saisie.produits.includes(p.id)} onChange={() => basculer(p.id)} className="size-[26px] shrink-0 accent-vif outline-none" />
-            </label>
-          </li>
-        ))}
+        {visibles.map((p) => {
+          const nouveau = saisie.produits.includes(p.id) ? prixApres(saisie, p) : null;
+          return (
+            <li key={p.id}>
+              <label className="flex min-h-[60px] cursor-pointer items-center gap-3.5 border-b border-noir/11 py-3 has-focus-visible:outline-3 has-focus-visible:outline-vif">
+                <Vignette src={couverture(p)} />
+                <span className="min-w-0 flex-1"><b className="block wrap-break-word">{p.nom}</b><span className="block text-note text-doux">{nouveau ? <><b className="font-semibold text-vif">{fcfa(nouveau)}</b> au lieu de {fcfa(p.prix)}</> : <>{fcfa(p.prix)}{enPromo(p) && ', déjà en promo'}</>}</span></span>
+                <input type="checkbox" checked={saisie.produits.includes(p.id)} onChange={() => basculer(p.id)} className="size-[26px] shrink-0 accent-vif outline-none" />
+              </label>
+            </li>
+          );
+        })}
       </ul>
       {!tousVisibles && <button type="button" onClick={() => setTousVisibles(true)} className={`${LIEN} mt-3`}>Ajouter d’autres articles</button>}
       {seule && <BoutonSupprimer enCours={enCours} onClick={() => arret.lancer(seule)}>Arrêter la promo</BoutonSupprimer>}

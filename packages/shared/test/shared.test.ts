@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   fcfa, finDeJournee, lienWave, lienWaveValide, lienWhatsApp, messageCommande, NouvelleCommandeSchema, numeroLocal,
-  optionPaiement, PASSAGES, pourcentage, prixActif, reference, total,
+  optionPaiement, PASSAGES, pourcentage, prixActif, prixReduit, reference, total,
 } from '../src';
 
 const robe = { prix: 25000, prixPromo: 20000, promoFin: finDeJournee('2026-12-31') };
@@ -16,6 +16,13 @@ describe('prix', () => {
   it('ignore une promo plus chère que le prix, ou pas encore commencée', () => {
     expect(prixActif({ prix: 10000, prixPromo: 12000 })).toBe(10000);
     expect(prixActif({ prix: 10000, prixPromo: 8000, promoDebut: new Date('2100-01-01') })).toBe(10000);
+  });
+  it('calcule un prix promo entier à partir d’une réduction', () => {
+    expect([prixReduit(25000, 30), prixReduit(9000, 15), prixReduit(12345, 15), prixReduit(12350, 33)]).toEqual([17500, 7650, 10493, 8275]);
+    // Un demi-franc s'arrondit toujours au-dessus, sans erreur de virgule.
+    for (const [prix, r, attendu] of [[50, 1, 50], [50, 7, 47], [150, 33, 101], [250, 29, 178]] as const) expect(prixReduit(prix, r), `${prix} à -${r} %`).toBe(attendu);
+    // La réduction affichée à la cliente est celle qui a été choisie.
+    for (let r = 1; r <= 90; r++) expect(pourcentage({ prix: 15000, prixPromo: prixReduit(15000, r) })).toBe(r);
   });
   it('écrit les montants avec des espaces ordinaires', () => {
     expect([fcfa(500), fcfa(15000), fcfa(1250000)]).toEqual(['500 FCFA', '15 000 FCFA', '1 250 000 FCFA']);

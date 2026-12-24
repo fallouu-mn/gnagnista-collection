@@ -1,4 +1,4 @@
-import { fcfa, type ModifProduit, type ProduitAdmin, type Promo, PromoSchema } from '@gnagnista/shared';
+import { fcfa, type ModifProduit, prixReduit, type ProduitAdmin, type Promo, PromoSchema } from '@gnagnista/shared';
 import { entier, jourDe } from '../outils';
 
 export interface SaisiePromo { mode: 'pourcentage' | 'prix'; pourcentage: string; prix: string; fin: string; produits: string[] }
@@ -28,6 +28,13 @@ export function lirePromo(s: SaisiePromo, tous: ProduitAdmin[], aujourdhui = jou
   if (Object.keys(erreurs).length) return { erreurs };
   const commun = { produits: choisis.map((p) => p.id), fin: s.fin || null };
   return { promo: PromoSchema.parse(s.mode === 'prix' ? { ...commun, prixPromo: prix } : { ...commun, pourcentage: reduction }) };
+}
+
+/** Le prix que la cliente verra, montré avant d'enregistrer. Rien si la saisie ne convient pas à cet article. */
+export function prixApres(s: SaisiePromo, { prix }: Pick<ProduitAdmin, 'prix'>): number | null {
+  const reduction = entier(s.pourcentage);
+  const apres = s.mode === 'prix' ? entier(s.prix) : reduction && reduction <= 90 ? prixReduit(prix, reduction) : null;
+  return apres && apres < prix ? apres : null;
 }
 
 /** Pour « Annuler » : la promo d'avant, ou aucune. */

@@ -1,6 +1,6 @@
 import {
   type Alerte, avisPubliable, type CategorieAdmin, ConnexionSchema, finDeJournee, type ModifProduit, NouveauProduitSchema, PASSAGES, type ProduitAdmin,
-  promoActive, REGLAGES_PROTEGES, type VisiteuseDetail,
+  prixReduit, promoActive, REGLAGES_PROTEGES, type VisiteuseDetail,
 } from '@gnagnista/shared';
 import type { ApiAdmin } from '../admin';
 import { ErreurAffichable } from '../transport';
@@ -156,7 +156,7 @@ export const adminExemple: ApiAdmin = {
   }),
   mettreEnPromo: (promo) => changer((e) => promo.produits.map((id) => {
     const p = produitDe(e, id);
-    p.prixPromo = 'prixPromo' in promo ? promo.prixPromo : Math.round(p.prix * (1 - promo.pourcentage / 100));
+    p.prixPromo = 'prixPromo' in promo ? promo.prixPromo : prixReduit(p.prix, promo.pourcentage);
     if (p.prixPromo >= p.prix) throw refus('Le prix promo doit être plus bas que le prix normal.', { prixPromo: `Trop élevé pour ${p.nom}.` });
     p.promoDebut = null;
     p.promoFin = promo.fin ? finDeJournee(promo.fin).toISOString() : null;

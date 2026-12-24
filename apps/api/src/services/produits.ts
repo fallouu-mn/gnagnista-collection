@@ -1,4 +1,4 @@
-import { finDeJournee, type ModifProduit, type NouveauProduit, type ProduitAdmin, type Promo } from '@gnagnista/shared';
+import { finDeJournee, type ModifProduit, type NouveauProduit, prixReduit, type ProduitAdmin, type Promo } from '@gnagnista/shared';
 import { dejaPris, type Tx } from '../base';
 import type { Contexte } from '../contexte';
 import { champInvalide, ErreurApi, introuvable } from '../erreurs';
@@ -214,7 +214,7 @@ export async function mettreEnPromo(ctx: Contexte, promo: Promo): Promise<Produi
     const lus = await tx.product.findMany({ where: { id: { in: ids } } });
     if (lus.length !== ids.length) throw introuvable('Un des articles choisis n’existe plus. Rechargez la liste.');
     for (const p of lus) {
-      const prixPromo = 'prixPromo' in promo ? promo.prixPromo : Math.round(p.prix * (1 - promo.pourcentage / 100));
+      const prixPromo = 'prixPromo' in promo ? promo.prixPromo : prixReduit(p.prix, promo.pourcentage);
       if (prixPromo < 1 || prixPromo >= p.prix) {
         throw new ErreurApi(400, 'CHAMPS_INVALIDES', PROMO_TROP_CHERE, { champs: { ['prixPromo' in promo ? 'prixPromo' : 'pourcentage']: `Ne convient pas pour ${p.nom}.` } });
       }

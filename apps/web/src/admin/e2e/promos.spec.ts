@@ -21,6 +21,9 @@ test('met deux articles en promo avec une date de fin, puis annule', async ({ pa
   await page.getByLabel('Dernier jour').fill(jourDans(5));
   await page.getByRole('checkbox', { name: /Robe Awa/ }).check();
   await page.getByRole('checkbox', { name: /Ensemble Sira marine/ }).check();
+  // Le prix se voit avant d'enregistrer, et c'est bien lui qui est enregistré.
+  await expect(page.getByText('10 500 FCFA au lieu de 15 000 FCFA')).toBeVisible();
+  await expect(page.getByText('17 500 FCFA au lieu de 25 000 FCFA')).toBeVisible();
   await verifierEcran(page);
   await capture(page, '04-regler', true);
   await page.getByRole('button', { name: 'Mettre 2 articles en promo' }).click();
@@ -40,7 +43,13 @@ test('prolonge une promo, puis l’arrête', async ({ page }) => {
   await page.getByLabel('Prix promo (FCFA)').fill('25000');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Trop élevé : Ensemble Sira rouge coûte 25 000 FCFA.')).toBeVisible();
+  await page.getByRole('button', { name: '−20 %' }).click();
+  await expect(page.getByText('La cliente verra 20 000 FCFA au lieu de 25 000 FCFA, soit −20 %')).toBeVisible();
+  await page.getByRole('button', { name: 'Un prix' }).click();
   await page.getByLabel('Prix promo (FCFA)').fill('19000');
+  await expect(page.getByText('La cliente verra 19 000 FCFA au lieu de 25 000 FCFA, soit −24 %')).toBeVisible();
+  await verifierEcran(page);
+  await capture(page, '04-prolonger');
   await page.getByLabel('Dernier jour').fill('');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await toastDit(page, 'Ensemble Sira rouge : 19 000 FCFA');

@@ -23,6 +23,11 @@ export function pourcentage(p: AvecPrix, maintenant = new Date()): number {
   return promoActive(p, maintenant) ? Math.round(100 - ((p.prixPromo as number) / p.prix) * 100) : 0;
 }
 
+/** Prix promo pour une réduction en %, arrondi au franc. Le serveur l'enregistre, l'admin le montre avant : même calcul, même arrondi. */
+export function prixReduit(prix: number, reduction: number): number {
+  return Math.round((prix * (100 - reduction)) / 100);
+}
+
 /** "2026-12-31" devient le 31 à 23:59:59.999, heure de Dakar (UTC+0). */
 export function finDeJournee(jour: string): Date {
   return new Date(`${jour}T23:59:59.999Z`);
