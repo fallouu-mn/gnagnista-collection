@@ -3,6 +3,8 @@ import { Route, Routes } from 'react-router';
 import { BoutonLien, Chargement, EcranErreur } from '../ui';
 import { TableauDeBord } from './accueil/TableauDeBord';
 import { Alertes } from './alertes/Alertes';
+import { Categorie } from './categories/Categorie';
+import { Categories } from './categories/Categories';
 import { Commande } from './commandes/Commande';
 import { Commandes } from './commandes/Commandes';
 import { Cadre } from './cadre/Cadre';
@@ -38,6 +40,8 @@ export function Admin() {
         <Route path="commandes/:id" element={<Commande />} />
         <Route path="promos" element={<Promos />} />
         <Route path="promos/regler" element={<ReglerPromo />} />
+        <Route path="categories" element={<Categories />} />
+        <Route path="categories/:id" element={<Categorie />} />
         <Route path="plus" element={<Plus />} />
         <Route path="*" element={<Introuvable />} />
       </Route>
