@@ -7,7 +7,8 @@ import { requetes } from '../../donnees/requetes';
 import { Bouton, BoutonLien, DOUX, EcranErreur, GroupePuces, Puce } from '../../ui';
 import { CarteProduit } from '../composants/CarteProduit';
 import { Titre } from '../composants/Titre';
-import { avecFiltre, type CleFiltre, lireFiltres, nombreActifs } from './filtres';
+import { noter, noterRecherche } from '../visites/visites';
+import { avecFiltre, type CleFiltre, lireFiltres, NOM_FILTRE, nombreActifs } from './filtres';
 import { PanneauFiltres } from './PanneauFiltres';
 import { Recherche } from './Recherche';
 
@@ -42,7 +43,11 @@ export function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
     demandee.current = suite;
     setAdresse(suite, { replace: true, preventScrollReset: true });
   };
-  const changer = (cle: CleFiltre, valeur: string | null) => aller(avecFiltre(demandee.current, cle, valeur));
+  const changer = (cle: CleFiltre, valeur: string | null) => {
+    if (cle === 'q') noterRecherche(valeur ?? '');
+    else if (valeur && cle !== 'page') noter('FILTRE', { detail: `${NOM_FILTRE[cle]} : ${valeur}` });
+    aller(avecFiltre(demandee.current, cle, valeur));
+  };
   const effacer = () => aller(new URLSearchParams());
   const actifs = nombreActifs(filtres);
   const categorie = categories?.find((c) => c.slug === filtres.categorie);

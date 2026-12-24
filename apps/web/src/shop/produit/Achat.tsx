@@ -4,8 +4,10 @@ import { useReducedMotion } from 'motion/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Bouton, BoutonExterne, classes, GroupePuces, Puce } from '../../ui';
 import { messageStock } from '../composants/Prix';
+import { detailTaille } from '../composants/textes';
 import { useReglages } from '../outils';
 import { ajouterAuPanier } from '../panier/ajout';
+import { noter } from '../visites/visites';
 import { choixDeDepart, couleursDe, messagePrevenir, taillesDe } from './choix';
 
 /** Couleur, taille, stock restant. `children` se place entre le choix et le bouton, qui reste sous le pouce. */
@@ -75,7 +77,7 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
       {children}
       <div data-achat className="sticky bottom-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] z-2 -mx-bord mt-auto bg-blanc px-bord py-3 tablette:bottom-0 tablette:pb-[18px] min-[861px]:mx-0 min-[861px]:px-0">
         {choisie && choisie.stock <= 0
-          ? <BoutonExterne variante="noir" large href={whatsapp ? lienWhatsApp(whatsapp, messagePrevenir(p, choisie)) : '#'}>Me prévenir sur WhatsApp</BoutonExterne>
+          ? <BoutonExterne variante="noir" large data-prevenir onClick={() => noter('ME_PREVENIR', { produitId: p.id, detail: detailTaille(choisie.taille) })} href={whatsapp ? lienWhatsApp(whatsapp, messagePrevenir(p, choisie)) : '#'}>Me prévenir sur WhatsApp</BoutonExterne>
           : <Bouton large onClick={mettreAuPanier}>{ajoute ? 'Ajouté ✓' : choisie ? 'Ajouter au panier' : 'Choisissez une taille'}</Bouton>}
       </div>
     </>

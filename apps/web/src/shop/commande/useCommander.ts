@@ -5,6 +5,7 @@ import { requetes } from '../../donnees/requetes';
 import { ErreurAffichable } from '../../donnees/transport';
 import type { LigneComplete, PanierLu } from '../panier/lignes';
 import { fermerPanier, retirerCommandees } from '../panier/store';
+import { noter } from '../visites/visites';
 import { notesDePrix } from './changements';
 import { allerA, type CommandeEnCours, garderCommande, type Infos, ouvrirPanneau, useCommande, useVue } from './store';
 
@@ -30,6 +31,7 @@ export function useCommander() {
       garderCommande(commande);
       fermerPanier();
       ouvrirPanneau();
+      noter(c.paiement ? 'PAIEMENT_OUVERT' : 'WHATSAPP_OUVERT', { detail: c.reference });
       const url = c.paiement?.mode === 'lien' ? c.paiement.url : c.whatsappUrl;
       // Dans le même onglet : un nouvel onglet ouvert après une attente est bloqué sur iPhone.
       if (url) location.assign(url);

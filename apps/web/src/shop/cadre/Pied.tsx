@@ -1,6 +1,7 @@
 import { lienWhatsApp } from '@gnagnista/shared';
 import { Link } from 'react-router';
 import { numeroAffiche, useReglages } from '../outils';
+import { Suivi } from '../visites/Suivi';
 import { LIENS } from './liens';
 
 const LIEN = 'flex min-h-touche items-center font-medium hover:text-vif';
@@ -33,6 +34,13 @@ export function Pied() {
             </>
           )}
         </div>
+        {(r?.apropos.zones || r?.apropos.echanges) && (
+          <div className="col-span-full grid gap-1">
+            {r.apropos.zones && <p><b>Zones livrées : </b>{r.apropos.zones}</p>}
+            {r.apropos.echanges && <p><b>Échanges : </b>{r.apropos.echanges}</p>}
+          </div>
+        )}
+        <Suivi />
         <div className="col-span-full flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-t border-noir/13 pt-[22px]">
           <span>
             Fait avec <svg viewBox="0 0 24 22" role="img" aria-label="cœur" className="mx-0.5 inline h-[18px] w-5 fill-vif align-[-3px]"><path d="M12 21C5 15.500 1 11.800 1 7a5.800 5.800 0 0 1 11-2.600A5.800 5.800 0 0 1 23 7c0 4.800-4 8.500-11 14z" /></svg>{' '}

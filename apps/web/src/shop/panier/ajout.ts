@@ -1,8 +1,9 @@
 import { fcfa, type ProduitDetail, type Variante } from '@gnagnista/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import { toast } from '../../ui';
-import { virguleTaille } from '../composants/textes';
+import { detailTaille, virguleTaille } from '../composants/textes';
 import { memoire } from '../outils';
+import { noter } from '../visites/visites';
 import { totalConnu } from './lignes';
 import { ajouter, ouvrirPanier, useSac } from './store';
 
@@ -15,6 +16,7 @@ export function ajouterAuPanier(p: ProduitDetail, v: Variante, cache: QueryClien
     toast({ texte: `Vous avez déjà tout le stock${virguleTaille(v.taille).replace(',', ' en')}`, image, action: voir, cle: `ajout-${v.id}` });
     return false;
   }
+  noter('PANIER_AJOUT', { produitId: p.id, detail: detailTaille(v.taille) });
   const total = totalConnu(cache);
   const suite = () => {
     cocher();

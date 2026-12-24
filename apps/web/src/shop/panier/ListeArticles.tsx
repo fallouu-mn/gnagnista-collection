@@ -2,7 +2,8 @@ import { fcfa } from '@gnagnista/shared';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router';
 import { Compteur, DOUX, FONDU, toast } from '../../ui';
-import { virguleTaille } from '../composants/textes';
+import { detailTaille, virguleTaille } from '../composants/textes';
+import { noter } from '../visites/visites';
 import type { LigneComplete, PanierLu } from './lignes';
 import { changerQuantite, fermerPanier, MAX_QUANTITE, retirer } from './store';
 
@@ -12,6 +13,7 @@ export function ListeArticles({ panier, notes }: { panier: PanierLu; /** Ce qui 
   const reduit = useReducedMotion();
   const enlever = (l: LigneComplete) => {
     const annuler = retirer(l.varianteId);
+    noter('PANIER_RETRAIT', { produitId: l.produitId, detail: detailTaille(l.taille) });
     toast({ texte: `${l.nom} retiré du panier`, image: l.photo ?? undefined, annuler });
   };
   return (

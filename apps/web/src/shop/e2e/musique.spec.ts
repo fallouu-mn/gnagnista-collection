@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect, menu, surTelephone, test } from './outils';
 
 test.use({ ouverture: true });
+/** La carte arrive après le rideau : plus de 3 secondes, davantage sur une machine chargée. */
+const OUVERTURE = { timeout: 12_000 };
 
 /** Remplace le lecteur : on vérifie quand il joue, pas le son lui-même. */
 async function lecteurSuivi(page: Page): Promise<string[]> {
@@ -23,7 +25,7 @@ const choix = (page: Page) => page.evaluate(() => localStorage.getItem('gc-son')
 test('« Écouter » lance la musique, qui continue d’une page à l’autre et se tait page cachée', async ({ page }) => {
   const demandes = await lecteurSuivi(page);
   await page.goto('/boutique');
-  await expect(carte(page)).toBeVisible();
+  await expect(carte(page)).toBeVisible(OUVERTURE);
   // Rien ne se charge avant le toucher.
   expect(demandes).toEqual([]);
   await carte(page).getByRole('button', { name: 'Écouter' }).click();
@@ -51,35 +53,35 @@ test('« Écouter » lance la musique, qui continue d’une page à l’autre et
   expect(await choix(page)).toBe('non');
   // Une réponse suffit : elle n'est plus proposée, et rien ne démarre seul.
   await page.reload();
-  await expect(bouton(page)).toBeVisible();
+  await expect(bouton(page)).toBeVisible(OUVERTURE);
   await expect(carte(page)).toHaveCount(0);
   expect(await enLecture(page)).toBe(false);
 });
 
 test('« Plus tard » repropose après 12 heures, « Non merci » jamais', async ({ page }) => {
   await page.goto('/boutique');
-  await carte(page).getByRole('button', { name: 'Plus tard' }).click();
+  await carte(page).getByRole('button', { name: 'Plus tard' }).click(OUVERTURE);
   await expect(carte(page)).toHaveCount(0);
   await page.reload();
-  await expect(bouton(page)).toBeVisible();
+  await expect(bouton(page)).toBeVisible(OUVERTURE);
   await expect(carte(page)).toHaveCount(0);
   await page.evaluate(() => localStorage.setItem('gc-son', String(Date.now() - 13 * 3_600_000)));
   await page.reload();
-  await carte(page).getByRole('button', { name: 'Non merci' }).click();
+  await carte(page).getByRole('button', { name: 'Non merci' }).click(OUVERTURE);
   expect(await choix(page)).toBe('non');
 });
 
 test('la carte se range quand on fait défiler, ou avec Échap', async ({ page }) => {
   await page.goto('/boutique');
-  await expect(carte(page)).toBeVisible();
+  await expect(carte(page)).toBeVisible(OUVERTURE);
   await page.mouse.wheel(0, 100);
-  await expect(carte(page)).toBeVisible();
+  await expect(carte(page)).toBeVisible(OUVERTURE);
   await page.mouse.wheel(0, 300);
   await expect(carte(page)).toHaveCount(0);
   await expect(bouton(page)).toBeInViewport();
   await page.evaluate(() => localStorage.removeItem('gc-son'));
   await page.reload();
-  await expect(carte(page)).toBeVisible();
+  await expect(carte(page)).toBeVisible(OUVERTURE);
   await page.keyboard.press('Escape');
   await expect(carte(page)).toHaveCount(0);
 });

@@ -8,6 +8,7 @@ import { Musique } from '../musique/Musique';
 import { Panier } from '../panier/Panier';
 import { fermerPanier, suivreAutresOnglets } from '../panier/store';
 import '../shop.css';
+import { useVisites } from '../visites/useVisites';
 import { Barre } from './Barre';
 import { Entete } from './Entete';
 import { Pied } from './Pied';
@@ -24,6 +25,7 @@ export function Cadre() {
   const page = useOutlet();
   const { pathname } = useLocation();
   useProfondeur(pathname);
+  useVisites(pathname);
   // Le bouton Retour du téléphone, panier ouvert : la page change et le tiroir se ferme.
   useEffect(() => fermerPanier, [pathname]);
   return (

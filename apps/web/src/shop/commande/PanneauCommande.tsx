@@ -7,6 +7,7 @@ import { Bouton, BoutonExterne, BoutonLien, classes, Panneau } from '../../ui';
 import { useRideau } from '../cadre/etatRideau';
 import { useReglages } from '../outils';
 import { ouvrirPanier, retirerCommandees } from '../panier/store';
+import { noter } from '../visites/visites';
 import { messageDuLien, morceaux } from './changements';
 import { allerA, aRappeler, type CommandeEnCours, fermerPanneau, garderCommande, ouvrirPanneau, useCommande, useVue } from './store';
 import { cleCommande } from './useCommander';
@@ -72,6 +73,7 @@ function APayer({ commande: c }: { commande: CommandeEnCours }) {
       garderCommande({ ...c, etape: 'PRETE', whatsappUrl, creeLe: Date.now() });
       // Les stocks viennent de changer.
       void cache.invalidateQueries({ queryKey: ['boutique', 'produit'] });
+      noter('WHATSAPP_OUVERT', { detail: c.reference });
       location.assign(whatsappUrl);
     },
     onError: () => void refetch(),

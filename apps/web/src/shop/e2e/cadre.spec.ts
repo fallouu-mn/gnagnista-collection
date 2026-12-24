@@ -1,4 +1,4 @@
-import { expect, menu, sansDebordement, surTelephone, test } from './outils';
+import { avecEtat, expect, menu, sansDebordement, surTelephone, test } from './outils';
 
 test('le menu suit la page et mène partout', async ({ page }) => {
   await page.goto('/');
@@ -56,6 +56,14 @@ test('le pied de page donne les réseaux et la signature', async ({ page }) => {
   await expect(pied.getByRole('link', { name: 'TikTok' })).toHaveAttribute('href', 'https://www.tiktok.com/@missgrandbal2025');
   await expect(pied.getByRole('link', { name: 'Snapchat' })).toBeVisible();
   await expect(pied.getByRole('link', { name: 'Fallou Mbacké Ndiaye' })).toHaveAttribute('href', 'https://falloumn.netlify.app');
+});
+
+test('les zones livrées et les échanges apparaissent une fois remplis', async ({ page }) => {
+  await avecEtat(page, (e) => { Object.assign(e.reglages.apropos, { zones: 'Dakar et banlieue', echanges: 'Sous 3 jours' }); });
+  await page.goto('/boutique');
+  const pied = page.locator('footer');
+  await expect(pied.getByText('Zones livrées : Dakar et banlieue')).toBeVisible();
+  await expect(pied.getByText('Échanges : Sous 3 jours')).toBeVisible();
 });
 
 test('au clavier : lien d’évitement, puis le contenu reprend le focus après un changement de page', async ({ page }) => {

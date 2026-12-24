@@ -1,6 +1,6 @@
 import type { LigneGuide, PageProduits, ProduitCarte, ProduitDetail } from '@gnagnista/shared';
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type MouseEvent } from 'react';
+import { type MouseEvent, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { requetes } from '../../donnees/requetes';
 import { ErreurAffichable } from '../../donnees/transport';
@@ -8,6 +8,7 @@ import { BoutonLien, EcranErreur, Icone, toast } from '../../ui';
 import { CarteProduit } from '../composants/CarteProduit';
 import { Prix, reduction } from '../composants/Prix';
 import { Titre } from '../composants/Titre';
+import { noter } from '../visites/visites';
 import { Achat } from './Achat';
 import { Galerie } from './Galerie';
 
@@ -28,6 +29,7 @@ export function Produit() {
 }
 
 function Fiche({ produit: p, complet }: { produit: ProduitDetail; complet: boolean }) {
+  useEffect(() => noter('PRODUIT_VU', { produitId: p.id }), [p.id]);
   const proches = p.proches.filter((x) => !p.tenue.some((t) => t.id === x.id));
   return (
     <>

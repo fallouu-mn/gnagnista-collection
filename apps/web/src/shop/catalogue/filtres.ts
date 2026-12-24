@@ -5,6 +5,9 @@ export type CleFiltre = 'q' | 'categorie' | 'taille' | 'couleur' | 'prixMin' | '
 
 export const NOM_TRI: Record<Tri, string> = { promos: 'Promos d’abord', nouveautes: 'Nouveautés', prix: 'Prix croissant', '-prix': 'Prix décroissant' };
 
+/** Pour le journal des visites. */
+export const NOM_FILTRE: Record<Exclude<CleFiltre, 'q' | 'page'>, string> = { categorie: 'Catégorie', taille: 'Taille', couleur: 'Couleur', prixMin: 'Prix minimum', prixMax: 'Prix maximum', tri: 'Tri' };
+
 const texte = (v: string | null) => v?.trim() || undefined;
 const entier = (v: string | null) => (v && /^\d{1,9}$/.test(v) ? Number(v) : undefined);
 
