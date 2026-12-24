@@ -6,7 +6,7 @@ Vérifiées le 23 décembre 2026. Elles s'installent ensemble sans conflit.
 
 | Paquet | Version | Pourquoi |
 | --- | --- | --- |
-| Node.js | 22.22 ou plus (branche 22) | React Router 8 et Prisma l'exigent |
+| Node.js | 26 pour développer, 22.22 ou plus (branche 22) pour la vérification avant la mise en ligne | React Router 8 et Prisma exigent au moins 22.22 |
 | `prisma`, `@prisma/client`, `@prisma/adapter-pg` | **7.10.1 exactement, les trois** | `npm i prisma` installe la 8.0.1, mais le client est encore en 7.10.1 |
 | `typescript` | **6.0.3 exactement** | `typescript-eslint` ne prend pas encore en charge la 7 |
 | `react`, `react-dom` | 19 | |
@@ -29,8 +29,15 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Accès vendeuse** : une icône de compte dans l'en-tête de la boutique, à toutes les tailles. À la connexion, l'admin écrit `gc-vendeuse=1` dans `localStorage`, et l'efface à la déconnexion. La boutique lit cette valeur seulement pour afficher le point rose. Elle ne donne aucun droit : seule la session du serveur compte.
 - **Couverture À propos** : `gnagna.jpg` puis `gnagna-silhouette.webp` superposées, avec le nom entre les deux. Si la vendeuse change la photo, on passe au portrait en arche.
 
+## Décisions du 24 décembre 2026
+
+- **Catégories de départ** : Ensembles, Robes, Jupes. Cela remplace « Robes, Jupes et T-shirts » du cahier des charges.
+- **Réponses de l'admin** : les formes de `packages/shared/src/contrat.ts` et `schemas-admin.ts` sont validées. `docs/contrat-api.md` les résume.
+- **Node** : on développe sous Node 26. Avant la mise en ligne, `npm run check`, `npm run build` et `npm run e2e` repassent sous Node 22.
+- **Motif « FF »** : il sera remplacé avant l'ouverture. Rien ne change pour l'instant.
+
 ## Sujets sensibles
 
-- **Ensemble à motif « FF »** : il ressemble au motif de Fendi. Il n'est pas dans les produits d'exemple. Il apparaît dans la première vidéo : à remplacer ou à valider par Gnagna avant l'ouverture.
+- **Ensemble à motif « FF »** : il ressemble au motif de Fendi. Il n'est pas dans les produits d'exemple. Il apparaît dans la première vidéo (`v1.mp4`) et sur son affiche (`p1.jpg`) : les deux seront remplacées avant l'ouverture.
 - **Témoignages** : Fatou Ndoye, Madeleine et Ndeye Fatou Laye Ndiang sont de vraies clientes. Leurs avis ne sont pas encore reçus. N'en écris aucun à leur place.
 - **Chiffres de la maquette** : les noms, prix, stocks, commandes et visites y sont inventés. Ils servent aux essais, jamais en production.

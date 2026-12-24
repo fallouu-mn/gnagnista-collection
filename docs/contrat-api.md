@@ -8,6 +8,36 @@ Une erreur a toujours cette forme, avec un message affichable tel quel :
 { "erreur": { "code": "STOCK_INSUFFISANT", "message": "Il ne reste qu'une pièce en taille M.", "champs": { "prenom": "Écrivez votre prénom." } } }
 ```
 
+### Erreurs `409`
+
+La demande est bien écrite, mais l'état de la base la refuse. Rien n'est changé. Deux cas ajoutent une donnée **à côté** de `erreur`, jamais dedans :
+
+```ts
+{ erreur: { code: "PANIER_CHANGE", message }, panier: PanierCorrige }
+{ erreur: { code: "CATEGORIE_PLEINE", message }, nombre: number }     // articles à déplacer
+
+PanierCorrige = {
+  lignes: {
+    varianteId, slug, nom, taille, couleur, photo: string | null,
+    prixUnitaire: number, promo: boolean,
+    quantite: number,                  // ramenée au stock disponible
+    stock: number,                     // 0 : l'article est parti
+  }[],
+  total: number,
+}
+```
+
+Un article qui n'est plus en vente disparaît de `lignes`.
+
+| Code | Quand | En plus |
+| --- | --- | --- |
+| `PANIER_CHANGE` | `POST /api/orders` : le total ou les articles ont changé | `panier` |
+| `STOCK_INSUFFISANT` | `POST /api/orders` : une taille manque | `panier` |
+| `STOCK_INSUFFISANT` | Admin : « Vendu » sur un stock à zéro, ou commande confirmée sans assez de pièces | |
+| `PASSAGE_REFUSE` | Changement de statut absent de `PASSAGES`, ou `capture` et `abandon` sur une commande qui n'attend plus de paiement | |
+| `CATEGORIE_PLEINE` | Supprimer sans `vers` une catégorie qui contient des articles | `nombre` |
+| `DERNIERE_CATEGORIE` | Supprimer la seule catégorie restante | |
+
 ## Boutique
 
 ### `GET /api/products`
@@ -116,6 +146,71 @@ Session obligatoire, sinon `401`.
 | `GET /api/admin/notifications`, `POST …/read` | `{ ids }` ou `{ toutes: true }` |
 | `GET /api/admin/stats?jours=1,7 ou 30` | Visiteuses, parcours, provenances, produits |
 | `GET /api/admin/visitors`, `GET …/:id` | Journal |
+
+### Réponses
+
+Les types exacts sont dans `packages/shared/src/contrat.ts`, les corps acceptés dans `schemas-admin.ts`. En cas d'écart, ce sont ces fichiers qui comptent.
+
+| Route | Réponse |
+| --- | --- |
+| `POST login`, `GET moi` | `{ email }` |
+| `GET products` | `{ produits: ProduitAdmin[] }`, corbeille comprise |
+| `POST products`, `GET` et `PATCH products/:id`, `restaurer`, `dupliquer` | `ProduitAdmin` |
+| `POST variants/:id/stock` | `{ stock }`, le nouveau stock |
+| `POST promos` | `{ produits: ProduitAdmin[] }`, les articles changés |
+| `GET categories` | `{ categories: CategorieAdmin[] }` |
+| `POST categories`, `PATCH categories/:id` | `CategorieAdmin` |
+| `GET orders` | `{ commandes: CommandeAdmin[] }` |
+| `GET orders/:id`, `POST orders/:id/statut` | `CommandeAdmin` |
+| `GET`, `PATCH settings` | `ReglagesAdmin` |
+| `GET testimonials` | `{ avis: AvisAdmin[] }` |
+| `POST testimonials`, `PATCH testimonials/:id` | `AvisAdmin` |
+| `POST uploads/sign` | `{ cloudName, apiKey, timestamp, dossier, signature }` |
+| `GET notifications` | `{ alertes: Alerte[] }` |
+| `GET stats` | `Statistiques` |
+| `GET visitors` | `{ visiteuses: VisiteuseResume[] }` |
+| `GET visitors/:id` | `VisiteuseDetail` |
+| `POST logout`, tous les `DELETE`, `POST categories/ordre`, `POST notifications/read` | `204`, sans corps |
+
+```ts
+ProduitAdmin = {
+  id, nom, slug, description, matiere: string | null, categorieId,
+  prix, prixPromo: number | null, promoDebut, promoFin: string | null,
+  statut: "BROUILLON" | "EN_LIGNE" | "MASQUE" | "ARCHIVE",
+  archiveLe: string | null,            // date de mise à la corbeille
+  misEnAvant: boolean, publieLe: string | null,
+  medias: { id, type: "PHOTO" | "VIDEO", cloudinaryId, url, alt }[],
+  variantes: { id, taille, couleur, codeCouleur, stock }[],
+  lies: string[],                      // « Compléter la tenue »
+}
+CategorieAdmin = { id, nom, slug, image, visible, guideTailles, nombre }   // nombre : hors corbeille
+CommandeAdmin = {
+  id, reference, prenom, mode: "LIVRAISON" | "RETRAIT", quartier: string | null,
+  paiement: Moyen | null, statut, total, creeLe,
+  lignes: { id, varianteId: string | null, nom, taille, couleur, promo, prixUnitaire, quantite, photo }[],
+}
+ReglagesAdmin = {
+  numeroWhatsapp, numeroPaiement, beneficiaire, lienWave: string | null,
+  orangeActif: boolean,                // les accès Sonatel existent côté serveur
+  seuilStock, tiktok, snapchat, accueil, apropos,
+}
+AvisAdmin = { id, nom, message, commandeId: string | null, accord, publie }
+Alerte = {
+  id, type: "COMMANDE" | "PAIEMENT_A_VERIFIER" | "STOCK_BAS" | "EPUISE" | "PROMO_BIENTOT_FINIE",
+  message, commandeId, produitId, lue, creeLe,
+}
+Statistiques = {
+  jours, visiteuses, precedentes,      // precedentes : même durée, juste avant
+  parJour: { jour, visiteuses }[], parcours: { produitVu, panier, whatsapp },
+  provenances: { nom, visiteuses }[], produits: { id, nom, vues, ajouts, commandes }[],
+}
+VisiteuseResume = { id, numero, provenance, appareil, derniere, panierSansCommande }
+VisiteuseDetail = VisiteuseResume & {
+  evenements: { action, date, detail, produit: { nom, slug } | null, commande: { id, reference } | null }[],
+}
+```
+
+Dans un formulaire, `promoFin` et `fin` s'envoient comme un jour, `"2026-12-31"` : la promo finit ce jour-là à 23 h 59. La réponse donne la date complète.
 
 ## Tâches du serveur
 

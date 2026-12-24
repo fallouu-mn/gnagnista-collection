@@ -20,7 +20,10 @@ Terminé le 23 décembre 2026.
 
 **Reste, avant la session B**
 - `DATABASE_URL` est vide dans `.env` : coller l'adresse Neon, puis lancer `npm run db:migrate` et `npm run db:seed`.
-- Le PC tourne sous Node 26. `docs/decisions.md` impose la branche 22 : tout passe sous Node 26, mais rien n'a été relancé sous Node 22.
+
+**Reste, avant la mise en ligne**
+- Relancer `npm run check`, `npm run build` et `npm run e2e` sous Node 22 : tout n'a été essayé que sous Node 26.
+- Remplacer `v1.mp4` et son affiche `p1.jpg` (motif « FF »).
 
 **À savoir pour les sessions A, B et C**
 - Les routes de la boutique sont dans `src/shop/routes.tsx`, l'entrée de l'admin dans `src/admin/index.tsx`, les routes de l'API dans `apps/api/src/routes.ts`. Personne n'a besoin de toucher à `src/routeur.tsx`.
@@ -33,11 +36,9 @@ Terminé le 23 décembre 2026.
 - En production, `db:seed` ajoute seulement les catégories et les réglages.
 - `npm run admin:create` affiche un message d'attente : la session B l'écrit à l'étape « Connexion ».
 
-**À valider**
-- Le contrat ne décrit pas les réponses de l'admin. Elles sont proposées dans `packages/shared/src/contrat.ts` et `schemas-admin.ts`, d'après le schéma Prisma. Les listes sont enveloppées comme dans la boutique : `{ produits }`, `{ commandes }`, `{ alertes }`…
-- Pour une erreur `409`, `panier` (ou `nombre` pour une catégorie pleine) est placé à côté de `erreur`.
-- Catégories de départ : la maquette dit Ensembles, Robes, Jupes ; le cahier des charges dit Robes, Jupes, T-shirts. Celles de la maquette sont en place, car 4 produits sur 5 sont des ensembles.
-- Le motif « FF » se voit dans `v1.mp4` et aussi sur son affiche `p1.jpg`, première image du site.
+**Validé le 24 décembre 2026** (voir `docs/decisions.md`)
+- Réponses de l'admin et erreurs `409`, catégories de départ, Node 26 en développement, motif « FF » à remplacer plus tard.
+- `archiveLe` existe déjà dans `Product` et dans la première migration (`archive_le`).
 
 ## Session A, boutique
 ## Session B, serveur
