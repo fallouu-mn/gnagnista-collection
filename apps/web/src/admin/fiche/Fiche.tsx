@@ -53,12 +53,19 @@ function Formulaire({ categories, produit }: { categories: CategorieAdmin[]; pro
   const enregistrer = useEnregistrer(depart);
   const stocks = stocksDe(produit);
 
-  const changer = (f: (avant: Fiche) => Partial<Fiche>) => {
+  const poser = (f: (avant: Fiche) => Partial<Fiche>) => {
     touchee.current = true;
-    setErreurs({});
     setFiche((avant) => ({ ...avant, ...f(avant) }));
   };
-  const envoi = usePhotos(fiche.photos, (f) => changer(({ photos }) => ({ photos: f(photos) })));
+  const changer = (f: (avant: Fiche) => Partial<Fiche>) => {
+    setErreurs({});
+    poser(f);
+  };
+  // Une photo qui finit de partir ne doit pas effacer les messages d'une autre étape.
+  const envoi = usePhotos(fiche.photos, (f) => {
+    setErreurs(({ photos: _photos, ...autres }) => autres);
+    poser(({ photos }) => ({ photos: f(photos) }));
+  });
 
   // Lue après l'attente des photos : la fiche a pu changer pendant ce temps.
   const derniere = useRef(fiche);

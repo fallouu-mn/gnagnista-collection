@@ -76,6 +76,20 @@ test('chaque étape dit ce qui manque', async ({ page }) => {
   await expect(page.getByText('Choisissez au moins une taille.')).toBeVisible();
 });
 
+test('une photo qui finit de partir n’efface pas les messages d’erreur', async ({ page, context }) => {
+  await ouvrir(page, '/admin/produits/nouveau');
+  await expect(page.getByRole('heading', { name: 'Les photos' })).toBeVisible();
+  await context.setOffline(true);
+  await choisirPhotos(page, PHOTOS.slice(0, 1));
+  await expect(page.getByRole('button', { name: 'Pas envoyée. Réessayer' })).toBeVisible();
+  await bouton(page, 'Continuer').click();
+  await bouton(page, 'Continuer').click();
+  await expect(page.getByText('Écrivez le prix.')).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(() => page.evaluate(() => Object.values(localStorage).some((v) => /"cloudinaryId":"[^"]/.test(v) && v.includes('"photos"')))).toBe(true);
+  await expect(page.getByText('Écrivez le prix.')).toBeVisible();
+});
+
 test('le brouillon revient après un rechargement, photos comprises', async ({ page }) => {
   await ouvrir(page, '/admin/produits/nouveau');
   await choisirPhotos(page, PHOTOS.slice(0, 2));
