@@ -36,3 +36,8 @@ export async function suivreStock(tx: Tx, changements: { varianteId: string; ava
     };
   }));
 }
+
+/** Ces tailles n'existent plus : leurs alertes non plus. */
+export async function oublierStock(tx: Tx, varianteIds: string[]): Promise<void> {
+  if (varianteIds.length) await tx.notification.deleteMany({ where: { OR: varianteIds.map((id) => ({ cle: { startsWith: cleStock(id) } })) } });
+}

@@ -1,7 +1,10 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 import type { ErreurContrat } from '@gnagnista/shared';
 import { type Journal, resumeErreur } from './journal';
+
+// Les schémas donnent leurs propres messages ; pour les autres cas, au moins du français.
+z.config(z.locales.fr());
 
 /** Erreur prévue, avec un message affichable tel quel. `suite` se place à côté de `erreur` : par exemple { panier }. */
 export class ErreurApi extends Error {

@@ -1,0 +1,215 @@
+import { finDeJournee, type ModifProduit, type NouveauProduit, type ProduitAdmin, type Promo } from '@gnagnista/shared';
+import { dejaPris, type Tx } from '../base';
+import type { Contexte } from '../contexte';
+import { champInvalide, ErreurApi, introuvable } from '../erreurs';
+import type { Prisma } from '../generated/prisma/client';
+import { adresseMedia, identifiantMedia } from '../medias';
+import { slugLibre } from '../texte';
+import { oublierStock, suivreStock } from './alertes';
+import { bloquerVariantes } from './stock';
+
+const PHOTOS_MAX = 8;
+const DISPARU = 'Cet article n’existe plus.';
+const PROMO_TROP_CHERE = 'Le prix promo doit être plus bas que le prix normal.';
+
+const AVEC = {
+  medias: { orderBy: { ordre: 'asc' } }, variantes: { orderBy: { ordre: 'asc' } }, lies: { orderBy: { ordre: 'asc' } },
+} satisfies Prisma.ProductInclude;
+type ProduitLu = Prisma.ProductGetPayload<{ include: typeof AVEC }>;
+
+function versAdmin({ config }: Contexte, p: ProduitLu): ProduitAdmin {
+  return {
+    id: p.id, nom: p.nom, slug: p.slug, description: p.description, matiere: p.matiere, categorieId: p.categorieId,
+    prix: p.prix, prixPromo: p.prixPromo, promoDebut: p.promoDebut?.toISOString() ?? null, promoFin: p.promoFin?.toISOString() ?? null,
+    statut: p.statut, archiveLe: p.archiveLe?.toISOString() ?? null, misEnAvant: p.misEnAvant, publieLe: p.publieLe?.toISOString() ?? null,
+    medias: p.medias.map((m) => ({ id: m.id, type: m.type, cloudinaryId: m.cloudinaryId, url: adresseMedia(config, m.cloudinaryId, m.type === 'VIDEO' ? 'video' : 'image'), alt: m.alt })),
+    variantes: p.variantes.map(({ id, taille, couleur, codeCouleur, stock }) => ({ id, taille, couleur, codeCouleur, stock })),
+    lies: p.lies.map((l) => l.cibleId),
+  };
+}
+
+export async function listerProduits(ctx: Contexte): Promise<ProduitAdmin[]> {
+  return (await ctx.base.product.findMany({ include: AVEC, orderBy: [{ creeLe: 'desc' }, { id: 'desc' }] })).map((p) => versAdmin(ctx, p));
+}
+
+async function lire(tx: Tx, id: string): Promise<ProduitLu> {
+  const p = await tx.product.findUnique({ where: { id }, include: AVEC });
+  if (!p) throw introuvable(DISPARU);
+  return p;
+}
+export const lireProduitAdmin = async (ctx: Contexte, id: string) => versAdmin(ctx, await lire(ctx.base, id));
+
+/** Lit l'article en le bloquant jusqu'à la fin de la transaction : deux modifications ne se mélangent pas. */
+async function bloquer(tx: Tx, id: string): Promise<ProduitLu> {
+  await tx.$queryRaw`SELECT 1 FROM "products" WHERE "id" = ${id} FOR UPDATE`;
+  return lire(tx, id);
+}
+
+function verifierPublication(p: Pick<ProduitLu, 'medias' | 'variantes'>): void {
+  if (!p.medias.some((m) => m.type === 'PHOTO')) throw champInvalide('medias', 'Ajoutez au moins une photo avant de publier.');
+  if (p.variantes.length === 0) throw champInvalide('variantes', 'Ajoutez au moins une taille avant de publier.');
+}
+
+async function remplacerMedias({ config }: Contexte, tx: Tx, p: ProduitLu, medias: NonNullable<ModifProduit['medias']>): Promise<void> {
+  if (medias.filter((m) => m.type === 'PHOTO').length > PHOTOS_MAX) throw champInvalide('medias', `Gardez ${PHOTOS_MAX} photos au plus.`);
+  const anciens = [...p.medias];
+  await tx.productMedia.deleteMany({ where: { produitId: p.id } });
+  await tx.productMedia.createMany({
+    data: medias.map((m, ordre) => {
+      const cloudinaryId = identifiantMedia(config, m.cloudinaryId);
+      // Une photo gardée garde aussi son identifiant.
+      const i = anciens.findIndex((a) => a.cloudinaryId === cloudinaryId);
+      const id = i < 0 ? undefined : anciens.splice(i, 1)[0]!.id;
+      return { id, produitId: p.id, type: m.type, cloudinaryId, alt: m.alt, ordre };
+    }),
+  });
+}
+
+/** Met les tailles au goût du formulaire, sans changer l'identifiant de celles qui restent : paniers et commandes y tiennent. */
+async function remplacerVariantes(tx: Tx, p: ProduitLu, voulues: NonNullable<ModifProduit['variantes']>) {
+  const cle = (v: { taille: string; couleur: string }) => `${v.taille}\n${v.couleur}`;
+  const cles = voulues.map(cle);
+  const double = voulues.find((v, i) => cles.indexOf(cle(v)) !== i);
+  if (double) throw champInvalide('variantes', `La taille ${double.taille} est écrite deux fois.`);
+
+  const stocks = await bloquerVariantes(tx, p.variantes.map((v) => v.id));
+  const prises = new Set(voulues.map((v) => v.id));
+  const cibles = voulues.map((v, ordre) => ({
+    ...v, ordre,
+    ancienne: p.variantes.find((a) => a.id === v.id) ?? p.variantes.find((a) => !prises.has(a.id) && cle(a) === cle(v)),
+  }));
+  const gardees = new Set(cibles.map((c) => c.ancienne?.id));
+  const retirees = p.variantes.filter((a) => !gardees.has(a.id)).map((a) => a.id);
+  await oublierStock(tx, retirees);
+  await tx.variant.deleteMany({ where: { id: { in: retirees } } });
+  // Échanger M et L passe par un nom provisoire, car chaque taille est unique.
+  for (const { ancienne: a, ...c } of cibles) if (a && cle(a) !== cle(c)) await tx.variant.update({ where: { id: a.id }, data: { taille: `~${a.id}` } });
+
+  const changements: Parameters<typeof suivreStock>[1] = [];
+  for (const { ancienne: a, taille, couleur, codeCouleur, stock, ordre } of cibles) {
+    const data = { taille, couleur, codeCouleur, stock, ordre };
+    if (a) {
+      await tx.variant.update({ where: { id: a.id }, data });
+      changements.push({ varianteId: a.id, avant: stocks.get(a.id) ?? 0, apres: stock });
+    } else await tx.variant.create({ data: { ...data, produitId: p.id } });
+  }
+  return changements;
+}
+
+async function appliquer(ctx: Contexte, tx: Tx, p: ProduitLu, m: ModifProduit): Promise<ProduitLu> {
+  const { medias, variantes, lies, promoFin, statut, categorieId, ...simples } = m;
+  if (categorieId && !(await tx.category.findUnique({ where: { id: categorieId } }))) throw champInvalide('categorieId', 'Cette catégorie n’existe plus. Choisissez-en une autre.');
+  const prix = m.prix ?? p.prix;
+  const prixPromo = m.prixPromo === undefined ? p.prixPromo : m.prixPromo;
+  if (prixPromo !== null && prixPromo >= prix) throw champInvalide('prixPromo', PROMO_TROP_CHERE);
+
+  if (medias) await remplacerMedias(ctx, tx, p, medias);
+  const changements = variantes ? await remplacerVariantes(tx, p, variantes) : [];
+  if (lies) {
+    const presents = await tx.product.findMany({ where: { id: { in: lies, not: p.id } }, select: { id: true } });
+    await tx.productLink.deleteMany({ where: { sourceId: p.id } });
+    await tx.productLink.createMany({ data: [...new Set(lies)].filter((id) => presents.some((x) => x.id === id)).map((cibleId, ordre) => ({ sourceId: p.id, cibleId, ordre })) });
+  }
+  const maintenant = ctx.maintenant();
+  const apres = await tx.product.update({
+    where: { id: p.id }, include: AVEC,
+    data: {
+      ...simples, categorieId,
+      ...(promoFin !== undefined && { promoFin: promoFin && finDeJournee(promoFin) }),
+      // Sans prix promo, il n'y a plus de dates de promo.
+      ...(prixPromo === null && { promoDebut: null, promoFin: null }),
+      ...(statut && { statut, archiveLe: null, ...(statut === 'EN_LIGNE' && { publieLe: p.publieLe ?? maintenant }) }),
+    },
+  });
+  if (apres.statut === 'EN_LIGNE' && (statut || medias || variantes)) verifierPublication(apres);
+  await suivreStock(tx, changements, maintenant);
+  return apres;
+}
+
+/** Deux créations au même instant peuvent viser le même slug : la deuxième recommence. */
+export async function sansDoublon<T>(action: () => Promise<T>, essais = 4): Promise<T> {
+  for (let n = 1; ; n++) {
+    try {
+      return await action();
+    } catch (erreur) {
+      if (n >= essais || !dejaPris(erreur)) throw erreur;
+    }
+  }
+}
+
+const slugProduit = (tx: Tx, nom: string) => slugLibre(nom, 'article', async (slug) => (await tx.product.count({ where: { slug } })) > 0);
+
+export async function creerProduit(ctx: Contexte, { nom, prix, categorieId, ...reste }: NouveauProduit): Promise<ProduitAdmin> {
+  const p = await sansDoublon(() => ctx.base.$transaction(async (tx) => {
+    if (!(await tx.category.findUnique({ where: { id: categorieId } }))) throw champInvalide('categorieId', 'Cette catégorie n’existe plus. Choisissez-en une autre.');
+    const cree = await tx.product.create({ data: { nom, prix, categorieId, slug: await slugProduit(tx, nom), creeLe: ctx.maintenant() }, include: AVEC });
+    return appliquer(ctx, tx, cree, reste);
+  }));
+  return versAdmin(ctx, p);
+}
+
+export async function modifierProduit(ctx: Contexte, id: string, m: ModifProduit): Promise<ProduitAdmin> {
+  return versAdmin(ctx, await ctx.base.$transaction(async (tx) => appliquer(ctx, tx, await bloquer(tx, id), m)));
+}
+
+/** À la corbeille pour 30 jours. Un deuxième appel ne prolonge pas ce délai. */
+export async function supprimerProduit({ base, maintenant }: Contexte, id: string): Promise<void> {
+  const { count } = await base.product.updateMany({ where: { id, statut: { not: 'ARCHIVE' } }, data: { statut: 'ARCHIVE', archiveLe: maintenant() } });
+  if (count === 0) await lire(base, id);
+}
+
+export async function restaurerProduit(ctx: Contexte, id: string, statut: NonNullable<ModifProduit['statut']>): Promise<ProduitAdmin> {
+  return versAdmin(ctx, await ctx.base.$transaction(async (tx) => {
+    const p = await bloquer(tx, id);
+    // Déjà sorti de la corbeille : ne pas masquer un article en ligne à cause d'un double toucher.
+    return p.statut === 'ARCHIVE' ? appliquer(ctx, tx, p, { statut }) : p;
+  }));
+}
+
+export async function dupliquerProduit(ctx: Contexte, id: string): Promise<ProduitAdmin> {
+  const copie = await sansDoublon(() => ctx.base.$transaction(async (tx) => {
+    const p = await lire(tx, id);
+    const nom = `${p.nom.slice(0, 72)} (copie)`;
+    return tx.product.create({
+      include: AVEC,
+      data: {
+        nom, slug: await slugProduit(tx, nom), description: p.description, matiere: p.matiere, categorieId: p.categorieId, prix: p.prix, prixPromo: p.prixPromo,
+        promoDebut: p.promoDebut, promoFin: p.promoFin, misEnAvant: p.misEnAvant, creeLe: ctx.maintenant(),
+        medias: { create: p.medias.map(({ type, cloudinaryId, alt, ordre }) => ({ type, cloudinaryId, alt, ordre })) },
+        variantes: { create: p.variantes.map(({ taille, couleur, codeCouleur, ordre }) => ({ taille, couleur, codeCouleur, ordre, stock: 0 })) },
+        lies: { create: p.lies.map(({ cibleId, ordre }) => ({ cibleId, ordre })) },
+      },
+    });
+  }));
+  return versAdmin(ctx, copie);
+}
+
+/** « Vendu » hors du site, et son annulation. */
+export async function changerStock({ base, maintenant }: Contexte, varianteId: string, changement: -1 | 1): Promise<{ stock: number }> {
+  return base.$transaction(async (tx) => {
+    const avant = (await bloquerVariantes(tx, [varianteId])).get(varianteId);
+    if (avant === undefined) throw introuvable('Cette taille n’existe plus.');
+    const { count } = await tx.variant.updateMany({ where: { id: varianteId, stock: { gte: Math.max(0, -changement) } }, data: { stock: { increment: changement } } });
+    if (count === 0) throw new ErreurApi(409, 'STOCK_INSUFFISANT', 'Il n’y a plus de pièce dans cette taille.');
+    await suivreStock(tx, [{ varianteId, avant, apres: avant + changement }], maintenant());
+    return { stock: avant + changement };
+  });
+}
+
+/** Tous les articles choisis changent, ou aucun. */
+export async function mettreEnPromo(ctx: Contexte, promo: Promo): Promise<ProduitAdmin[]> {
+  const ids = [...new Set(promo.produits)];
+  return ctx.base.$transaction(async (tx) => {
+    const lus = await tx.product.findMany({ where: { id: { in: ids } } });
+    if (lus.length !== ids.length) throw introuvable('Un des articles choisis n’existe plus. Rechargez la liste.');
+    for (const p of lus) {
+      const prixPromo = 'prixPromo' in promo ? promo.prixPromo : Math.round(p.prix * (1 - promo.pourcentage / 100));
+      if (prixPromo < 1 || prixPromo >= p.prix) {
+        throw new ErreurApi(400, 'CHAMPS_INVALIDES', PROMO_TROP_CHERE, { champs: { ['prixPromo' in promo ? 'prixPromo' : 'pourcentage']: `Ne convient pas pour ${p.nom}.` } });
+      }
+      await tx.product.update({ where: { id: p.id }, data: { prixPromo, promoDebut: null, promoFin: promo.fin ? finDeJournee(promo.fin) : null } });
+    }
+    const changes = await tx.product.findMany({ where: { id: { in: ids } }, include: AVEC });
+    return ids.map((id) => versAdmin(ctx, changes.find((p) => p.id === id)!));
+  });
+}

@@ -1,8 +1,10 @@
-import type { Accueil, Apropos, Reglages } from '@gnagnista/shared';
-import type { Tx } from '../base';
+import { type Accueil, type Apropos, type ModifReglages, type Reglages, type ReglagesAdmin, REGLAGES_PROTEGES } from '@gnagnista/shared';
+import { json, type Tx } from '../base';
 import type { Contexte } from '../contexte';
+import { champInvalide } from '../erreurs';
 import type { SiteSettings } from '../generated/prisma/client';
-import { adresseMedia } from '../medias';
+import { adresseMedia, identifiantMedia } from '../medias';
+import { motDePasseJuste, type Vendeuse } from './connexion';
 
 const ACCUEIL_VIDE: Accueil = { videos: [], phrases: [] };
 const APROPOS_VIDE: Apropos = {
@@ -21,6 +23,14 @@ export async function lireReglages(base: Tx): Promise<ReglagesLus> {
 
 export const retraitPropose = (a: Apropos) => (a.retrait && a.ville ? { ville: a.ville } : null);
 
+type AvecPages = { accueil: Accueil; apropos: Apropos };
+const changerMedias = ({ accueil, apropos }: AvecPages, changer: (id: string, genre: 'image' | 'video') => string): AvecPages => ({
+  accueil: { ...accueil, videos: accueil.videos.map((v) => ({ ...v, id: changer(v.id, 'video'), affiche: v.affiche && changer(v.affiche, 'image') })) },
+  apropos: { ...apropos, photo: apropos.photo && changer(apropos.photo, 'image') },
+});
+/** Avec des adresses prêtes à afficher, dans la boutique comme dans l'admin. */
+const pagesAffichables = (config: Contexte['config'], r: AvecPages) => changerMedias(r, (id, genre) => adresseMedia(config, id, genre));
+
 /** Ce que tout le monde peut lire. Aucun réglage de paiement ici. */
 export async function reglagesPublics({ base, config }: Contexte): Promise<Reglages> {
   const r = await lireReglages(base);
@@ -28,10 +38,23 @@ export async function reglagesPublics({ base, config }: Contexte): Promise<Regla
     whatsapp: r.numeroWhatsapp,
     reseaux: { tiktok: r.tiktok, snapchat: r.snapchat },
     retrait: retraitPropose(r.apropos),
-    accueil: {
-      phrases: r.accueil.phrases,
-      videos: r.accueil.videos.map((v) => ({ id: adresseMedia(config, v.id, 'video'), affiche: v.affiche && adresseMedia(config, v.affiche), lien: v.lien })),
-    },
-    apropos: { ...r.apropos, photo: r.apropos.photo && adresseMedia(config, r.apropos.photo) },
+    ...pagesAffichables(config, r),
   };
+}
+
+export async function reglagesAdmin({ base, config }: Contexte): Promise<ReglagesAdmin> {
+  const r = await lireReglages(base);
+  return {
+    numeroWhatsapp: r.numeroWhatsapp, numeroPaiement: r.numeroPaiement, beneficiaire: r.beneficiaire, lienWave: r.lienWave, orangeActif: config.orange !== null,
+    seuilStock: r.seuilStock, tiktok: r.tiktok, snapchat: r.snapchat, ...pagesAffichables(config, r),
+  };
+}
+
+export async function modifierReglages(ctx: Contexte, v: Vendeuse, { motDePasse, accueil, apropos, ...m }: ModifReglages): Promise<ReglagesAdmin> {
+  if (REGLAGES_PROTEGES.some((c) => m[c] !== undefined) && !(await motDePasseJuste(ctx, v, motDePasse ?? ''))) throw champInvalide('motDePasse', 'Mot de passe incorrect.');
+  const actuels = await lireReglages(ctx.base);
+  // La base garde des identifiants, pas des adresses.
+  const pages = changerMedias({ accueil: accueil ?? actuels.accueil, apropos: apropos ?? actuels.apropos }, (id) => identifiantMedia(ctx.config, id));
+  await ctx.base.siteSettings.update({ where: { id: 1 }, data: { ...m, ...(accueil && { accueil: json(pages.accueil) }), ...(apropos && { apropos: json(pages.apropos) }) } });
+  return reglagesAdmin(ctx);
 }

@@ -1,0 +1,124 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ErreurContrat, ProduitAdmin } from '@gnagnista/shared';
+import { connecter, creerCategorie, creerMonde, type Monde, stockDe } from './outils/monde';
+
+let m: Monde;
+let admin: Awaited<ReturnType<typeof connecter>>;
+let robes: string;
+beforeAll(async () => {
+  m = await creerMonde({ env: { CLOUDINARY_CLOUD_NAME: 'gc', CLOUDINARY_API_KEY: '1', CLOUDINARY_API_SECRET: 's' } });
+  admin = await connecter(m);
+  robes = (await creerCategorie(m.base, 'Robes')).id;
+});
+afterAll(() => m.fermer());
+
+const photo = (cloudinaryId: string) => ({ type: 'PHOTO', cloudinaryId, alt: '' });
+const taille = (t: string, stock: number, plus: object = {}) => ({ taille: t, couleur: '', codeCouleur: null, stock, ...plus });
+const creer = async (plus: object = {}) => {
+  const r = await admin<ProduitAdmin>('POST', '/products', { nom: 'Robe Test', categorieId: robes, prix: 10000, medias: [photo('gnagnista/t1')], variantes: [taille('S', 2), taille('M', 4)], statut: 'EN_LIGNE', ...plus });
+  expect(r.statut).toBe(201);
+  return r.corps;
+};
+const champs = (r: { statut: number; corps: ErreurContrat }) => [r.statut, Object.keys(r.corps.erreur.champs ?? {})];
+
+describe('créer et modifier', () => {
+  it('accepte un brouillon presque vide, et refuse de le publier sans photo ni taille', async () => {
+    const { corps: p } = await admin<ProduitAdmin>('POST', '/products', { nom: 'Robe d’Été', categorieId: robes, prix: 5000 });
+    expect(p).toMatchObject({ slug: 'robe-d-ete', statut: 'BROUILLON', publieLe: null, medias: [], variantes: [], lies: [] });
+    expect(champs(await admin('PATCH', `/products/${p.id}`, { statut: 'EN_LIGNE' }))).toEqual([400, ['medias']]);
+    expect(champs(await admin('PATCH', `/products/${p.id}`, { statut: 'EN_LIGNE', medias: [photo('a')] }))).toEqual([400, ['variantes']]);
+    // Un refus n'a rien laissé derrière lui.
+    expect((await admin<ProduitAdmin>('GET', `/products/${p.id}`)).corps).toEqual(p);
+    const ok = await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { statut: 'EN_LIGNE', medias: [photo('a')], variantes: [taille('Unique', 1)] });
+    expect([ok.statut, ok.corps.statut, ok.corps.publieLe]).toEqual([200, 'EN_LIGNE', expect.stringMatching(/Z$/)]);
+    expect((await m.appeler('/api/products/robe-d-ete')).statut).toBe(200);
+  });
+  it('donne un slug libre à deux articles du même nom, même créés ensemble', async () => {
+    const r = await Promise.all([1, 2, 3].map(() => creer({ nom: 'Robe Jumelle' })));
+    expect(r.map((p) => p.slug).sort()).toEqual(['robe-jumelle', 'robe-jumelle-2', 'robe-jumelle-3']);
+  });
+  it('signale un nom oublié, une catégorie disparue et une promo trop chère', async () => {
+    expect(champs(await admin('POST', '/products', { nom: ' ', categorieId: robes, prix: 1 }))).toEqual([400, ['nom']]);
+    expect(champs(await admin('POST', '/products', { nom: 'X', categorieId: 'partie', prix: 1 }))).toEqual([400, ['categorieId']]);
+    const p = await creer();
+    expect(champs(await admin('PATCH', `/products/${p.id}`, { prixPromo: 10000 }))).toEqual([400, ['prixPromo']]);
+    const promo = await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { prixPromo: 8000, promoFin: '2030-12-31' });
+    expect(promo.corps).toMatchObject({ prixPromo: 8000, promoFin: '2030-12-31T23:59:59.999Z' });
+    expect(champs(await admin('PATCH', `/products/${p.id}`, { prix: 7000 }))).toEqual([400, ['prixPromo']]);
+    expect((await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { prixPromo: null })).corps).toMatchObject({ prixPromo: null, promoFin: null });
+  });
+  it('garde l’identifiant des tailles et des photos qui restent, même échangées', async () => {
+    const p = await creer({ medias: [photo('gnagnista/a'), photo('gnagnista/b')] });
+    const [s, moyenne] = p.variantes as [ProduitAdmin['variantes'][0], ProduitAdmin['variantes'][0]];
+    const r = await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, {
+      variantes: [{ ...s, taille: 'M' }, { ...moyenne, taille: 'S' }, taille('L', 1)], medias: [photo(p.medias[1]!.url), photo('gnagnista/a')],
+    });
+    expect(r.corps.variantes.map((v) => [v.id === s.id, v.id === moyenne.id, v.taille, v.stock])).toEqual([[true, false, 'M', 2], [false, true, 'S', 4], [false, false, 'L', 1]]);
+    // L'adresse renvoyée par le formulaire est redevenue un identifiant.
+    expect(r.corps.medias.map((x) => [x.id, x.cloudinaryId])).toEqual([[p.medias[1]!.id, 'gnagnista/b'], [p.medias[0]!.id, 'gnagnista/a']]);
+    const sansId = await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { variantes: [taille('M', 9)] });
+    expect(sansId.corps.variantes).toMatchObject([{ id: s.id, taille: 'M', stock: 9 }]);
+    expect(champs(await admin('PATCH', `/products/${p.id}`, { variantes: [taille('M', 1), taille('M', 2)] }))).toEqual([400, ['variantes']]);
+    expect(champs(await admin('PATCH', `/products/${p.id}`, { medias: Array.from({ length: 9 }, (_, i) => photo(`p${i}`)) }))).toEqual([400, ['medias']]);
+  });
+  it('associe des articles pour « Compléter la tenue », sans lui-même ni un article disparu', async () => {
+    const [p, autre] = [await creer(), await creer()];
+    expect((await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { lies: [autre.id, p.id, 'parti', autre.id] })).corps.lies).toEqual([autre.id]);
+  });
+});
+
+describe('corbeille et copie', () => {
+  it('met à la corbeille sans prolonger le délai, puis restaure', async () => {
+    const p = await creer({ nom: 'Robe Corbeille' });
+    expect((await admin('DELETE', `/products/${p.id}`)).statut).toBe(204);
+    expect((await m.appeler('/api/products/robe-corbeille')).statut).toBe(404);
+    const [un] = [(await admin<ProduitAdmin>('GET', `/products/${p.id}`)).corps];
+    expect([un.statut, un.archiveLe]).toEqual(['ARCHIVE', expect.any(String)]);
+    m.horloge.avancer(60_000);
+    await admin('DELETE', `/products/${p.id}`);
+    expect((await admin<ProduitAdmin>('GET', `/products/${p.id}`)).corps.archiveLe).toBe(un.archiveLe);
+    expect((await admin<ProduitAdmin>('POST', `/products/${p.id}/restaurer`, {})).corps).toMatchObject({ statut: 'MASQUE', archiveLe: null });
+    await admin('DELETE', `/products/${p.id}`);
+    expect((await admin<ProduitAdmin>('POST', `/products/${p.id}/restaurer`, { statut: 'EN_LIGNE' })).corps).toMatchObject({ statut: 'EN_LIGNE', publieLe: p.publieLe });
+    expect((await admin<ProduitAdmin>('POST', `/products/${p.id}/restaurer`, {})).corps.statut).toBe('EN_LIGNE');
+    expect((await admin('DELETE', '/products/inconnu')).statut).toBe(404);
+  });
+  it('duplique en brouillon, stocks à zéro', async () => {
+    const p = await creer({ nom: 'Robe Modèle', description: 'Texte' });
+    const { statut, corps: c } = await admin<ProduitAdmin>('POST', `/products/${p.id}/dupliquer`);
+    expect([statut, c.nom, c.slug, c.statut, c.publieLe, c.description]).toEqual([201, 'Robe Modèle (copie)', 'robe-modele-copie', 'BROUILLON', null, 'Texte']);
+    expect(c.variantes.map((v) => [v.taille, v.stock])).toEqual([['S', 0], ['M', 0]]);
+    expect(await stockDe(m.base, p.variantes[0]!.id)).toBe(2);
+  });
+});
+
+describe('stock et promos', () => {
+  it('« Vendu » descend jusqu’à zéro, jamais en dessous, même en touchant très vite', async () => {
+    const v = (await creer({ variantes: [taille('S', 3)] })).variantes[0]!;
+    const r = await Promise.all([1, 2, 3, 4, 5].map(() => admin('POST', `/variants/${v.id}/stock`, { changement: -1 })));
+    expect(r.map((x) => x.statut).sort()).toEqual([200, 200, 200, 409, 409]);
+    expect(r.filter((x) => x.statut === 200).map((x) => x.corps.stock).sort()).toEqual([0, 1, 2]);
+    expect(r.find((x) => x.statut === 409)!.corps.erreur.code).toBe('STOCK_INSUFFISANT');
+    expect((await admin('POST', `/variants/${v.id}/stock`, { changement: 1 })).corps).toEqual({ stock: 1 });
+    expect((await admin('POST', `/variants/${v.id}/stock`, { changement: -5 })).statut).toBe(400);
+  });
+  it('prévient quand la fiche ou « Vendu » fait descendre le stock au seuil', async () => {
+    const p = await creer({ nom: 'Robe Alerte', variantes: [taille('S', 4)] });
+    const messages = async () => (await m.base.notification.findMany({ where: { produitId: p.id } })).map((a) => a.message);
+    await admin('PATCH', `/products/${p.id}`, { variantes: [{ ...p.variantes[0], stock: 2 }] });
+    expect(await messages()).toEqual(['Plus que 2 : Robe Alerte, taille S']);
+    await admin('POST', `/variants/${p.variantes[0]!.id}/stock`, { changement: -1 });
+    expect(await messages()).toEqual(['Plus que 1 : Robe Alerte, taille S']);
+    await admin('PATCH', `/products/${p.id}`, { variantes: [taille('XL', 9)] });
+    expect(await messages()).toEqual([]);
+  });
+  it('met plusieurs articles en promo, ou aucun si un seul ne convient pas', async () => {
+    const [a, b] = [await creer({ prix: 25000 }), await creer({ prix: 9000 })];
+    const refus = await admin('POST', '/promos', { produits: [a.id, b.id], prixPromo: 9500 });
+    expect([refus.statut, refus.corps.erreur.champs]).toEqual([400, { prixPromo: 'Ne convient pas pour Robe Test.' }]);
+    expect((await admin<ProduitAdmin>('GET', `/products/${a.id}`)).corps.prixPromo).toBeNull();
+    const r = await admin<{ produits: ProduitAdmin[] }>('POST', '/promos', { produits: [a.id, b.id], pourcentage: 15, fin: '2030-01-05' });
+    expect(r.corps.produits.map((p) => [p.id, p.prixPromo, p.promoFin])).toEqual([[a.id, 21250, '2030-01-05T23:59:59.999Z'], [b.id, 7650, '2030-01-05T23:59:59.999Z']]);
+    expect((await admin('POST', '/promos', { produits: [a.id, 'parti'], pourcentage: 10 })).statut).toBe(404);
+  });
+});

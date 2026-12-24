@@ -7,6 +7,7 @@ import { ouvrirBase } from '../../src/base';
 import { type Contexte, creerContexte, type OptionsContexte } from '../../src/contexte';
 import { lireConfig } from '../../src/config';
 import type { Prisma } from '../../src/generated/prisma/client';
+import { enregistrerCompte } from '../../src/services/connexion';
 import { sql, versBase } from './postgres';
 
 export const SITE = 'https://boutique.test';
@@ -94,3 +95,15 @@ export async function creerArticle(base: Contexte['base'], { stocks = { M: 5 }, 
 }
 
 export const stockDe = async (base: Contexte['base'], id: string) => (await base.variant.findUniqueOrThrow({ where: { id } })).stock;
+
+export const VENDEUSE = { email: 'vendeuse@exemple.test', motDePasse: 'mot-de-passe-de-test' };
+
+/** Crée le compte, se connecte, et donne de quoi appeler l'admin avec cette session. */
+export async function connecter(m: Monde) {
+  await enregistrerCompte(m.base, VENDEUSE.email, VENDEUSE.motDePasse);
+  const { entetes } = await m.appeler('/api/admin/login', { methode: 'POST', corps: VENDEUSE });
+  const cookie = entetes.get('set-cookie')!.split(';')[0]!;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- chaque test connaît la forme qu'il attend
+  const admin = <T = any>(methode: string, chemin: string, corps?: unknown) => m.appeler<T>(`/api/admin${chemin}`, { methode, corps, cookie });
+  return Object.assign(admin, { cookie });
+}
