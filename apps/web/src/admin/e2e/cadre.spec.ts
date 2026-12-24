@@ -39,7 +39,7 @@ test('l’accueil montre le travail du jour', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Awa, Mermoz.*À vérifier/ })).toBeVisible();
   await expect(page.getByText('Khady')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Commandes, 2 commandes à traiter' })).toBeVisible();
-  await expect(page.getByText('3 informations à compléter')).toBeVisible();
+  await expect(page.getByText('1 information à compléter')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Promos en cours' })).toBeVisible();
   await verifierEcran(page);
   await capture(page, '01-accueil', true);
