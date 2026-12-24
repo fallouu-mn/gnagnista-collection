@@ -34,7 +34,7 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Catégories de départ** : Ensembles, Robes, Jupes. Cela remplace « Robes, Jupes et T-shirts » du cahier des charges.
 - **Réponses de l'admin** : les formes de `packages/shared/src/contrat.ts` et `schemas-admin.ts` sont validées. `docs/contrat-api.md` les résume.
 - **Node** : on développe sous Node 26. Avant la mise en ligne, `npm run check`, `npm run build` et `npm run e2e` repassent sous Node 22.
-- **Motif « FF »** : la première vidéo d'accueil (`v1.mp4`) et son affiche (`p1.jpg`) sont remplacées, dans la maquette et dans le site. La nouvelle montre deux ensembles, un rouge et un bleu, et mène à `/produit/ensemble-sira-rouge`.
+- **Motif « FF »** : la première vidéo d'accueil (`v1.mp4`) et son affiche (`p1.jpg`) sont remplacées, dans la maquette et dans le site. La vidéo actuelle montre la robe Awa léopard et mène à `/produit/robe-awa-leopard`. Le cadre part du haut de l'image, pour ne jamais couper la tête.
 - **Musique d'ambiance** : `ambiance.mp3` est un morceau original. Ne le remplace pas par une chanson sans licence écrite. Les règles sont dans `.claude/rules/boutique.md`, le modèle dans la maquette.
 - **Vidéo d'un article et « mise en avant »** : pas avant l'ouverture. Les champs restent dans le contrat, mais ni la fiche de l'admin, ni la boutique, ni le serveur ne les montrent. Une vidéo déjà enregistrée est conservée.
 - **Vidéo d'accueil** : 15 secondes et 60 Mo au plus.

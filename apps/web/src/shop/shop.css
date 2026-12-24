@@ -10,7 +10,7 @@
 
 /* L'affiche que le serveur met dans la page d'accueil (apps/api/src/site.ts), à la place exacte de l'ouverture, en attendant le site. Téléphone seulement. */
 .affiche-avance { position: relative; top: var(--spacing-entete); height: calc(100svh - var(--spacing-entete) - var(--spacing-barre)); min-height: 520px; max-height: 1000px; overflow: clip; background: var(--color-tendre); }
-.affiche-avance img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; }
+.affiche-avance img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 6%; }
 @media (min-width: 47.5625rem) { .affiche-avance { display: none; } }
 
 /* Hors de l'écran, plus rien ne bouge. */

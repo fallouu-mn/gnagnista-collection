@@ -11,7 +11,9 @@ import { TitreEcrit } from './TitreEcrit';
 
 const DUREE = 6400;
 const PHRASES = ['Gnagnista Collection'];
-const REMPLIT = 'zoom absolute inset-0 size-full object-cover object-[50%_38%]';
+const REMPLIT = 'zoom absolute inset-0 size-full object-cover';
+/** Première vidéo : le visage est tout en haut, le cadre et le zoom partent de là. */
+const cadrage = (i: number) => classes(REMPLIT, i ? 'object-[50%_38%]' : 'origin-[50%_6%] object-[50%_6%]');
 
 /** Trois vidéos. Téléphone : une seule à la fois, un voile rose les sépare. Ensuite : côte à côte, chacune s'élargit à son tour. */
 export function Ouverture({ accueil }: { accueil?: Accueil }) {
@@ -62,8 +64,8 @@ export function Ouverture({ accueil }: { accueil?: Accueil }) {
             aller(i, false);
           }}
         >
-          <img src={v.affiche} alt="" fetchPriority={i ? 'low' : 'high'} className={REMPLIT} />
-          <VideoDouce src={v.id} jouer={alEcran && !pause && (!telephone || i === active)} className={REMPLIT} />
+          <img src={v.affiche} alt="" fetchPriority={i ? 'low' : 'high'} className={cadrage(i)} />
+          <VideoDouce src={v.id} jouer={alEcran && !pause && (!telephone || i === active)} className={cadrage(i)} />
         </Volet>
       ))}
       <div ref={voile} aria-hidden="true" className="satin-voile pointer-events-none absolute -inset-x-[30%] -inset-y-[5%] z-3 -translate-x-[130%] tablette:hidden" />
