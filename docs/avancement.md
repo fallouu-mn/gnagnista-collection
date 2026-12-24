@@ -20,7 +20,9 @@ Terminé le 23 décembre 2026.
 
 **Reste, avant la mise en ligne**
 - Relancer `npm run check`, `npm run build` et `npm run e2e` sous Node 22 : tout n'a été essayé que sous Node 26.
-- Remplacer `v1.mp4` et son affiche `p1.jpg` (motif « FF »).
+
+**À décider**
+- La première vidéo mène à l'ensemble rouge (Sira) dans la maquette, mais encore à `/produit/robe-awa-leopard` dans `packages/shared/src/exemples.ts` et dans les réglages déjà en base.
 
 **À savoir pour les sessions A, B et C**
 - Les routes de la boutique sont dans `src/shop/routes.tsx`, l'entrée de l'admin dans `src/admin/index.tsx`, les routes de l'API dans `apps/api/src/routes.ts`. Personne n'a besoin de toucher à `src/routeur.tsx`.
@@ -34,7 +36,7 @@ Terminé le 23 décembre 2026.
 - `npm run admin:create` affiche un message d'attente : la session B l'écrit à l'étape « Connexion ».
 
 **Validé le 24 décembre 2026** (voir `docs/decisions.md`)
-- Réponses de l'admin et erreurs `409`, catégories de départ, Node 26 en développement, motif « FF » à remplacer plus tard.
+- Réponses de l'admin et erreurs `409`, catégories de départ, Node 26 en développement, vidéo au motif « FF » remplacée.
 - `archiveLe` existe déjà dans `Product` et dans la première migration (`archive_le`).
 
 ## Session A, boutique

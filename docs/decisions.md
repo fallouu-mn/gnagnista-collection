@@ -34,10 +34,10 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Catégories de départ** : Ensembles, Robes, Jupes. Cela remplace « Robes, Jupes et T-shirts » du cahier des charges.
 - **Réponses de l'admin** : les formes de `packages/shared/src/contrat.ts` et `schemas-admin.ts` sont validées. `docs/contrat-api.md` les résume.
 - **Node** : on développe sous Node 26. Avant la mise en ligne, `npm run check`, `npm run build` et `npm run e2e` repassent sous Node 22.
-- **Motif « FF »** : il sera remplacé avant l'ouverture. Rien ne change pour l'instant.
+- **Motif « FF »** : la première vidéo d'accueil (`v1.mp4`) et son affiche (`p1.jpg`) sont remplacées, dans la maquette et dans le site. La nouvelle montre deux ensembles, un rouge et un bleu.
 
 ## Sujets sensibles
 
-- **Ensemble à motif « FF »** : il ressemble au motif de Fendi. Il n'est pas dans les produits d'exemple. Il apparaît dans la première vidéo (`v1.mp4`) et sur son affiche (`p1.jpg`) : les deux seront remplacées avant l'ouverture.
+- **Ensemble à motif « FF »** : il ressemble au motif de Fendi. Il n'est pas dans les produits d'exemple. La vidéo d'accueil et l'affiche qui le montraient sont remplacées depuis le 24 décembre 2026. Ne le remets pas en ligne.
 - **Témoignages** : Fatou Ndoye, Madeleine et Ndeye Fatou Laye Ndiang sont de vraies clientes. Leurs avis ne sont pas encore reçus. N'en écris aucun à leur place.
 - **Chiffres de la maquette** : les noms, prix, stocks, commandes et visites y sont inventés. Ils servent aux essais, jamais en production.
