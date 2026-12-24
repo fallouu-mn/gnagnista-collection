@@ -6,7 +6,9 @@ const facultatif = z.string().trim().transform((v) => (v === '' || v.includes('.
 const Schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(0).max(65535).default(3000),
-  SITE_URL: z.url().default('http://localhost:3000'),
+  SITE_URL: facultatif.pipe(z.url().optional()),
+  /** Donnée par Render : l'adresse en onrender.com. Elle sert tant que SITE_URL est vide. */
+  RENDER_EXTERNAL_URL: facultatif.pipe(z.url().optional()),
   DATABASE_URL: facultatif,
   SESSION_SECRET: facultatif,
   CLOUDINARY_CLOUD_NAME: facultatif,
@@ -17,6 +19,7 @@ const Schema = z.object({
   ORANGE_CODE_MARCHAND: facultatif,
 }).superRefine((c, ctx) => {
   if (c.NODE_ENV !== 'production') return;
+  if (!c.SITE_URL && !c.RENDER_EXTERNAL_URL) ctx.addIssue({ code: 'custom', path: ['SITE_URL'], message: 'obligatoire en production' });
   if (!c.DATABASE_URL) ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'obligatoire en production' });
   if ((c.SESSION_SECRET?.length ?? 0) < 32) ctx.addIssue({ code: 'custom', path: ['SESSION_SECRET'], message: '32 caractères au moins en production' });
 });
@@ -45,7 +48,7 @@ export function lireConfig(env: NodeJS.ProcessEnv): Config {
   const { CLOUDINARY_CLOUD_NAME: cloudName, CLOUDINARY_API_KEY: apiKey, CLOUDINARY_API_SECRET: apiSecret } = c;
   const { ORANGE_CLIENT_ID: clientId, ORANGE_CLIENT_SECRET: clientSecret, ORANGE_CODE_MARCHAND: codeMarchand } = c;
   return {
-    production: c.NODE_ENV === 'production', port: c.PORT, siteUrl: c.SITE_URL.replace(/\/$/, ''), databaseUrl: c.DATABASE_URL, sessionSecret: c.SESSION_SECRET,
+    production: c.NODE_ENV === 'production', port: c.PORT, siteUrl: (c.SITE_URL ?? c.RENDER_EXTERNAL_URL ?? 'http://localhost:3000').replace(/\/$/, ''), databaseUrl: c.DATABASE_URL, sessionSecret: c.SESSION_SECRET,
     cloudinary: cloudName && apiKey && apiSecret ? { cloudName, apiKey, apiSecret } : null,
     orange: clientId && clientSecret && codeMarchand ? { clientId, clientSecret, codeMarchand } : null,
   };

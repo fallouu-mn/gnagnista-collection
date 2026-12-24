@@ -157,6 +157,14 @@ describe('avis', () => {
     expect((await admin('DELETE', `/testimonials/${a.id}`)).statut).toBe(204);
     expect((await admin('GET', '/testimonials')).corps.avis).toEqual([]);
   });
+
+  it('garde 300 caractères et des emojis, sans rien changer', async () => {
+    const message = `${'Texte d’essai 😍 assez long 👗✨. '.repeat(12).slice(0, 292)} fin 💃🏾`;
+    expect(message.length).toBeGreaterThanOrEqual(298);
+    const { corps: a } = await admin<AvisAdmin>('POST', '/testimonials', { nom: 'Test 🌸', message, accord: true, publie: true });
+    expect((await m.appeler('/api/testimonials')).corps.avis).toEqual([{ id: a.id, nom: 'Test 🌸', message }]);
+    expect((await admin('DELETE', `/testimonials/${a.id}`)).statut).toBe(204);
+  });
 });
 
 describe('envoi de photos', () => {

@@ -1,7 +1,7 @@
 /**
  * npm run db:seed : 5 produits d'exemple, 3 catégories, les réglages et le texte À propos.
- * En production, ou avec « -- --sans-exemples » : seulement les catégories et les réglages.
- * Relancer ne change rien à ce qui existe déjà.
+ * En production, ou avec « -- --sans-exemples » : seulement les catégories et les réglages, et une seule fois.
+ * Relancer ne change rien à ce qui existe déjà : l'hébergeur le fait à chaque mise en ligne.
  */
 import { APROPOS, CATEGORIES_EXEMPLE, CLIENTES_A_CONTACTER, produitsExemple, REGLAGES_EXEMPLE } from '@gnagnista/shared/exemples';
 import { ouvrirBase } from '../src/base';
@@ -14,8 +14,11 @@ const avecExemples = !config.production && !process.argv.includes('--sans-exempl
 const base = ouvrirBase(config.databaseUrl);
 const json = (valeur: unknown) => valeur as Prisma.InputJsonValue;
 
+/** Une boutique déjà ouverte : une catégorie supprimée par la vendeuse ne doit pas revenir. */
+const dejaPrete = !avecExemples && (await base.siteSettings.count()) > 0;
+
 try {
-  await base.$transaction(async (tx) => {
+  if (!dejaPrete) await base.$transaction(async (tx) => {
     const categorieEnBase = new Map<string, string>();
     for (const [ordre, c] of CATEGORIES_EXEMPLE.entries()) {
       const { id } = await tx.category.upsert({
@@ -60,7 +63,7 @@ try {
       skipDuplicates: true,
     });
 
-    // Vraies clientes, avis pas encore reçus : la fiche existe, sans texte et non publiée.
+    // Vraies clientes : la fiche existe, sans texte et non publiée. La vendeuse saisit leurs avis.
     if ((await tx.testimonial.count()) === 0) {
       await tx.testimonial.createMany({ data: CLIENTES_A_CONTACTER.map((nom, ordre) => ({ nom, message: '', ordre })) });
     }
@@ -69,7 +72,7 @@ try {
   const [categories, enLigne, avisPublies] = await Promise.all([
     base.category.count(), base.product.count({ where: { statut: 'EN_LIGNE' } }), base.testimonial.count({ where: { publie: true } }),
   ]);
-  console.log(`Base prête : ${categories} catégories, ${enLigne} produits en ligne, ${avisPublies} avis publié.`);
+  console.log(`${dejaPrete ? 'Base déjà prête, rien n’a changé' : 'Base prête'} : ${categories} catégories, ${enLigne} produits en ligne, ${avisPublies} avis publié.`);
 } finally {
   await base.$disconnect();
 }

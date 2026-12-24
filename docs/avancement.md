@@ -19,7 +19,7 @@ Terminé le 23 décembre 2026.
 - Playwright : 34 tests, à 390 et 1280 px.
 
 **Reste, avant la mise en ligne**
-- Relancer `npm run check`, `npm run build` et `npm run e2e` sous Node 22 : tout n'a été essayé que sous Node 26.
+- Rien : les contrôles sont passés sous Node 22.24.0 le 24 décembre 2026, voir « Mise en ligne ».
 
 **À savoir pour les sessions A, B et C**
 - Les routes de la boutique sont dans `src/shop/routes.tsx`, l'entrée de l'admin dans `src/admin/index.tsx`, les routes de l'API dans `apps/api/src/routes.ts`. Personne n'a besoin de toucher à `src/routeur.tsx`.
@@ -59,9 +59,10 @@ Commencée le 24 décembre 2026, branche `boutique`.
 - Les tests de la boutique sont dans `apps/web/src/shop`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/shop/e2e`. Vitest : `npx vitest run --dir src/shop`, depuis `apps/web`. `npm run check` et `npm run e2e` les lancent aussi, ces derniers sur le site construit. Un seul `npm run e2e` à la fois sur le PC : les ports 5174 et 5175 sont fixes.
 - Le contrat ne donne pas la liste des tailles et des couleurs en ligne. Le panneau « Filtrer et trier » lit donc chaque fiche à son ouverture. À remplacer par un champ de `GET /api/products` si le catalogue grossit.
 - Le message « Me prévenir » est écrit dans la boutique : `packages/shared` n’en a pas.
+- Avis longs : 28 à 44 px, 7 secondes chacun, pause au toucher et au survol. Essayé à 390, 820 et 1280 px avec 300 caractères et des emojis.
 
-**Il manque, de Gnagna**
-- Le texte de vrais avis, avec l’accord des clientes : la section reste cachée. Dès réception, à saisir dans l’admin.
+**À faire par Gnagna**
+- Saisir les trois avis reçus dans Plus, Témoignages, une fois le site en ligne. D’ici là, la section reste cachée.
 
 ## Session B, serveur
 Terminé le 24 décembre 2026, sur la branche `serveur`. Les 9 étapes du prompt sont faites, avec 101 tests.
@@ -105,7 +106,6 @@ Terminé le 24 décembre 2026, sur la branche `serveur`. Les 9 étapes du prompt
 - Le vrai Cloudinary (envoi et effacement) : essayé seulement avec de fausses réponses.
 - L'aperçu dans WhatsApp, sur un vrai téléphone et avec le vrai domaine.
 - PostgreSQL 14 pour les tests ; la version de Neon peut être différente.
-- Node 22, comme pour le socle.
 
 **Manque connu**
 - Une photo retirée d'un article reste sur Cloudinary, pour que « Annuler » marche. Seule la corbeille efface les photos.
@@ -199,12 +199,26 @@ Résultat : 28 essais sur 28. Avec les données d’exemple (`npm run e2e`) : 42
 **Sécurité** : routes admin, jetons, limites, textes échappés et historique du dépôt relus, sans problème relevé. `npm audit --omit=dev` signale 4 alertes « high » dans `effect` et `mysql2`, dépendances de l’outil `prisma` 7.10.1, version imposée. Le serveur en marche ne les charge pas (vérifié). On reste en 7.10.1, à revoir après l’ouverture.
 
 **Reste à faire**
-- Envoyer une vraie photo sur Cloudinary puis l’effacer : les clés ne sont pas dans `.env`.
-- Repasser les contrôles sous Node 22.
+- Envoyer une vraie photo sur Cloudinary puis l’effacer : les clés ne sont toujours pas dans `.env`. Revérifié le 24 décembre, le serveur répond « envoi pas encore réglé ».
+
+## Mise en ligne
+Préparée le 24 décembre 2026. **Rien n’est déployé, aucun compte n’est créé.**
+
+**Fait**
+- `render.yaml`, valide selon le schéma officiel de Render. `docs/exploitation.md` : déployer, revenir en arrière, sauvegarder, restaurer, mot de passe. `docs/jour-j.md` : la liste de contrôle.
+- Node 22.24.0, sans toucher au Node du PC : types, lint, 224 tests, `npm run build`, `npm run e2e` (432 parcours réussis, aucun échec, 4 sautés car ils visent une autre taille d’écran) et `npm run recette` (28 sur 28).
+- Répétition du déploiement dans une copie propre du dépôt, sans `.env` : `npm ci`, construction, migrations, remplissage, démarrage, `/api/sante`.
+- Base vide : après les migrations et le remplissage, 3 catégories, 1 ligne de réglages, et zéro ligne dans toutes les autres tables. Relancer ne change rien. Un test le garde (`apps/api/test/depart.test.ts`).
+- Retour en arrière : l’ancien code démarre sur une base qui a une migration de plus. Sauvegarde et restauration essayées avec PostgreSQL 14, sur le PC.
+- Deux défauts trouvés et corrigés : une catégorie supprimée serait revenue à chaque mise en ligne, et une première visite trop rapide aurait laissé des réglages vides.
+- Captures à 390 px refaites avec le vrai serveur, produits d’exemple, dans `D:\captures-site`.
+
+**Pas vérifié**
+- Render et Neon eux-mêmes : tout a été répété sous Windows, avec PostgreSQL 14.
+- L’adresse vue par le serveur derrière Render. La règle dit `trust proxy` à 1, mais Render ne documente pas le nombre de relais. S’il est faux, toutes les visiteuses partagent la même limite. Essai prévu dans `docs/jour-j.md`, partie 7.
 
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock
 - Accord des deux personnes filmées, et du photographe
-- Trois vrais avis
 - Nom de domaine

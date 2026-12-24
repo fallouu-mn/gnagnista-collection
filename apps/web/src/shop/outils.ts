@@ -28,17 +28,17 @@ export function useDefilement(test: () => boolean): boolean {
   return vrai;
 }
 
-/** Vrai quand la cliente peut voir l'élément : dans l'écran, et page au premier plan. */
-export function useAlEcran(element: RefObject<Element | null>, seuil = 0): boolean {
+/** Vrai quand la cliente peut voir l'élément : dans l'écran, et page au premier plan. `marge` réduit l'écran, par exemple à sa partie basse. */
+export function useAlEcran(element: RefObject<Element | null>, seuil = 0, marge = '0px'): boolean {
   const [alEcran, setAlEcran] = useState(false);
   const [devant, setDevant] = useState(() => !document.hidden);
   useEffect(() => {
-    const observateur = new IntersectionObserver((vus) => setAlEcran(vus.at(-1)!.isIntersecting), { threshold: seuil });
+    const observateur = new IntersectionObserver((vus) => setAlEcran(vus.at(-1)!.isIntersecting), { threshold: seuil, rootMargin: marge });
     observateur.observe(element.current!);
     const suivre = () => setDevant(!document.hidden);
     document.addEventListener('visibilitychange', suivre);
     return () => { observateur.disconnect(); document.removeEventListener('visibilitychange', suivre); };
-  }, [element, seuil]);
+  }, [element, seuil, marge]);
   return alEcran && devant;
 }
 

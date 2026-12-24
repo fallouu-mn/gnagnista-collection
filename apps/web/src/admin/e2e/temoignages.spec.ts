@@ -60,6 +60,22 @@ test('depuis une commande livrée', async ({ page }) => {
   await expect(page.getByLabel('Son nom')).toHaveValue('Aminata');
 });
 
+test('un avis de 300 caractères avec des emojis se saisit en entier', async ({ page }) => {
+  const texte = `${'Texte d’essai 😍 assez long 👗✨. '.repeat(12).slice(0, 292)} fin 💃🏾`;
+  expect(texte.length).toBeGreaterThanOrEqual(298);
+  await ouvrir(page, '/admin/temoignages/nouveau');
+  await page.getByLabel('Son nom').fill('Cliente d’essai');
+  await page.getByLabel('Son message').fill(texte);
+  await expect(page.getByLabel('Son message')).toHaveValue(texte);
+  await capture(page, '08-avis-long');
+  await page.getByLabel('La cliente est d’accord pour l’afficher').check();
+  await bouton(page, 'Publier').click();
+  await toastDit(page, 'Avis publié : Cliente d’essai');
+  await verifierEcran(page);
+  await ligne(page, 'Cliente d’essai').click();
+  await expect(page.getByLabel('Son message')).toHaveValue(texte);
+});
+
 test('aucun avis', async ({ page }) => {
   await ouvrir(page, '/admin/temoignages');
   await expect(page.getByText('Aucun avis pour le moment.')).toBeVisible();

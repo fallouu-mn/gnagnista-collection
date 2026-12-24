@@ -1,4 +1,5 @@
-import { avecEtat, expect, sansDebordement, test } from './outils';
+import type { Page } from '@playwright/test';
+import { avecEtat, expect, sansDebordement, surTelephone, test } from './outils';
 
 /** Le rideau dure 1,8 s. Un PC occupé peut le ralentir. */
 const LEVEE = { timeout: 10_000 };
@@ -162,16 +163,91 @@ test('sans promo ni avis, ces sections n’existent pas', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Elles en parlent' })).toHaveCount(0);
 });
 
-test('les avis publiés défilent tout seuls et s’arrêtent au bouton', async ({ page }) => {
-  await avecEtat(page, (e) => {
-    e.avis = [['a', 'Premier texte d’essai'], ['b', 'Deuxième texte d’essai']].map(([id, message]) => ({ id: id!, nom: `Cliente ${id}`, message: message!, commandeId: null, accord: true, publie: true }));
-  });
+/** Des textes d'essai, longs comme ceux des clientes : 300 caractères, avec des emojis. */
+const AVIS_LONG = `${'Texte d’essai assez long 😍 pour remplir la place d’un avis 👗✨. '.repeat(6).slice(0, 292)} fin 💃🏾`;
+const avecAvis = (page: Page) => avecEtat(page, (e) => {
+  e.avis = ['Cliente Une', 'Cliente au nom vraiment très long, pour essayer la place', 'Cliente Trois']
+    .map((nom, i) => ({ id: `avis-${i}`, nom, message: i === 2 ? 'Court.' : AVIS_LONG, commandeId: null, accord: true, publie: true }));
+});
+const rangeeAvis = (page: Page) => page.getByRole('group', { name: 'Avis des clientes' });
+const avisVu = (page: Page) => rangeeAvis(page).evaluate((e) => Math.round(e.scrollLeft / e.clientWidth));
+
+test('un avis reste 7 secondes, attend sous le doigt ou la souris, et s’arrête au bouton', async ({ page }) => {
+  test.setTimeout(60_000);
+  await avecAvis(page);
   await page.goto('/');
-  const avis = page.getByRole('group', { name: 'Avis des clientes' });
+  const avis = rangeeAvis(page);
   await avis.scrollIntoViewIfNeeded();
-  await expect.poll(() => avis.evaluate((e) => Math.round(e.scrollLeft / e.clientWidth)), { timeout: 8000 }).toBe(1);
+  const souris = await page.evaluate(() => matchMedia('(hover: hover)').matches);
+  if (souris) await avis.hover(); else await avis.dispatchEvent('touchstart');
+  await page.waitForTimeout(8500);
+  expect(await avisVu(page)).toBe(0);
+  if (souris) await page.mouse.move(5, 5); else await avis.dispatchEvent('touchend');
+  await page.waitForTimeout(5500);
+  expect(await avisVu(page)).toBe(0);
+  await expect.poll(() => avisVu(page), { timeout: 6000 }).toBe(1);
   await page.getByRole('button', { name: 'Mettre le défilement en pause' }).click();
   await expect(page.getByRole('button', { name: 'Relancer le défilement' })).toBeVisible();
+});
+
+test('un avis de 300 caractères avec des emojis s’affiche en entier', async ({ page }) => {
+  expect(AVIS_LONG.length).toBeGreaterThanOrEqual(298);
+  await avecAvis(page);
+  await page.goto('/');
+  const avis = rangeeAvis(page);
+  await avis.scrollIntoViewIfNeeded();
+  await expect(avis.locator('blockquote').first()).toHaveText(AVIS_LONG);
+  const mesure = await avis.evaluate((r) => ({
+    coupe: [r, ...r.querySelectorAll('figure, blockquote, figcaption')].some((e) => e.scrollHeight > e.clientHeight + 1 || (e !== r && e.scrollWidth > e.clientWidth + 1)),
+    tailles: [...r.querySelectorAll('blockquote')].map((b) => parseFloat(getComputedStyle(b).fontSize)),
+  }));
+  expect(mesure.coupe).toBe(false);
+  const largeur = page.viewportSize()!.width;
+  for (const taille of mesure.tailles) {
+    if (largeur === 390) expect(taille).toBe(28);
+    else if (largeur >= 1280) expect(taille).toBe(44);
+    else { expect(taille).toBeGreaterThan(28); expect(taille).toBeLessThan(44); }
+  }
+  await sansDebordement(page);
+});
+
+test('le bouton Musique ne cache jamais le nom d’une cliente', async ({ page }) => {
+  await avecAvis(page);
+  await page.goto('/');
+  const musique = page.getByRole('button', { name: 'Musique' });
+  await rangeeAvis(page).scrollIntoViewIfNeeded();
+  await expect(musique).toBeInViewport();
+  for (const n of [0, 1]) {
+    await rangeeAvis(page).evaluate((r, i) => { r.style.scrollBehavior = 'auto'; r.scrollLeft = i * r.clientWidth; }, n);
+    // Le nom passe à la hauteur du bouton, un peu plus haut, puis un peu plus bas.
+    for (const ecart of [-40, 0, 40]) {
+      await page.evaluate(([i, e]) => {
+        const nom = document.querySelectorAll('[aria-label="Avis des clientes"] figcaption')[i!]!.getBoundingClientRect();
+        const b = document.querySelector('[data-musique] button')!.getBoundingClientRect();
+        scrollBy({ top: nom.top + nom.height / 2 - (b.top + b.height / 2) + e!, behavior: 'instant' });
+      }, [n, ecart]);
+      await page.waitForTimeout(700);
+      const cache = await page.evaluate((i) => {
+        const b = document.querySelector('[data-musique] button')!.getBoundingClientRect();
+        // Les mots eux-mêmes, pas la largeur de leur bloc.
+        const mots = [...document.querySelectorAll('[aria-label="Avis des clientes"] figcaption')[i]!.children].flatMap((e) => { const m = document.createRange(); m.selectNodeContents(e); return [...m.getClientRects()]; });
+        if (!mots.length) throw new Error('aucun nom à mesurer');
+        return mots.some((r) => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom);
+      }, n);
+      expect(cache).toBe(false);
+      const { x, width } = (await musique.boundingBox())!;
+      expect(x + width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+  }
+  // Il reprend son coin en dehors de la section.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(async () => (await musique.boundingBox())!.x).toBeLessThan(30);
+  if (surTelephone(page)) return;
+  // À côté de WhatsApp, sans le toucher.
+  await rangeeAvis(page).evaluate((r) => { r.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+  await page.waitForTimeout(900);
+  const [son, whatsapp] = await Promise.all([musique.boundingBox(), page.locator('a.fixed', { hasText: 'WhatsApp' }).boundingBox()]);
+  expect(son!.x + son!.width).toBeLessThanOrEqual(whatsapp!.x);
 });
 
 test('avec 8 nouveautés ou plus, la grille reste pleine', async ({ page }) => {

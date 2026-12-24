@@ -46,7 +46,7 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 ## Sujets sensibles
 
 - **Ensemble à motif « FF »** : il ressemble au motif de Fendi. Il n'est pas dans les produits d'exemple. La vidéo d'accueil et l'affiche qui le montraient sont remplacées depuis le 24 décembre 2026. Ne le remets pas en ligne.
-- **Témoignages** : Fatou Ndoye, Madeleine et Ndeye Fatou Laye Ndiang sont de vraies clientes. Leurs avis ne sont pas encore reçus. N'en écris aucun à leur place.
+- **Témoignages** : Fatou Ndoye, Madeleine et Ndeye Fatou Laye Ndiang sont de vraies clientes. **Leurs avis sont reçus, avec leur accord pour les publier (24 décembre 2026).** Le texte n'est pas dans le code : la vendeuse le saisit dans Plus, Témoignages. N'en écris et n'en corrige aucun à leur place.
 - **Chiffres de la maquette** : les noms, prix, stocks, commandes et visites y sont inventés. Ils servent aux essais, jamais en production.
 
 ## Finitions décidées le 24 décembre 2026
@@ -61,3 +61,13 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Mot de passe oublié** : plus tard, après l'ouverture. **Taille portée sur la photo** : abandonné.
 - **Bouton Musique** : à droite sur la fiche produit, au téléphone et sur tablette, pour ne cacher ni le prix, ni les tailles, ni le bouton d'achat. Partout ailleurs, en bas à gauche. Le pied de page lui laisse la place, pour que la signature reste lisible.
 - **Logos Wave et Orange Money** : `apps/web/public/paiement/pay-wave.webp` et `pay-om.webp`, utilisés tels quels, sans filtre ni autre couleur. Un seul composant, `LogoPaiement`, sert au choix du paiement, au panneau, au pied de page et aux commandes de l'admin.
+- **« Elles en parlent »** : les avis font une trentaine de mots, avec des emojis. Texte de 28 px au téléphone à 44 px au plus sur ordinateur, jamais coupé. Un avis reste 7 secondes, ce qui remplace les 3 secondes du cahier des charges. Le compte s'arrête sous le doigt ou la souris, et repart de zéro ensuite. L'admin et le serveur acceptent 600 caractères.
+- **Bouton Musique sur les avis** : il glisse à droite pendant que le bas de la section passe à sa hauteur, pour ne jamais cacher le nom de la cliente. À partir de la tablette, il s'arrête à côté du bouton WhatsApp.
+
+## Mise en ligne, préparée le 24 décembre 2026
+
+- **Render** : un seul service, décrit dans `render.yaml`, à Francfort. Offre payante `0.5c-512mb` : la gratuite endort le site et refuse la commande d'avant démarrage.
+- **Rien ne part tout seul** : un envoi sur GitHub ne met pas le site à jour. Il faut toucher « Manual Deploy ».
+- **Base neuve** : `db:seed` tourne avant chaque démarrage, mais n'écrit que si la base n'a pas encore de réglages. Une catégorie supprimée par la vendeuse ne revient donc pas. Il passe avant le serveur, car la première visite créerait des réglages vides.
+- **Adresse du site** : `SITE_URL` si elle est remplie, sinon l'adresse donnée par Render (`RENDER_EXTERNAL_URL`). En production, le serveur refuse de démarrer sans l'une des deux.
+- **Neon** : adresse directe, sans `-pooler`, car les migrations Prisma ne passent pas par le regroupement de connexions.

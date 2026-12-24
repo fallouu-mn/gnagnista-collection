@@ -97,6 +97,9 @@
   body:has(main [data-fiche]) [data-musique] > button > span:last-child { display: none; }
   .cote-musique { padding-right: 56px; }
 }
+/* « Elles en parlent » : le nom de la cliente est à gauche, le bouton glisse à droite pendant qu'il passe. Dès la tablette, il s'arrête avant le bouton WhatsApp. */
+body:has([data-avis-en-bas]) [data-musique] > button { transform: translateX(calc(100vw - 100% - 1.5rem)); }
+@media (min-width: 47.5625rem) { body:has([data-avis-en-bas]) [data-musique] > button { transform: translateX(calc(100vw - 100% - 232px)); } }
 @media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
 
 /* Le nœud se serre quand le ruban arrive au message de commande. */

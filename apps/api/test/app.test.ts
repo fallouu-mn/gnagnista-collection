@@ -111,6 +111,12 @@ describe('configuration', () => {
   it('traite l’exemple non rempli comme vide', () => {
     expect(lireConfig({ DATABASE_URL: 'postgresql://...', SESSION_SECRET: '' })).toMatchObject({ databaseUrl: undefined, port: 3000 });
   });
+  it('prend l’adresse donnée par Render tant que SITE_URL est vide', () => {
+    const render = { RENDER_EXTERNAL_URL: 'https://essai.onrender.com' };
+    expect(lireConfig({ ...render, SITE_URL: '' }).siteUrl).toBe('https://essai.onrender.com');
+    expect(lireConfig({ ...render, SITE_URL: 'https://boutique.test/' }).siteUrl).toBe('https://boutique.test');
+    expect(() => lireConfig({ NODE_ENV: 'production', DATABASE_URL: 'postgresql://a/b', SESSION_SECRET: 's'.repeat(32) })).toThrow(/SITE_URL/);
+  });
   it('refuse de démarrer en production sans secrets, sans montrer leur valeur', () => {
     expect(() => lireConfig({ NODE_ENV: 'production', SESSION_SECRET: 'trop-court' })).toThrow(/DATABASE_URL.*SESSION_SECRET/);
     expect(() => lireConfig({ NODE_ENV: 'production', SESSION_SECRET: 'trop-court' })).not.toThrow(/trop-court/);
