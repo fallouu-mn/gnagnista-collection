@@ -203,6 +203,8 @@ model OrderItem {
   promo        Boolean  @default(false)
   prixUnitaire Int      @map("prix_unitaire")
   quantite     Int
+  /// Pièces vraiment retirées du stock. Moins que la quantité si une taille manquait au moment du paiement.
+  retire       Int      @default(0)
 
   @@index([commandeId])
   @@map("order_items")
