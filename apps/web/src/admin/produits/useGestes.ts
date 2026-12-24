@@ -13,6 +13,7 @@ const TOUCHES = ['produits', 'categories', 'alertes'] as const;
 /** Masquer, remettre en ligne, dupliquer, supprimer et remettre. Chaque geste s'annule depuis son toast. */
 export function useGestes() {
   const aller = useNavigate();
+  const cache = useQueryClient();
   const annulation = useAnnulation();
   const change = [...TOUCHES];
 
@@ -27,6 +28,7 @@ export function useGestes() {
   const copie = useAction((p: ProduitAdmin) => admin.dupliquerProduit(p.id), {
     change,
     succes: (nouveau) => {
+      cache.setQueryData(requetes.produits().queryKey, (l) => l && [nouveau, ...l]);
       void aller(`/admin/produits/${nouveau.id}/modifier`);
       toast({ image: image(nouveau), texte: 'Copie créée', detail: 'Changez ce qui est différent, puis publiez', annuler: () => { void aller('/admin/produits'); annulation(change, () => admin.supprimerProduit(nouveau.id))(); } });
     },

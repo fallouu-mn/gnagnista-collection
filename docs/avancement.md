@@ -91,6 +91,7 @@ Commencée le 24 décembre 2026, branche `admin`.
 **Fait**
 - Étape 1, connexion et cadre : page de connexion, déconnexion, quatre onglets, cloche relue toutes les 30 secondes, tableau de bord, « Voir ma boutique ».
 - Étape 2, produits : liste, recherche, stock avec « Vendu », masquer, dupliquer, supprimer, corbeille avec « Remettre ». Chaque geste s’annule depuis son toast.
+- Étape 3, fiche produit : Photos, Infos, Tailles. Photos réduites sur l’appareil (1 600 px), envoyées deux à la fois pendant la saisie, avec progression et reprise au retour du réseau. Ordre au doigt ou au clavier, nouvelle catégorie sur place, couleurs, aperçu, brouillon gardé (photos comprises). Le stock d’une taille existante part comme un changement. Un produit complet demande 13 touchers.
 
 **À savoir**
 - Les tests de l'admin sont dans `apps/web/src/admin`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/admin/e2e` (390 et 820 px). Vitest : `npx vitest run --dir src/admin`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore.

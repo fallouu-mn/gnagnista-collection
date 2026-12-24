@@ -1,0 +1,4 @@
+/* Sur tablette, les messages passent au-dessus des onglets et des boutons principaux. Dans l'admin seulement. */
+@media (min-width: 47.5625rem) {
+  body:has(#admin) [role='status'][aria-label='Messages'] { bottom: calc(176px + env(safe-area-inset-bottom)); }
+}

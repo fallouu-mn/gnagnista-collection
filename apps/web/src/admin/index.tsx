@@ -9,6 +9,7 @@ import { Plus } from './cadre/Plus';
 import { useSurveillance } from './cadre/session';
 import { Page } from './composants/Page';
 import { messageErreur, requetes } from './donnees';
+import { ModifierFiche, NouvelleFiche } from './fiche/Fiche';
 import { Corbeille } from './produits/Corbeille';
 import { Produit } from './produits/Produit';
 import { Produits } from './produits/Produits';
@@ -26,6 +27,8 @@ export function Admin() {
         <Route path="alertes" element={<Alertes />} />
         <Route path="produits" element={<Produits />} />
         <Route path="produits/corbeille" element={<Corbeille />} />
+        <Route path="produits/nouveau" element={<NouvelleFiche />} />
+        <Route path="produits/:id/modifier" element={<ModifierFiche />} />
         <Route path="produits/:id" element={<Produit />} />
         <Route path="plus" element={<Plus />} />
         <Route path="*" element={<Introuvable />} />

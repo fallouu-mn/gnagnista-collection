@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { classes, Icone, type NomIcone } from '../../ui';
+import '../admin.css';
 import { useNouvellesAlertes } from '../alertes/useNouvellesAlertes';
 import { aTraiter } from '../commandes/statuts';
 import { Pastille } from '../composants/Page';
@@ -36,7 +37,7 @@ export function Cadre() {
   const actif = ongletDe(useLocation().pathname);
   const { data: nombre = 0 } = useQuery({ ...requetes.commandes(), select: (l) => l.filter(aTraiter).length });
   return (
-    <div className="min-h-svh bg-blanc pb-[calc(68px+env(safe-area-inset-bottom))] tablette:pb-[calc(76px+env(safe-area-inset-bottom))]">
+    <div id="admin" className="min-h-svh bg-blanc pb-[calc(68px+env(safe-area-inset-bottom))] tablette:pb-[calc(76px+env(safe-area-inset-bottom))]">
       <ScrollRestoration />
       {!enLigne && <p role="status" className="bg-noir px-4 py-2 text-center text-note font-medium text-blanc">Pas de connexion. Votre saisie est gardée sur cet appareil.</p>}
       <Outlet />

@@ -71,5 +71,11 @@ export function useAnnulation() {
   };
 }
 
-/** L'article, lu dans la liste : elle contient déjà toutes les fiches. */
-export const useProduit = (id: string | undefined) => useQuery({ ...requetes.produits(), select: (liste) => liste.find((p) => p.id === id) ?? null });
+/**
+ * L'article, lu dans la liste : elle contient déjà toutes les fiches. `null` : il n'existe plus.
+ * Une liste ancienne peut ignorer un article tout neuf : on attend sa relecture avant de le dire disparu.
+ */
+export function useProduit(id: string | undefined) {
+  const r = useQuery({ ...requetes.produits(), select: (liste) => liste.find((p) => p.id === id) ?? null });
+  return { ...r, data: r.data === null && r.isFetching ? undefined : r.data } as typeof r;
+}
