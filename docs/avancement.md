@@ -98,6 +98,7 @@ Commencée le 24 décembre 2026, branche `admin`.
 - Étape 7, À propos (`/admin/apropos`) : tous les champs du contrat, photo, pourcentage complété et liste de ce qui manque.
 - Étape 8, témoignages (`/admin/temoignages`) : message WhatsApp prêt (1, 2 ou 3), réponse recopiée, publication refusée sans accord ni texte, masquer, supprimer. Une commande livrée mène à son avis.
 - Étape 9, réglages (`/admin/reglages`) : numéro WhatsApp, numéro de paiement, bénéficiaire, lien Wave vérifié par `lienWaveValide` avec un encadré d’aide, état d’Orange Money, seuil de stock, réseaux. Un champ de paiement ou le numéro WhatsApp redemande le mot de passe. Accueil du site : phrases et vidéos (ajouter, ordonner, lier, retirer), avec une image d’attente tirée de la vidéo.
+- Étape 10, visites et journal (`/admin/visites`) : aujourd’hui, 7 ou 30 jours, parcours, provenances, produits vus, mis au panier et commandés. L’écart avec la période précédente reste caché tant qu’elle vaut 0. Journal par jour, provenance ou « panier rempli sans commande », puis le détail d’une visiteuse, relié à sa commande.
 
 **À savoir**
 - Les tests de l'admin sont dans `apps/web/src/admin`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/admin/e2e` (390 et 820 px). Vitest : `npx vitest run --dir src/admin`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore.
