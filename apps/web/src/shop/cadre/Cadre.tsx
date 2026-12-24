@@ -8,10 +8,12 @@ import { Musique } from '../musique/Musique';
 import { Panier } from '../panier/Panier';
 import { fermerPanier, suivreAutresOnglets } from '../panier/store';
 import '../shop.css';
+import { classes } from '../../ui';
 import { useVisites } from '../visites/useVisites';
 import { Barre } from './Barre';
 import { Entete } from './Entete';
 import { Pied } from './Pied';
+import { useRideau } from './etatRideau';
 import { Rideau } from './Rideau';
 import { TransitionPages } from './TransitionPages';
 import { useReseau } from './useReseau';
@@ -26,6 +28,7 @@ export function Cadre() {
   const { pathname } = useLocation();
   useProfondeur(pathname);
   useVisites(pathname);
+  const sousRideau = useRideau((r) => r.etat === 'baisse');
   // Le bouton Retour du téléphone, panier ouvert : la page change et le tiroir se ferme.
   useEffect(() => fermerPanier, [pathname]);
   return (
@@ -35,7 +38,8 @@ export function Cadre() {
       {/* Avant la transition : la nouvelle page est déjà à la bonne hauteur quand l'animation commence. */}
       <ScrollRestoration />
       <TransitionPages cle={pathname} reduit={useReducedMotion() ?? false}>
-        <main id="contenu" tabIndex={-1} className="outline-none">{page}</main>
+        {/* Sous le rideau, la page garde sa place mais ne se dessine pas : le rideau reste fluide. */}
+        <main id="contenu" tabIndex={-1} className={classes('outline-none', sousRideau && 'invisible')}>{page}</main>
         <Pied />
       </TransitionPages>
       <WhatsAppFlottant />

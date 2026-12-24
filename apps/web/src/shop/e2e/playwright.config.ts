@@ -17,7 +17,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
-  use: { baseURL: ailleurs ?? `http://localhost:${PORT}`, locale: 'fr-FR', actionTimeout: 8000, trace: 'retain-on-failure' },
+  use: {
+    baseURL: ailleurs ?? `http://localhost:${PORT}`, locale: 'fr-FR', actionTimeout: 8000,
+    // Sans images : les enregistrer redessine la page en continu et fige l'accueil sur un PC modeste.
+    trace: { mode: 'retain-on-failure', screenshots: false },
+  },
   projects: [
     { name: '390', use: { viewport: { width: 390, height: 844 }, ...telephone } },
     { name: '820', use: { viewport: { width: 820, height: 1180 }, ...telephone } },

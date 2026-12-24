@@ -1,5 +1,8 @@
 import { avecEtat, expect, sansDebordement, surTelephone, test } from './outils';
 
+/** Le rideau dure 3 s, ou 4 si le logo tarde. Un PC occupé peut le ralentir encore. */
+const LEVEE = { timeout: 10_000 };
+
 test.describe('première visite', () => {
   test.use({ ouverture: true });
 
@@ -7,7 +10,7 @@ test.describe('première visite', () => {
     await page.goto('/');
     const rideau = page.getByTestId('rideau');
     await expect(rideau).toBeVisible();
-    await expect(rideau).toHaveCount(0);
+    await expect(rideau).toHaveCount(0, LEVEE);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
     await expect(page.getByRole('link', { name: 'Voir la collection' })).toBeInViewport();
     await page.reload();
@@ -15,23 +18,28 @@ test.describe('première visite', () => {
     await expect(rideau).toHaveCount(0);
   });
 
-  test('sous le rideau, aucune vidéo ne se télécharge ; elle part quand il se lève', async ({ page }) => {
-    const demandees: string[] = [];
-    page.on('request', (r) => { if (r.url().endsWith('.mp4')) demandees.push(r.url()); });
+  test('aucune vidéo ne part sous le rideau ; elles partent quand il se lève', async ({ page }) => {
+    // Une vidéo ne se télécharge qu'à la lecture : on note où en est le rideau à chaque départ.
+    await page.addInitScript(() => {
+      const departs: boolean[] = [];
+      Object.assign(window, { departs });
+      const lire = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () { departs.push(sessionStorage.getItem('gc-rideau') === '1'); return lire.call(this); };
+    });
+    const departs = () => page.evaluate(() => (window as unknown as { departs: boolean[] }).departs);
     await page.goto('/');
-    await expect(page.locator('section[aria-label="Vidéos des collections"] video').first()).toBeAttached();
-    // Le logo se dessine pendant 1,9 s : on regarde avant la fin.
-    await page.waitForTimeout(800);
-    expect(await page.evaluate(() => sessionStorage.getItem('gc-rideau'))).toBeNull();
-    expect(demandees).toEqual([]);
-    await page.getByTestId('rideau').click();
-    await expect.poll(() => page.locator('section[aria-label="Vidéos des collections"] video').first().evaluate((v) => !(v as HTMLVideoElement).paused)).toBe(true);
+    await expect(page.getByTestId('rideau')).toHaveCount(0, LEVEE);
+    await expect.poll(async () => (await departs()).length).toBeGreaterThan(0);
+    expect(await departs()).not.toContain(false);
+    expect(await page.locator('video').evaluateAll((v) => v.every((x) => (x as HTMLVideoElement).preload === 'none'))).toBe(true);
   });
 
   test('un toucher lève le rideau sans attendre', async ({ page }) => {
     await page.goto('/');
+    await expect(page.locator('#contenu')).toBeHidden();
     await page.getByTestId('rideau').click();
     expect(await page.evaluate(() => sessionStorage.getItem('gc-rideau'))).toBe('1');
+    await expect(page.locator('#contenu')).toBeVisible();
     await expect(page.getByTestId('rideau')).toHaveCount(0);
   });
 
