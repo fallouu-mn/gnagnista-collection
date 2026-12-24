@@ -1,9 +1,38 @@
-/** Entrée de l'espace vendeuse (session C). Ses sous-routes se placent ici, avec <Routes>. */
+import { useQuery } from '@tanstack/react-query';
+import { Route, Routes } from 'react-router';
+import { BoutonLien, Chargement, EcranErreur } from '../ui';
+import { TableauDeBord } from './accueil/TableauDeBord';
+import { Alertes } from './alertes/Alertes';
+import { Cadre } from './cadre/Cadre';
+import { Connexion } from './cadre/Connexion';
+import { Plus } from './cadre/Plus';
+import { useSurveillance } from './cadre/session';
+import { Page } from './composants/Page';
+import { messageErreur, requetes } from './donnees';
+
+/** Entrée de l'espace vendeuse. Sans session, la page de connexion prend la place de tous les écrans. */
 export function Admin() {
+  const moi = useQuery(requetes.moi());
+  useSurveillance(moi.data === undefined ? undefined : moi.data !== null);
+  if (moi.data === undefined) return moi.isError ? <EcranErreur message={messageErreur(moi.error)} reessayer={() => { void moi.refetch(); }} /> : <Chargement />;
+  if (moi.data === null) return <Connexion />;
   return (
-    <main className="mx-auto max-w-[720px] px-[18px] py-24">
-      <title>Espace vendeuse | Gnagnista Collection</title>
-      <h1 className="text-grand">Espace vendeuse</h1>
-    </main>
+    <Routes>
+      <Route element={<Cadre />}>
+        <Route index element={<TableauDeBord />} />
+        <Route path="alertes" element={<Alertes />} />
+        <Route path="plus" element={<Plus />} />
+        <Route path="*" element={<Introuvable />} />
+      </Route>
+    </Routes>
+  );
+}
+
+function Introuvable() {
+  return (
+    <Page titre="Page introuvable" parent="/admin">
+      <p className="my-6">Cet écran n’existe pas, ou plus.</p>
+      <BoutonLien to="/admin">Revenir à l’accueil</BoutonLien>
+    </Page>
   );
 }

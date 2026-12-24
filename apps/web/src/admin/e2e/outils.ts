@@ -1,0 +1,62 @@
+import type { AvisAdmin, CommandeAdmin } from '@gnagnista/shared';
+import { CATEGORIES_EXEMPLE, produitsExemple, REGLAGES_EXEMPLE } from '@gnagnista/shared/exemples';
+import { expect, type Page, test as base } from '@playwright/test';
+
+/** Chaque test échoue si la page signale une erreur. */
+export const test = base.extend<{ sansErreur: void }>({
+  sansErreur: [async ({ page }, use) => {
+    const problemes: string[] = [];
+    page.on('pageerror', (e) => problemes.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED')) problemes.push(m.text()); });
+    await use();
+    expect(problemes).toEqual([]);
+  }, { auto: true }],
+});
+export { expect };
+
+type CommandeGardee = CommandeAdmin & { jeton: string; retire: Record<string, number> };
+
+/** Une commande d'exemple pour l'ensemble rouge en M, à 20 000 FCFA. */
+export function commande(plus: Partial<CommandeGardee> = {}): CommandeGardee {
+  const reference = plus.reference ?? 'GNA-0050';
+  return {
+    id: `cmd-${reference}`, reference, prenom: 'Fatou', mode: 'LIVRAISON', quartier: 'Mermoz', paiement: null, statut: 'NOUVELLE', total: 20000, creeLe: new Date().toISOString(),
+    lignes: [{ id: `${reference}-0`, varianteId: 'ex-rouge-m', nom: 'Ensemble Sira rouge', taille: 'M', couleur: 'rouge', promo: true, prixUnitaire: 20000, quantite: 1, photo: '/photos/rouge1.jpg' }],
+    jeton: 'exemple', retire: {}, ...plus,
+  };
+}
+
+const depart = () => ({
+  v: 1, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [] as CommandeGardee[],
+  avis: [] as AvisAdmin[], alertesLues: [] as string[], connectee: 'gnagna@exemple.test' as string | null, prochainNumero: 60,
+});
+
+/** Ouvre une adresse avec une base d'exemple, vendeuse déjà connectée. `changer` reçoit l'état de départ. */
+export async function ouvrir(page: Page, adresse: string, changer: (e: ReturnType<typeof depart>) => void = () => {}): Promise<void> {
+  const etat = depart();
+  changer(etat);
+  // Une seule fois : un rechargement garde ce que l'admin a changé.
+  await page.addInitScript((texte) => { if (!localStorage.getItem('gc-exemple')) localStorage.setItem('gc-exemple', texte); }, JSON.stringify(etat));
+  await page.goto(adresse);
+}
+
+export const titre = (page: Page, nom: string | RegExp) => expect(page.getByRole('heading', { level: 1, name: nom })).toBeVisible();
+export const toastDit = (page: Page, texte: string | RegExp) => expect(page.getByRole('status', { name: 'Messages' })).toContainText(texte);
+export const annuler = (page: Page) => page.getByRole('status', { name: 'Messages' }).getByRole('button', { name: 'Annuler' }).click();
+
+/** Rien ne dépasse, et tout ce qui se touche fait au moins 44 px de haut. */
+export async function verifierEcran(page: Page): Promise<void> {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  const petits = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main button, main a, main select, main input:not([type=checkbox]):not([type=file]), header a, header button, nav a')]
+    .filter((e) => { const r = e.getBoundingClientRect(); return r.height > 1 && (r.height < 43.5 || r.width < 43.5); })
+    .map((e) => `${e.tagName} « ${e.getAttribute('aria-label') ?? e.textContent} » ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
+  expect(petits).toEqual([]);
+}
+
+/** Une image de l'écran, seulement avec CAPTURES=1. */
+export async function capture(page: Page, nom: string, entiere = false): Promise<void> {
+  if (!process.env.CAPTURES) return;
+  await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].filter((i) => i.loading !== 'lazy').map((i) => i.decode().catch(() => {}))]));
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `captures/admin/${nom}-${page.viewportSize()!.width}.png`, fullPage: entiere });
+}
