@@ -1,6 +1,9 @@
 import { Router } from 'express';
+import { NouvelleCommandeSchema } from '@gnagnista/shared';
 import type { Contexte } from '../contexte';
+import { cleAdresse, cleAppareil } from '../limites';
 import { chercherProduits, FiltresSchema, lireAvis, lireCategories, lireProduit } from '../services/catalogue';
+import { abandonner, capturer, creerCommande, suivreCommande } from '../services/commandes';
 import { reglagesPublics } from '../services/reglages';
 
 export function routesBoutique(ctx: Contexte): Router {
@@ -13,5 +16,25 @@ export function routesBoutique(ctx: Contexte): Router {
   r.get('/categories', async (_req, res) => { res.json({ categories: await lireCategories(ctx) }); });
   r.get('/settings', async (_req, res) => { res.json(await reglagesPublics(ctx)); });
   r.get('/testimonials', async (_req, res) => { res.json({ avis: await lireAvis(ctx) }); });
+
+  // Une commande ne se garde dans aucun cache.
+  r.use('/orders', (_req, res, suite) => { res.set('Cache-Control', 'no-store'); suite(); });
+  r.post('/orders', async (req, res) => {
+    const corps = NouvelleCommandeSchema.parse(req.body);
+    const { commande, commandeAdresse } = ctx.limites;
+    commandeAdresse.prendre(cleAdresse(req));
+    commande.prendre(cleAppareil(req));
+    try {
+      res.status(201).json(await creerCommande(ctx, corps));
+    } catch (erreur) {
+      // Seules les commandes vraiment créées comptent.
+      commande.rendre(cleAppareil(req));
+      commandeAdresse.rendre(cleAdresse(req));
+      throw erreur;
+    }
+  });
+  r.get('/orders/:reference', async (req, res) => { res.json(await suivreCommande(ctx, req.params.reference, req.get('x-jeton'))); });
+  r.post('/orders/:reference/capture', async (req, res) => { res.json(await capturer(ctx, req.params.reference, req.get('x-jeton'))); });
+  r.post('/orders/:reference/abandon', async (req, res) => { await abandonner(ctx, req.params.reference, req.get('x-jeton')); res.status(204).end(); });
   return r;
 }
