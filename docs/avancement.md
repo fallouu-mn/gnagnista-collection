@@ -92,7 +92,7 @@ Commencée le 24 décembre 2026, branche `admin`.
 - Étape 1, connexion et cadre : page de connexion, déconnexion, quatre onglets, cloche relue toutes les 30 secondes, tableau de bord, « Voir ma boutique ».
 - Étape 2, produits : liste, recherche, stock avec « Vendu », masquer, dupliquer, supprimer, corbeille avec « Remettre ». Chaque geste s’annule depuis son toast.
 - Étape 3, fiche produit : Photos, Infos, Tailles. Photos réduites sur l’appareil (1 600 px), envoyées deux à la fois pendant la saisie, avec progression et reprise au retour du réseau. Ordre au doigt ou au clavier, nouvelle catégorie sur place, couleurs, aperçu, brouillon gardé (photos comprises). Le stock d’une taille existante part comme un changement. Un produit complet demande 13 touchers.
-- Étape 4, promos (`/admin/promos`) : les promos en cours, avec prolonger et arrêter. Nouvelle promo sur un ou plusieurs articles : −10, −20, −30, −50 %, une autre réduction ou un prix, avec un dernier jour facultatif. « Annuler » remet chaque article comme avant.
+- Étape 4, promos (`/admin/promos`) : les promos en cours, avec prolonger et arrêter. Nouvelle promo sur un ou plusieurs articles : −10, −20, −30, −50 %, une autre réduction ou un prix, avec un dernier jour facultatif. Le nouveau prix s’affiche avant d’enregistrer. « Annuler » remet chaque article comme avant.
 - Étape 5, commandes (`/admin/commandes`) : les paiements à vérifier puis les nouvelles en premier, recherche par référence ou prénom, un filtre par statut, « Paiement attendu » à part. « À vérifier » affiche en grand le montant exact à chercher dans Wave ou Orange Money, rappelle qu’une capture peut être fausse, puis « Pas reçu » ou « Argent reçu ». Le toast propose « Annuler » quand `PASSAGES` permet de revenir : pas après « Argent reçu », « Pas reçu » ni « Livrée ».
 - Étape 6, catégories (`/admin/categories`) : créer, renommer, monter, masquer, image, guide des tailles. Supprimer demande où ranger les produits, corbeille comprise. « Annuler » recrée la catégorie avec sa place, son guide et ses produits.
 - Étape 7, À propos (`/admin/apropos`) : tous les champs du contrat, photo, pourcentage complété et liste de ce qui manque.
@@ -102,15 +102,13 @@ Commencée le 24 décembre 2026, branche `admin`.
 - Après un refus, l’écran va jusqu’au premier message d’erreur : il ne reste jamais caché sous les boutons.
 
 **À savoir**
-- Les tests de l'admin sont dans `apps/web/src/admin`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/admin/e2e` (390 et 820 px). Vitest : `npx vitest run --dir src/admin`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore : à brancher à l'assemblage.
+- Les tests de l'admin sont dans `apps/web/src/admin`. `npm run check` et `npm run e2e` les lancent avec les autres, à 390, 820 et 1280 px. L'admin seul : `npx playwright test -c apps/web/src/admin/e2e`.
+- Deux textes communs : `detailTaille` (`packages/shared`) écrit « taille M » ou « taille unique », et `cite` (`src/ui`) met les guillemets avec des espaces insécables. Un nom d'article est masculin ou féminin : aucun mot ne s'accorde avec lui.
+- Une alerte attend la fin du message en cours, pour ne pas emporter son bouton « Annuler ».
 - « Annuler » n’est pas proposé après « Argent reçu », « Pas reçu » et « Livrée » : `PASSAGES` n’a pas de retour vers « À vérifier » ni vers « Confirmée ». Une commande annulée peut se rouvrir.
 - Annuler la suppression d’une catégorie la recrée. Si elle avait été renommée avant, son adresse (`?categorie=…`) change.
-- Une vidéo d’accueil de plus de 15 secondes ou de 60 Mo est refusée, avec une explication. Ces deux limites sont un choix de cette session.
+- Une vidéo d’accueil de plus de 15 secondes ou de 60 Mo est refusée, avec une explication. Limites validées, voir `docs/decisions.md`.
 - Avec les données d'exemple, une photo ajoutée vit le temps de la page : elle disparaît après un rechargement.
-
-**Reste à décider**
-- La vidéo d’un article et la « mise en avant » existent dans le contrat, mais la fiche ne les propose pas : ni la boutique ni le serveur ne les affichent. Une vidéo déjà enregistrée est conservée.
-- `packages/shared` n’a pas de fonction qui calcule un prix à partir d’un pourcentage. L’écran des promos montre « −20 % » avant d’enregistrer, puis le prix calculé par le serveur. Une fonction partagée permettrait de le montrer avant.
 
 **Pas encore vérifié**
 - Un vrai envoi vers Cloudinary : essayé seulement avec un faux Cloudinary, qui contrôle les champs et la signature.
@@ -118,6 +116,8 @@ Commencée le 24 décembre 2026, branche `admin`.
 - L’admin sur un vrai téléphone.
 
 ## Assemblage
+- La branche `boutique` change aussi `playwright.config.ts` et la ligne `include` de `apps/web/vite.config.ts`. À la fusion : garder les projets de la boutique et ceux de l'admin, avec un seul site construit (port 5175), et la ligne `include` de `main`, qui couvre déjà `src/shop/test`.
+- La boutique a ses propres `detailTaille` et « … » : à remplacer par `detailTaille` de `packages/shared` et `cite` de `src/ui`.
 
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
