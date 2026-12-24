@@ -1,6 +1,6 @@
 /** Base de données factice, partagée par la boutique et l'admin, gardée sur l'appareil pour survivre à un rechargement. */
 import type { AvisAdmin, CategorieAdmin, CommandeAdmin, ProduitAdmin, ReglagesAdmin } from '@gnagnista/shared';
-import { total } from '@gnagnista/shared';
+import { detailTaille, total } from '@gnagnista/shared';
 import { CATEGORIES_EXEMPLE, CLIENTES_A_CONTACTER, produitsExemple, REGLAGES_EXEMPLE } from '@gnagnista/shared/exemples';
 import { ErreurAffichable } from '../transport';
 
@@ -107,7 +107,7 @@ export function retirerStock(e: Etat, c: CommandeGardee, tolerant: boolean): voi
     const v = trouverVariante(e, l.varianteId)?.variante;
     const dispo = v?.stock ?? 0;
     if (dispo < l.quantite && !tolerant) {
-      throw new ErreurAffichable(`Il reste ${dispo} pièce${dispo > 1 ? 's' : ''} de ${l.nom} en taille ${l.taille}. Ajustez le stock avant de confirmer.`, 'STOCK_INSUFFISANT', 409);
+      throw new ErreurAffichable(`Il reste ${dispo} pièce${dispo > 1 ? 's' : ''} de ${l.nom} en ${detailTaille(l.taille)}. Ajustez le stock avant de confirmer.`, 'STOCK_INSUFFISANT', 409);
     }
     const pris = Math.min(dispo, l.quantite);
     if (v) v.stock -= pris;

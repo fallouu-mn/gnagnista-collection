@@ -67,6 +67,7 @@ test('la cloche compte les alertes, et une alerte lue perd son point', async ({ 
   await titre(page, 'Alertes');
   const ligne = page.getByRole('link', { name: /Nouvelle commande GNA-0050/ });
   await expect(ligne).toContainText('Nouveau');
+  await expect(page.getByText('Plus que 2 : Ensemble Mame cacao, taille unique')).toBeVisible();
   await verifierEcran(page);
   await capture(page, '01-alertes');
   await page.getByRole('button', { name: 'Tout marquer comme lu' }).click();

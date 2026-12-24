@@ -1,3 +1,4 @@
+import { detailTaille } from '@gnagnista/shared';
 import { type KeyboardEvent, useState } from 'react';
 import { Bouton, Champ, classes, GroupePuces, Puce, toast } from '../../ui';
 import { BoutonSupprimer } from '../composants/BoutonSupprimer';
@@ -49,7 +50,7 @@ function Couleur({ c, nommee, stocks, poser, retirer }: { c: CouleurFiche; nomme
     setAutre('');
   };
   const surEntree = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); ajouter(); } };
-  const nom = (taille: string) => `taille ${taille}${c.couleur ? `, ${c.couleur}` : ''}`;
+  const nom = (taille: string) => `${detailTaille(taille)}${c.couleur ? `, ${c.couleur}` : ''}`;
   return (
     <div className="mb-7">
       {nommee && (

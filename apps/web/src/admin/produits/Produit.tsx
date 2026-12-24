@@ -1,4 +1,4 @@
-import { fcfa, type ProduitAdmin } from '@gnagnista/shared';
+import { detailTaille, fcfa, type ProduitAdmin } from '@gnagnista/shared';
 import { Link, Navigate, useParams } from 'react-router';
 import { Bouton, BoutonLien, classes, Icone } from '../../ui';
 import { Attente } from '../composants/Attente';
@@ -65,7 +65,7 @@ function Stock({ p }: { p: ProduitAdmin }) {
     <>
       <ul>
         {p.variantes.map((v) => {
-          const nom = `taille ${nomTaille(p, v)}`;
+          const nom = detailTaille(nomTaille(p, v));
           const vide = v.stock === 0;
           return (
             <li key={v.id} className="flex items-center gap-3 border-b border-noir/11 py-3">

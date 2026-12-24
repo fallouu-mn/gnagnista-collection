@@ -1,5 +1,6 @@
 import {
-  lienWhatsApp, messageCommande, NouvelleCommandeSchema, optionPaiement, type PanierCorrige, prixActif, type ProduitAdmin, promoActive, reference, total,
+  detailTaille, lienWhatsApp, messageCommande, NouvelleCommandeSchema, optionPaiement, type PanierCorrige, prixActif, type ProduitAdmin, promoActive,
+  reference, total,
 } from '@gnagnista/shared';
 import { versCarte, versDetail } from '@gnagnista/shared/exemples';
 import type { ApiBoutique } from '../boutique';
@@ -106,8 +107,8 @@ export const boutiqueExemple: ApiBoutique = {
     const { panier, manque } = verifierPanier(e, c.lignes);
     const parti = manque[0];
     if (parti) {
-      const texte = parti.stock === 0 ? `${parti.nom} n’est plus disponible en taille ${parti.taille}.`
-        : `Il ne reste ${parti.stock === 1 ? 'qu’une pièce' : `que ${parti.stock} pièces`} de ${parti.nom} en taille ${parti.taille}.`;
+      const texte = parti.stock === 0 ? `${parti.nom} n’est plus disponible en ${detailTaille(parti.taille)}.`
+        : `Il ne reste ${parti.stock === 1 ? 'qu’une pièce' : `que ${parti.stock} pièces`} de ${parti.nom} en ${detailTaille(parti.taille)}.`;
       throw new ErreurAffichable(texte, 'STOCK_INSUFFISANT', 409, {}, panier);
     }
     if (panier.lignes.length !== c.lignes.length || panier.total !== c.totalVu) {

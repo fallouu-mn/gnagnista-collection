@@ -1,4 +1,4 @@
-import { type CommandeAdmin, fcfa, NOM_MOYEN, type Statut } from '@gnagnista/shared';
+import { type CommandeAdmin, detailTaille, fcfa, NOM_MOYEN, type Statut } from '@gnagnista/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
@@ -8,7 +8,7 @@ import { Attente } from '../composants/Attente';
 import { Ligne } from '../composants/Ligne';
 import { Page } from '../composants/Page';
 import { type Domaine, requetes, useAction, useAnnulation } from '../donnees';
-import { quand } from '../outils';
+import { majuscule, quand } from '../outils';
 import { EtiquetteStatut } from './LigneCommande';
 import { lieu, retour } from './statuts';
 
@@ -76,7 +76,7 @@ function Detail({ c }: { c: CommandeAdmin }) {
       )}
       <div className="mt-1">
         {c.lignes.map((l) => (
-          <Ligne key={l.id} image={l.photo} titre={l.nom} details={[[`Taille ${l.taille}`, l.couleur, `quantité ${l.quantite}`].filter(Boolean).join(', '), l.promo && 'En promo']} fin={<span className="shrink-0">{fcfa(l.prixUnitaire * l.quantite)}</span>} />
+          <Ligne key={l.id} image={l.photo} titre={l.nom} details={[[majuscule(detailTaille(l.taille)), l.couleur, `quantité ${l.quantite}`].filter(Boolean).join(', '), l.promo && 'En promo']} fin={<span className="shrink-0">{fcfa(l.prixUnitaire * l.quantite)}</span>} />
         ))}
       </div>
       <p className="flex flex-wrap items-baseline justify-between gap-x-3 py-[18px]"><span>Total, hors livraison</span><b className="font-titre text-[33px] leading-tight font-normal tablette:text-[38px]">{fcfa(c.total)}</b></p>

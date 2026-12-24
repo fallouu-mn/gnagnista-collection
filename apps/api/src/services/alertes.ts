@@ -1,4 +1,4 @@
-import type { Alerte, LectureAlertes, TypeAlerte } from '@gnagnista/shared';
+import { type Alerte, detailTaille, type LectureAlertes, type TypeAlerte } from '@gnagnista/shared';
 import type { Tx } from '../base';
 import type { Contexte } from '../contexte';
 import { lireReglages } from './reglages';
@@ -33,7 +33,7 @@ export async function suivreStock(tx: Tx, changements: { varianteId: string; ava
     const precision = couleur && new Set(produit.variantes.map((v) => v.couleur)).size > 1 ? `, ${couleur}` : '';
     return {
       type: apres ? 'STOCK_BAS' : 'EPUISE', cle: `${cleStock(id)}${apres}`, produitId: produit.id, creeLe: maintenant,
-      message: `${apres ? `Plus que ${apres}` : 'Épuisé'} : ${produit.nom}, taille ${taille}${precision}`,
+      message: `${apres ? `Plus que ${apres}` : 'Épuisé'} : ${produit.nom}, ${detailTaille(taille)}${precision}`,
     };
   }));
 }

@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import {
-  type CommandeCreee, type CommandeSuivie, fcfa, lienWhatsApp, messageCommande, NOM_MOYEN, type NouvelleCommande, optionPaiement, type OptionPaiement,
-  type PanierCorrige, prixActif, promoActive, reference, total,
+  type CommandeCreee, type CommandeSuivie, detailTaille, fcfa, lienWhatsApp, messageCommande, NOM_MOYEN, type NouvelleCommande, optionPaiement,
+  type OptionPaiement, type PanierCorrige, prixActif, promoActive, reference, total,
 } from '@gnagnista/shared';
 import type { Tx } from '../base';
 import type { Contexte } from '../contexte';
@@ -56,8 +56,8 @@ export async function creerCommande(ctx: Contexte, c: NouvelleCommande): Promise
   if (parti) {
     const reste = parti.stock === 1 ? 'qu’une pièce' : `que ${parti.stock} pièces`;
     throw new ErreurApi(409, 'STOCK_INSUFFISANT', parti.stock === 0
-      ? `${parti.nom} n’est plus disponible en taille ${parti.taille}.`
-      : `Il ne reste ${reste} de ${parti.nom} en taille ${parti.taille}.`, { suite: { panier } });
+      ? `${parti.nom} n’est plus disponible en ${detailTaille(parti.taille)}.`
+      : `Il ne reste ${reste} de ${parti.nom} en ${detailTaille(parti.taille)}.`, { suite: { panier } });
   }
   if (panier.lignes.length !== demande.length || panier.total !== c.totalVu) {
     throw new ErreurApi(409, 'PANIER_CHANGE', 'Votre panier a changé. Vérifiez le nouveau total.', { suite: { panier } });
@@ -139,7 +139,7 @@ export async function capturer(ctx: Contexte, ref: string, jeton: string | undef
   await ctx.base.$transaction(async (tx) => {
     const { dejaFait, manques } = await passerStatut(tx, c.id, 'A_VERIFIER', creeLe, { siDeja: true, refus: 'Cette commande n’attend plus de paiement.' });
     if (dejaFait) return;
-    const manque = manques.map((m) => `${m.nombre} x ${m.nom}, taille ${m.taille}`).join(' ; ');
+    const manque = manques.map((m) => `${m.nombre} x ${m.nom}, ${detailTaille(m.taille)}`).join(' ; ');
     await creerAlertes(tx, [{
       type: 'PAIEMENT_A_VERIFIER', cle: `paiement:${c.id}`, commandeId: c.id, creeLe,
       message: `Paiement ${c.paiement ? `${NOM_MOYEN[c.paiement]} ` : ''}à vérifier : ${ref}, ${fcfa(c.total)}${manque && `. Attention, il manque : ${manque}`}`,

@@ -27,6 +27,9 @@ export function quand(d: Date | string, maintenant = new Date()): string {
 /** pluriel(1, 'pièce') : "1 pièce". pluriel(3, 'pièce') : "3 pièces". */
 export const pluriel = (n: number, un: string, plusieurs = `${un}s`): string => `${n} ${n > 1 ? plusieurs : un}`;
 
+/** Pour commencer une phrase : "taille M" devient "Taille M". */
+export const majuscule = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
 export const sansAccent = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
 /** Ne garde que les chiffres d'une saisie : "15 000 F" devient 15000, et "" devient null. */

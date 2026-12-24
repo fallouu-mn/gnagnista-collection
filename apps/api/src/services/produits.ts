@@ -1,4 +1,4 @@
-import { finDeJournee, type ModifProduit, type NouveauProduit, prixReduit, type ProduitAdmin, type Promo } from '@gnagnista/shared';
+import { detailTaille, finDeJournee, type ModifProduit, type NouveauProduit, prixReduit, type ProduitAdmin, type Promo } from '@gnagnista/shared';
 import { dejaPris, type Tx } from '../base';
 import type { Contexte } from '../contexte';
 import { champInvalide, ErreurApi, introuvable } from '../erreurs';
@@ -70,17 +70,17 @@ async function remplacerVariantes(tx: Tx, p: ProduitLu, voulues: NonNullable<Mod
   const cle = (v: { taille: string; couleur: string }) => `${v.taille}\n${v.couleur}`;
   const cles = voulues.map(cle);
   const double = voulues.find((v, i) => cles.indexOf(cle(v)) !== i);
-  if (double) throw champInvalide('variantes', `La taille ${double.taille} est écrite deux fois.`);
+  if (double) throw champInvalide('variantes', `La ${detailTaille(double.taille)} est écrite deux fois.`);
 
   const stocks = await bloquerVariantes(tx, p.variantes.map((v) => v.id));
   const gardees = new Set(voulues.map((v) => v.id));
   if (gardees.size !== voulues.filter((v) => v.id).length + Number(gardees.has(undefined))) throw champInvalide('variantes', 'Une taille est envoyée deux fois. Rechargez la fiche.');
   const cibles = voulues.map((v, ordre) => {
     const ancienne = p.variantes.find((a) => a.id === v.id);
-    if (v.id !== undefined && !ancienne) throw champInvalide('variantes', `La taille ${v.taille} n’existe plus. Rechargez la fiche.`);
+    if (v.id !== undefined && !ancienne) throw champInvalide('variantes', `La ${detailTaille(v.taille)} n’existe plus. Rechargez la fiche.`);
     // Un stock total ne remplace jamais celui d'une taille qui existe déjà.
     if (v.id === undefined && p.variantes.some((a) => !gardees.has(a.id) && cle(a) === cle(v))) {
-      throw champInvalide('variantes', `La taille ${v.taille} existe déjà. Rechargez la fiche pour changer son stock.`);
+      throw champInvalide('variantes', `La ${detailTaille(v.taille)} existe déjà. Rechargez la fiche pour changer son stock.`);
     }
     return { ...v, ordre, ancienne };
   });
@@ -101,7 +101,7 @@ async function remplacerVariantes(tx: Tx, p: ProduitLu, voulues: NonNullable<Mod
     const avant = stocks.get(c.id) ?? 0;
     // L'écart s'ajoute au stock du moment, en une seule opération qui refuse de passer sous zéro.
     const { count } = await tx.variant.updateMany({ where: { id: c.id, stock: { gte: Math.max(0, -c.changement) } }, data: { ...data, stock: { increment: c.changement } } });
-    if (count === 0) throw new ErreurApi(409, 'STOCK_INSUFFISANT', `Il reste ${pieces(avant)} en taille ${taille}. Rechargez la fiche.`);
+    if (count === 0) throw new ErreurApi(409, 'STOCK_INSUFFISANT', `Il reste ${pieces(avant)} en ${detailTaille(taille)}. Rechargez la fiche.`);
     changements.push({ varianteId: c.id, avant, apres: avant + c.changement });
   }
   return changements;

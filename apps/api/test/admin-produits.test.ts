@@ -144,6 +144,13 @@ describe('stock et promos', () => {
     expect((await admin('POST', `/variants/${v.id}/stock`, { changement: 1 })).corps).toEqual({ stock: 1 });
     expect((await admin('POST', `/variants/${v.id}/stock`, { changement: -5 })).statut).toBe(400);
   });
+  it('n’écrit pas « taille Taille unique » dans l’alerte ni dans l’erreur de stock', async () => {
+    const p = await creer({ nom: 'Ensemble Unique', variantes: [taille('Taille unique', 3)] });
+    const trop = await admin('PATCH', `/products/${p.id}`, { variantes: [garder(p.variantes[0]!, -4)] });
+    expect([trop.statut, trop.corps.erreur.message]).toEqual([409, 'Il reste 3 pièces en taille unique. Rechargez la fiche.']);
+    await admin('PATCH', `/products/${p.id}`, { variantes: [garder(p.variantes[0]!, -1)] });
+    expect((await m.base.notification.findMany({ where: { produitId: p.id } })).map((a) => a.message)).toEqual(['Plus que 2 : Ensemble Unique, taille unique']);
+  });
   it('prévient quand la fiche ou « Vendu » fait descendre le stock au seuil', async () => {
     const p = await creer({ nom: 'Robe Alerte', variantes: [taille('S', 4)] });
     const messages = async () => (await m.base.notification.findMany({ where: { produitId: p.id } })).map((a) => a.message);

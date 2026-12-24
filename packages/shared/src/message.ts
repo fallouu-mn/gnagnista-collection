@@ -23,9 +23,15 @@ export interface CommandeMessage {
 /** WhatsApp met en gras ce qui est entre astérisques : on les retire des textes saisis. */
 const net = (texte: string) => texte.replace(/[*_~`]/g, '').replace(/\s+/g, ' ').trim();
 
+/** "M" devient "taille M", et "Taille unique" devient "taille unique" : jamais "taille Taille unique". À utiliser au milieu d'une phrase. */
+export function detailTaille(taille: string): string {
+  const t = taille.trim();
+  return /^tailles?\b/i.test(t) ? t.replace(/^t/i, 't') : `taille ${t}`;
+}
+
 export function messageCommande(c: CommandeMessage): string {
   const articles = c.lignes.map((l, i) => {
-    const details = [net(l.nom), `taille ${net(l.taille)}`, l.couleur ? net(l.couleur) : ''].filter(Boolean).join(', ');
+    const details = [net(l.nom), detailTaille(net(l.taille)), l.couleur ? net(l.couleur) : ''].filter(Boolean).join(', ');
     return `${i + 1}. ${details}${l.promo ? ' (promo)' : ''}\n   ${l.quantite} x ${nombre(l.prixUnitaire)} = ${fcfa(l.quantite * l.prixUnitaire)}\n   ${l.url}`;
   });
   const lieu = c.livraison.mode === 'RETRAIT'

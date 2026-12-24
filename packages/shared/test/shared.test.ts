@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  fcfa, finDeJournee, lienWave, lienWaveValide, lienWhatsApp, messageCommande, NouvelleCommandeSchema, numeroLocal,
+  detailTaille, fcfa, finDeJournee, lienWave, lienWaveValide, lienWhatsApp, messageCommande, NouvelleCommandeSchema, numeroLocal,
   optionPaiement, PASSAGES, pourcentage, prixActif, prixReduit, reference, total,
 } from '../src';
 
@@ -73,6 +73,11 @@ describe('message WhatsApp', () => {
 
 Prénom : Fatou
 Livraison à : Mermoz`);
+  });
+  it('n’écrit jamais « taille » devant « Taille unique »', () => {
+    expect(['M', '38', 'Taille unique', 'taille unique', ' Taille 2 ans'].map(detailTaille)).toEqual(['taille M', 'taille 38', 'taille unique', 'taille unique', 'taille 2 ans']);
+    const m = messageCommande({ reference: 'GNA-0044', prenom: 'Fatou', livraison: { mode: 'LIVRAISON', quartier: 'Mermoz' }, lignes: [{ ...lignes[0]!, nom: 'Ensemble Mame cacao', taille: 'Taille unique', couleur: 'cacao' }] });
+    expect(m).toContain('1. Ensemble Mame cacao, taille unique, cacao\n');
   });
   it('indique le paiement et le retrait, et neutralise les astérisques', () => {
     const m = messageCommande({ reference: 'GNA-0043', prenom: '*Awa*', livraison: { mode: 'RETRAIT', ville: 'Thiaroye' }, lignes, payePar: 'ORANGE_MONEY' });

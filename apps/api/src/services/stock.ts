@@ -1,4 +1,4 @@
-import { PASSAGES, type Statut } from '@gnagnista/shared';
+import { detailTaille, PASSAGES, type Statut } from '@gnagnista/shared';
 import type { Tx } from '../base';
 import { ErreurApi, introuvable } from '../erreurs';
 import { Prisma } from '../generated/prisma/client';
@@ -26,8 +26,8 @@ async function retirer(tx: Tx, lignes: Ligne[], tolerant: boolean, maintenant: D
     const dispo = (l.varianteId && reste.get(l.varianteId)) || 0;
     if (dispo < l.quantite && !tolerant) {
       throw new ErreurApi(409, 'STOCK_INSUFFISANT', l.varianteId
-        ? `Il reste ${pieces(dispo)} de ${l.nom} en taille ${l.taille}. Ajustez le stock avant de confirmer.`
-        : `${l.nom}, taille ${l.taille}, n’existe plus dans vos articles. Cette commande ne peut pas être confirmée.`);
+        ? `Il reste ${pieces(dispo)} de ${l.nom} en ${detailTaille(l.taille)}. Ajustez le stock avant de confirmer.`
+        : `${l.nom}, ${detailTaille(l.taille)}, n’existe plus dans vos articles. Cette commande ne peut pas être confirmée.`);
     }
     const pris = Math.min(dispo, l.quantite);
     if (pris < l.quantite) manques.push({ nom: l.nom, taille: l.taille, nombre: l.quantite - pris });

@@ -1,4 +1,4 @@
-import type { LigneGuide, ProduitAdmin } from '@gnagnista/shared';
+import { detailTaille, type LigneGuide, type ProduitAdmin } from '@gnagnista/shared';
 
 export const LIGNE_VIDE: LigneGuide = { taille: '', poitrine: '', hanches: '' };
 
@@ -13,6 +13,6 @@ export function lireGuide(lignes: LigneGuide[]): { guide: LigneGuide[] | null } 
   const nettes = lignes.map((l) => ({ taille: l.taille.trim(), poitrine: l.poitrine.trim(), hanches: l.hanches.trim() })).filter((l) => l.taille || l.poitrine || l.hanches);
   if (nettes.some((l) => !l.taille)) return { erreur: 'Une ligne du guide n’a pas de taille.' };
   const sansMesure = nettes.find((l) => !l.poitrine && !l.hanches);
-  if (sansMesure) return { erreur: `Écrivez les mesures de la taille ${sansMesure.taille}, ou retirez la ligne.` };
+  if (sansMesure) return { erreur: `Écrivez les mesures de la ${detailTaille(sansMesure.taille)}, ou retirez la ligne.` };
   return { guide: nettes.length ? nettes : null };
 }
