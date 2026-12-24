@@ -5,7 +5,7 @@ import type { Contexte } from './contexte';
 import { gererErreurs, routeInconnue } from './erreurs';
 import { type Journal, journalRequetes } from './journal';
 import { routesApi } from './routes';
-import { servirSite } from './site';
+import { referencement, servirSite } from './site';
 
 interface Options {
   config: Pick<Config, 'siteUrl'>;
@@ -34,7 +34,8 @@ export function creerApp({ config, journal, contexte, dossierSite }: Options): E
   }));
 
   app.use('/api', journalRequetes(journal), express.json({ limit: '100kb' }), routesApi(contexte), routeInconnue);
-  if (dossierSite) app.use(servirSite(dossierSite));
+  if (contexte) app.use(referencement(contexte));
+  if (dossierSite) app.use(servirSite(dossierSite, contexte));
   app.use(gererErreurs(journal));
   return app;
 }

@@ -1,5 +1,6 @@
-import type { TypeAlerte } from '@gnagnista/shared';
+import type { Alerte, LectureAlertes, TypeAlerte } from '@gnagnista/shared';
 import type { Tx } from '../base';
+import type { Contexte } from '../contexte';
 import { lireReglages } from './reglages';
 
 interface NouvelleAlerte { type: TypeAlerte; cle: string; message: string; commandeId?: string; produitId?: string; creeLe: Date }
@@ -40,4 +41,15 @@ export async function suivreStock(tx: Tx, changements: { varianteId: string; ava
 /** Ces tailles n'existent plus : leurs alertes non plus. */
 export async function oublierStock(tx: Tx, varianteIds: string[]): Promise<void> {
   if (varianteIds.length) await tx.notification.deleteMany({ where: { OR: varianteIds.map((id) => ({ cle: { startsWith: cleStock(id) } })) } });
+}
+
+const MAX = 100;
+
+export async function listerAlertes({ base }: Pick<Contexte, 'base'>): Promise<Alerte[]> {
+  const alertes = await base.notification.findMany({ orderBy: [{ creeLe: 'desc' }, { id: 'desc' }], take: MAX, omit: { cle: true } });
+  return alertes.map((a) => ({ ...a, creeLe: a.creeLe.toISOString() }));
+}
+
+export async function lireAlertes({ base }: Pick<Contexte, 'base'>, l: LectureAlertes): Promise<void> {
+  await base.notification.updateMany({ where: { lue: false, ...('ids' in l && { id: { in: l.ids } }) }, data: { lue: true } });
 }

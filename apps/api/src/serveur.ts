@@ -4,6 +4,7 @@ import { ouvrirBase } from './base';
 import { chargerEnv, lireConfig } from './config';
 import { creerContexte } from './contexte';
 import { creerJournal, resumeErreur } from './journal';
+import { programmerTaches } from './services/taches';
 
 chargerEnv();
 const config = lireConfig(process.env);
@@ -25,9 +26,11 @@ const serveur = app.listen(config.port, (erreur) => {
   }
   journal.info(`serveur prêt sur le port ${config.port}`);
 });
+const arreterTaches = contexte && programmerTaches(contexte);
 
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-  process.once(signal, () => serveur.close(() => {
-    void Promise.resolve(contexte?.base.$disconnect()).finally(() => process.exit(0));
-  }));
+  process.once(signal, () => {
+    arreterTaches?.();
+    serveur.close(() => void Promise.resolve(contexte?.base.$disconnect()).finally(() => process.exit(0)));
+  });
 }

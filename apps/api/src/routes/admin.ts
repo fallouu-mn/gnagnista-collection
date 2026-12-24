@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import {
-  ConnexionSchema, ModifAvisSchema, ModifCategorieSchema, ModifProduitSchema, ModifReglagesSchema, NouveauProduitSchema, NouvelAvisSchema, NouvelleCategorieSchema,
+  ConnexionSchema, LectureAlertesSchema, ModifAvisSchema, ModifCategorieSchema, ModifProduitSchema, ModifReglagesSchema, NouveauProduitSchema, NouvelAvisSchema, NouvelleCategorieSchema,
   OrdreSchema, PromoSchema, STATUTS, StockSchema,
 } from '@gnagnista/shared';
 import { z } from 'zod';
 import type { Contexte } from '../contexte';
 import { cleAdresse } from '../limites';
+import { lireAlertes, listerAlertes } from '../services/alertes';
 import { creerAvis, listerAvis, modifierAvis, supprimerAvis } from '../services/avis';
 import { creerCategorie, listerCategories, modifierCategorie, ordonnerCategories, supprimerCategorie } from '../services/categories';
 import { signerEnvoi } from '../services/cloudinary';
@@ -15,12 +16,18 @@ import {
   changerStock, creerProduit, dupliquerProduit, lireProduitAdmin, listerProduits, mettreEnPromo, modifierProduit, restaurerProduit, supprimerProduit,
 } from '../services/produits';
 import { modifierReglages, reglagesAdmin } from '../services/reglages';
+import { lireStatistiques, lireVisiteuse, listerVisiteuses } from '../services/visites';
 import { effacerCookie, exigerOrigine, exigerSession, poserCookie, vendeuse } from '../session';
 
 // Ces petites demandes n'ont pas de schéma dans packages/shared.
 const RestaurerSchema = z.object({ statut: z.enum(['BROUILLON', 'EN_LIGNE', 'MASQUE']).default('MASQUE') });
 const StatutSchema = z.object({ statut: z.enum(STATUTS) });
 const RechercheSchema = z.object({ statut: z.enum(STATUTS).optional().catch(undefined), q: z.string().trim().max(100).optional().catch(undefined) });
+const PeriodeSchema = z.object({ jours: z.enum(['1', '7', '30']).catch('7').transform((j) => Number(j) as 1 | 7 | 30) });
+const VisiteusesSchema = z.object({
+  jour: z.iso.date().optional().catch(undefined), provenance: z.string().trim().max(40).optional().catch(undefined),
+  panierSansCommande: z.string().optional().catch(undefined).transform((v) => v === '1'),
+});
 const VersSchema = z.object({ vers: z.string().min(1).optional() });
 
 export function routesAdmin(ctx: Contexte): Router {
@@ -70,5 +77,11 @@ export function routesAdmin(ctx: Contexte): Router {
   r.patch('/testimonials/:id', async (req, res) => { res.json(await modifierAvis(ctx, req.params.id, ModifAvisSchema.parse(req.body))); });
   r.delete('/testimonials/:id', async (req, res) => { await supprimerAvis(ctx, req.params.id); res.status(204).end(); });
   r.post('/uploads/sign', (_req, res) => { res.json(signerEnvoi(ctx)); });
+
+  r.get('/notifications', async (_req, res) => { res.json({ alertes: await listerAlertes(ctx) }); });
+  r.post('/notifications/read', async (req, res) => { await lireAlertes(ctx, LectureAlertesSchema.parse(req.body)); res.status(204).end(); });
+  r.get('/stats', async (req, res) => { res.json(await lireStatistiques(ctx, PeriodeSchema.parse(req.query).jours)); });
+  r.get('/visitors', async (req, res) => { res.json({ visiteuses: await listerVisiteuses(ctx, VisiteusesSchema.parse(req.query)) }); });
+  r.get('/visitors/:id', async (req, res) => { res.json(await lireVisiteuse(ctx, req.params.id)); });
   return r;
 }
