@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { Contexte } from './contexte';
+import { routesAdmin } from './routes/admin';
 import { routesBoutique } from './routes/boutique';
 
 /** Toutes les routes de l'API. Une route lit la demande et appelle un service ; la logique est dans src/services. */
@@ -11,6 +12,9 @@ export function routesApi(contexte?: Contexte): Router {
     res.json({ statut: 'ok' });
   });
 
-  if (contexte) api.use(routesBoutique(contexte));
+  if (contexte) {
+    api.use('/admin', routesAdmin(contexte));
+    api.use(routesBoutique(contexte));
+  }
   return api;
 }

@@ -1,3 +1,19 @@
-// Réservé pour la session B, étape 5 : demander l'e-mail et le mot de passe sans les afficher, puis hacher avec Argon2.
-console.error('La création du compte vendeuse n’est pas encore écrite (session B, étape « Connexion »).');
-process.exitCode = 1;
+/** npm run admin:create : crée le compte vendeuse, ou change son mot de passe. */
+import { ouvrirBase } from '../base';
+import { chargerEnv, lireConfig } from '../config';
+import { resumeErreur } from '../journal';
+import { creerCompte } from './compte';
+
+chargerEnv();
+try {
+  const base = ouvrirBase(lireConfig(process.env).databaseUrl);
+  try {
+    await creerCompte(base, { entree: process.stdin, sortie: process.stdout });
+  } finally {
+    await base.$disconnect();
+  }
+} catch (erreur) {
+  const { message, code, nom } = resumeErreur(erreur);
+  console.error(message ?? `La base ne répond pas comme prévu (${code ?? nom}).`);
+  process.exitCode = 1;
+}
