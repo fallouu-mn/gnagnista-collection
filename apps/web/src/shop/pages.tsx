@@ -4,10 +4,10 @@ import { Catalogue } from './catalogue/Catalogue';
 import { Titre } from './composants/Titre';
 
 export { Accueil } from './accueil/Accueil';
+export { APropos } from './apropos/APropos';
 export { Produit } from './produit/Produit';
 
-/** Pages encore vides : chaque étape en remplace une. */
-function PageVide({ titre, children }: { titre: string; children?: ReactNode }) {
+function PageSimple({ titre, children }: { titre: string; children: ReactNode }) {
   return (
     <section className="page min-h-[80svh] pt-[calc(12px+clamp(34px,5vw,70px))] pb-[90px] tablette:pt-[clamp(34px,5vw,70px)]">
       <title>{`${titre} | Gnagnista Collection`}</title>
@@ -19,10 +19,9 @@ function PageVide({ titre, children }: { titre: string; children?: ReactNode }) 
 
 export const Boutique = () => <Catalogue key="boutique" titre="Boutique" promo={false} />;
 export const Promos = () => <Catalogue key="promos" titre="Promos" promo />;
-export const APropos = () => <PageVide titre="À propos" />;
 export const Introuvable = () => (
-  <PageVide titre="Page introuvable">
+  <PageSimple titre="Page introuvable">
     <p className="mt-4 text-xl">Cette adresse ne mène nulle part. L’article a peut-être été retiré.</p>
     <BoutonLien to="/boutique" className="mt-8">Revenir à la boutique</BoutonLien>
-  </PageVide>
+  </PageSimple>
 );
