@@ -56,8 +56,26 @@ test.describe('première visite', () => {
   });
 
   test('un toucher lève le rideau sans attendre', async ({ page }) => {
+    // Le toucher part de la page : Playwright attendrait que le rideau ne bouge plus, et il ne reste immobile que 1,1 seconde.
+    await page.addInitScript(() => {
+      const temps: Record<string, number> = {};
+      Object.assign(window, { temps });
+      new MutationObserver(() => {
+        const rideau = document.getElementById('rideau');
+        if (!rideau) { if (temps.pose) temps.parti ??= performance.now(); return; }
+        if (temps.pose) return;
+        temps.pose = performance.now();
+        setTimeout(() => {
+          const touche = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+          if (touche && rideau.contains(touche)) (touche as HTMLElement).click();
+        }, 200);
+      }).observe(document, { childList: true, subtree: true });
+    });
     await page.goto('/');
-    await page.getByTestId('rideau').click();
+    const duree = () => page.evaluate(() => { const { pose, parti } = (window as unknown as { temps: { pose?: number; parti?: number } }).temps; return pose && parti ? parti - pose : 0; });
+    await expect.poll(duree, LEVEE).toBeGreaterThan(0);
+    // Sans toucher, il part après 1,8 seconde.
+    expect(await duree()).toBeLessThan(1600);
     expect(await page.evaluate(() => sessionStorage.getItem('gc-rideau'))).toBe('1');
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
     await expect(page.getByTestId('rideau')).toHaveCount(0);

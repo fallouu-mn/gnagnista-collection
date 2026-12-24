@@ -148,6 +148,7 @@ Commencée le 24 décembre 2026, branche `admin`.
 - Le serveur envoie bien une adresse lisible pour les vidéos d’accueil, vérifié avec un faux Cloudinary.
 - Neon : zones « Partout dans le monde », délai « En moins de 24 h au Sénégal », prix « Fixé par le livreur, selon l’endroit », horaires, et la première vidéo mène à la robe Awa léopard. Le reste des réglages est identique, vérifié dans la même transaction.
 - Logos de Wave et d’Orange Money : choix du paiement, panneau, pied de page, liste et détail des commandes de l’admin.
+- « Sold out » : boutique, fiche, accueil, serveur et liste des produits de l’admin, où l’on peut remettre du stock, masquer ou supprimer. Testé avec les données d’exemple et avec le vrai serveur.
 - Un second lien ouvert dans le même onglet commence en haut de la page. Avant, il reprenait la position de la page précédente.
 - Le code du site part compressé en brotli.
 - Le rideau (`apps/web/public/rideau.js`) et l’affiche de l’accueil arrivent avec la page, avant le code du site.
@@ -172,7 +173,7 @@ Ce qui demande un vrai téléphone, ou une vraie personne :
 - L’essai par 3 clientes sans aide
 - Toute la liste sur un Android et sur un iPhone
 
-Résultat : 27 essais sur 27. Avec les données d’exemple (`npm run e2e`) : 402 parcours réussis, aucun échec, 4 sautés car ils visent une autre taille d’écran.
+Résultat : 28 essais sur 28. Avec les données d’exemple (`npm run e2e`) : 423 parcours réussis, aucun échec, 4 sautés car ils visent une autre taille d’écran.
 
 « Retirer puis Annuler » à 1280 px : c’était un défaut du site, pas du PC. Au premier ajout, la photo vole vers le panier, puis « est dans votre panier » s’affiche. Si l’article venait d’être retiré, ce message effaçait « Annuler ». Un PC lent rendait le cas visible. Corrigé dans `Toasts.tsx` et `ajout.ts`, avec deux tests qui échouent sur l’ancien code.
 

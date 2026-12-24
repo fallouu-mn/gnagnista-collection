@@ -12,9 +12,13 @@ interface Props {
   /** À droite : une étiquette ou un bouton. */
   fin?: ReactNode;
   point?: boolean;
+  /** Des gestes directs, sous la ligne. */
+  actions?: ReactNode;
 }
 
-const CADRE = 'flex min-h-[60px] w-full items-center gap-3.5 border-b border-noir/11 py-3.5 text-left no-underline';
+const CONTENU = 'flex min-h-[60px] w-full items-center gap-3.5 py-3.5 text-left no-underline';
+const TRAIT = 'border-b border-noir/11';
+const CADRE = `${CONTENU} ${TRAIT}`;
 
 export function Vignette({ src, className }: { src: string | null | undefined; className?: string }) {
   return src
@@ -22,7 +26,7 @@ export function Vignette({ src, className }: { src: string | null | undefined; c
     : <span aria-hidden="true" className={classes('h-[74px] w-14 shrink-0 bg-voile', className)} />;
 }
 
-export function Ligne({ vers, onClick, image, titre, details = [], fin, point }: Props) {
+export function Ligne({ vers, onClick, image, titre, details = [], fin, point, actions }: Props) {
   const contenu = (
     <>
       {point && <span className="size-2.5 shrink-0 rounded-full bg-vif"><span className="sr-only">Nouveau</span></span>}
@@ -34,6 +38,7 @@ export function Ligne({ vers, onClick, image, titre, details = [], fin, point }:
       {fin}
     </>
   );
+  if (vers && actions) return <div className={classes(TRAIT, 'pb-2')}><Link to={vers} onClick={onClick} className={classes(CONTENU, 'pb-1')}>{contenu}</Link><div className="flex flex-wrap gap-x-5">{actions}</div></div>;
   if (vers) return <Link to={vers} onClick={onClick} className={CADRE}>{contenu}</Link>;
   return <div className={CADRE}>{contenu}</div>;
 }

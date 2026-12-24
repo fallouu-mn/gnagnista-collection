@@ -7,7 +7,7 @@ import { Etiquette, Vignette } from '../composants/Ligne';
 import { LIEN, Page } from '../composants/Page';
 import { useProduit } from '../donnees';
 import { pluriel } from '../outils';
-import { couverture, enPromo, nomTaille, prixDe, reductionDe, stockTotal } from './calculs';
+import { couverture, enPromo, estFini, nomTaille, prixDe, reductionDe, stockTotal } from './calculs';
 import { useGestes, useStock } from './useGestes';
 
 /** Un article : son stock d'abord, puis tout ce qu'on peut en faire. */
@@ -39,6 +39,7 @@ function Contenu({ p }: { p: ProduitAdmin }) {
           <p className="text-note text-doux">{pluriel(stockTotal(p), 'pièce')} en tout</p>
         </div>
         {!enLigne && <Etiquette ton="gris">{p.statut === 'MASQUE' ? 'Masqué' : 'Brouillon'}</Etiquette>}
+        {estFini(p) && <Etiquette ton="noir"><span lang="en">Sold out</span></Etiquette>}
       </div>
 
       <Stock p={p} />

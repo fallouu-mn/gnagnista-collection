@@ -40,7 +40,8 @@ export function useGestes() {
   const suppression = useAction((p: ProduitAdmin) => admin.supprimerProduit(p.id), {
     change,
     succes: (_, p) => {
-      void aller('/admin/produits', { replace: true });
+      // Depuis la liste, on y reste, avec la recherche en cours.
+      if (location.pathname !== '/admin/produits') void aller('/admin/produits', { replace: true });
       toast({ image: image(p), texte: `${p.nom} est dans la corbeille`, detail: 'Vous avez 30 jours pour remettre cet article', annuler: annulation(change, () => admin.restaurerProduit(p.id, p.statut as Visible)) });
     },
   });

@@ -59,6 +59,29 @@ test('une taille épuisée entre-temps : la commande est refusée avec un messag
   expect(await vendeuse.commandes(prenom)).toHaveLength(0);
 });
 
+test('« Sold out » : visible, impossible à commander, puis achetable dès que la vendeuse remet du stock', async ({ page, vendeuse }) => {
+  const robe = await vendeuse.article({ nom: unique('Robe'), prix: 15000, prixPromo: 12000, stocks: { S: 0, M: 0 } });
+  await page.goto(`/boutique?q=${encodeURIComponent(robe.nom)}`);
+  await expect(page.locator('main [data-carte]')).toContainText('Sold out');
+  await page.goto(`/produit/${robe.slug}`);
+  await expect(page.getByRole('link', { name: 'Me prévenir de son retour' })).toBeVisible();
+  const refus = await page.request.post('/api/orders', {
+    data: { lignes: [{ varianteId: robe.variantes[0]!.id, quantite: 1 }], prenom: 'Khady', mode: 'LIVRAISON', quartier: 'Mermoz', paiement: 'WAVE', totalVu: 12000 },
+  });
+  expect(refus.status()).toBe(409);
+  // La vendeuse passe par la liste de ses produits.
+  const v = vendeuse.page;
+  await v.goto(`/admin/produits?q=${encodeURIComponent(robe.nom)}`);
+  await v.getByRole('link', { name: `Remettre du stock : ${robe.nom}` }).click();
+  await v.getByRole('button', { name: 'Ajouter une pièce, taille M' }).click();
+  await vendeuse.toast('Stock : 0 vers 1');
+  await page.reload();
+  await page.getByRole('button', { name: 'M', exact: true }).click();
+  await expect(page.locator('#reste')).toHaveText('Dernière pièce');
+  await page.getByRole('button', { name: 'Ajouter au panier' }).click();
+  await expect(page.getByTestId('nombre').filter({ visible: true })).toHaveText('1');
+});
+
 test('fermer puis rouvrir le navigateur : le panier est toujours là', async ({ vendeuse, baseURL }, info) => {
   const robe = await vendeuse.article({ nom: unique('Robe'), prix: 15000 });
   const lancer = async () => {

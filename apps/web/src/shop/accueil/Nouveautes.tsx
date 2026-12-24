@@ -1,10 +1,11 @@
-import type { ProduitCarte } from '@gnagnista/shared';
+import type { PageProduits, ProduitCarte } from '@gnagnista/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { requetes } from '../../donnees/requetes';
 import { classes, EcranErreur } from '../../ui';
 import { CarteProduit } from '../composants/CarteProduit';
+import { estFini } from '../composants/Prix';
 import { entree } from '../composants/entree';
 import { Titre } from '../composants/Titre';
 
@@ -13,7 +14,9 @@ const GRILLE = 'relative grid grid-cols-2 gap-x-2.5 gap-y-[26px] min-[861px]:gri
 const PREMIERE = 'col-span-2 row-span-2';
 const PHOTO_PREMIERE = 'aspect-4/5 min-[861px]:aspect-auto min-[861px]:flex-1';
 
-export const useNouveautes = () => useQuery(requetes.produits({ tri: 'nouveautes' }));
+const enStock = (page: PageProduits): PageProduits => ({ ...page, produits: page.produits.filter((p) => !estFini(p)) });
+/** Les derniers articles encore en stock : l'accueil ne montre jamais un article « Sold out ». */
+export const useNouveautes = () => useQuery({ ...requetes.produits({ tri: 'nouveautes' }), select: enStock });
 
 /** Les articles déjà découverts : en revenant d'une fiche, la photo ne repasse pas derrière un rideau. */
 const decouverts = new Set<string>();
@@ -30,7 +33,7 @@ export function Nouveautes() {
         </div>
         {isPending ? <Attente />
           : error ? <EcranErreur message={error.message} reessayer={() => void refetch()} />
-            : !produits?.length ? <p className="py-12 text-xl">Les premiers articles arrivent bientôt.</p>
+            : !produits?.length ? <p className="py-12 text-xl">{data?.total ? 'Tout est vendu pour le moment.' : 'Les premiers articles arrivent bientôt.'}</p>
               : (
                 <ul data-ruban="grille" className={GRILLE}>
                   {produits.map((p, i) => <Nouveaute key={p.id} produit={p} premiere={i === 0} />)}

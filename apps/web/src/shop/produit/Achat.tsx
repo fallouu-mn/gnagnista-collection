@@ -3,11 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useReducedMotion } from 'motion/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Bouton, BoutonExterne, classes, GroupePuces, Puce } from '../../ui';
-import { messageStock } from '../composants/Prix';
+import { estFini, messageStock } from '../composants/Prix';
 import { useReglages } from '../outils';
 import { ajouterAuPanier } from '../panier/ajout';
 import { noter } from '../visites/visites';
-import { choixDeDepart, couleursDe, messagePrevenir, taillesDe } from './choix';
+import { choixDeDepart, couleursDe, messagePrevenir, messageRetour, taillesDe } from './choix';
 
 /** Couleur, taille, stock restant. `children` se place entre le choix et le bouton, qui reste sous le pouce. */
 export function Achat({ produit: p, children }: { produit: ProduitDetail; children: ReactNode }) {
@@ -75,7 +75,9 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
       <p id="reste" role="status" className="min-h-[26px] font-semibold text-vif">{message}</p>
       {children}
       <div data-achat className="sticky bottom-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] z-2 -mx-bord mt-auto bg-blanc px-bord py-3 tablette:bottom-0 tablette:pb-[18px] min-[861px]:mx-0 min-[861px]:px-0">
-        {choisie && choisie.stock <= 0
+        {estFini(p)
+          ? <BoutonExterne variante="noir" large data-prevenir onClick={() => noter('ME_PREVENIR', { produitId: p.id })} href={whatsapp ? lienWhatsApp(whatsapp, messageRetour(p)) : '#'}>Me prévenir de son retour</BoutonExterne>
+          : choisie && choisie.stock <= 0
           ? <BoutonExterne variante="noir" large data-prevenir onClick={() => noter('ME_PREVENIR', { produitId: p.id, detail: detailTaille(choisie.taille) })} href={whatsapp ? lienWhatsApp(whatsapp, messagePrevenir(p, choisie)) : '#'}>Me prévenir sur WhatsApp</BoutonExterne>
           : <Bouton large onClick={mettreAuPanier}>{ajoute ? 'Ajouté ✓' : choisie ? 'Ajouter au panier' : 'Choisissez une taille'}</Bouton>}
       </div>

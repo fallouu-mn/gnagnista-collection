@@ -58,6 +58,19 @@ describe('POST /api/orders', () => {
     const [ligne] = await m.base.orderItem.findMany({ orderBy: { id: 'desc' }, take: 1 });
     expect(ligne!.prixUnitaire).toBe(15000);
   });
+  it('refuse un article « Sold out », même payé par Wave, puis l’accepte dès que du stock revient', async () => {
+    const { categorieId } = await m.base.product.findUniqueOrThrow({ where: { id: robe.id } });
+    const fini = await creerArticle(m.base, { nom: 'Robe finie', categorieId, prix: 9000, stocks: { M: 0 } });
+    const avant = await m.base.order.count();
+    const corps = panier({ totalVu: 9000, lignes: [{ varianteId: fini.taille('M'), quantite: 1 }] });
+    for (const paiement of [null, 'WAVE']) {
+      const refus = await commander<Refus>({ ...corps, paiement });
+      expect([refus.statut, refus.corps.erreur.code, refus.corps.panier.lignes[0]!.stock]).toEqual([409, 'STOCK_INSUFFISANT', 0]);
+    }
+    expect(await m.base.order.count()).toBe(avant);
+    await m.base.variant.update({ where: { id: fini.taille('M') }, data: { stock: 1 } });
+    expect((await commander(corps)).statut).toBe(201);
+  });
   it('répond 409 avec le panier corrigé quand un prix change ou qu’un article part', async () => {
     const avant = await m.base.order.count();
     await m.base.product.update({ where: { id: robe.id }, data: { prix: 16000 } });

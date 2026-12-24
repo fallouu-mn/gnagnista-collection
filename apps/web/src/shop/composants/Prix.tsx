@@ -12,9 +12,13 @@ export function Prix({ produit: p, className }: { produit: Pick<ProduitCarte, 'p
 
 export const reduction = (pourcentage: number) => `−${pourcentage} %`;
 
-/** Ce que dit la pastille : la promo d'abord, sinon le vrai stock. Rien s'il n'y a rien à dire. */
+export const SOLD_OUT = 'Sold out';
+/** Plus aucune pièce, dans aucune taille. L'article reste visible, et redevient achetable dès que la vendeuse remet du stock. */
+export const estFini = (p: Pick<ProduitCarte, 'stockTotal'>) => p.stockTotal <= 0;
+
+/** Ce que dit la pastille : la promo d'abord, sinon le vrai stock. Rien s'il n'y a rien à dire, ou si « Sold out » le dit déjà. */
 export function messagePastille(p: Pick<ProduitCarte, 'pourcentage' | 'stockTotal' | 'seuil'>): string | null {
-  if (p.stockTotal <= 0) return 'Épuisé';
+  if (estFini(p)) return null;
   if (p.pourcentage > 0) return reduction(p.pourcentage);
   return messageStock(p.stockTotal, p.seuil);
 }

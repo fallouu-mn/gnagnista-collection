@@ -18,6 +18,9 @@ export function choixDeDepart(variantes: Variante[]): { couleur: string; taille:
   return { couleur, taille: tailles.length === 1 ? tailles[0]!.taille : null };
 }
 
+/** L'article entier est parti : la cliente demande son retour, sans choisir de taille. */
+export const messageRetour = (p: Pick<ProduitDetail, 'nom'>) => `Bonjour, pouvez-vous me prévenir quand ${p.nom} revient ?`;
+
 /** « rouge » ne se dit que s'il y a plusieurs couleurs. */
 export const messagePrevenir = (p: Pick<ProduitDetail, 'nom' | 'variantes'>, v: Variante) =>
   `Bonjour, pouvez-vous me prévenir quand ${p.nom} revient en ${detailTaille(v.taille)}${couleursDe(p.variantes).length > 1 ? `, ${v.couleur}` : ''} ?`;

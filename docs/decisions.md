@@ -52,7 +52,9 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 ## Finitions décidées le 24 décembre 2026
 
 - **Page `/conditions`** : texte fixe dans le code, repris mot pour mot de la maquette. Il n'est pas modifiable dans l'admin. Lien dans le pied de page. Le lien pour refuser le suivi des visites s'y trouve aussi. Elle est dans le plan du site.
-- **Livraison** : partout dans le monde. Le prix est fixé par le livreur, selon l'endroit : le site n'affiche aucune grille de prix et le total reste « hors livraison ». « Moins de 24 h » vaut pour tout le Sénégal (précisé ensuite par Fallou, le même jour). Le cahier des charges, et un exemple de champ dans `docs/maquette/admin.js`, disent encore « Dakar et banlieue » : c'est cette ligne qui compte, y compris dans `/conditions`.
+- **Livraison** : partout dans le monde. Le prix est fixé par le livreur, selon l'endroit : le site n'affiche aucune grille de prix et le total reste « hors livraison ». « Moins de 24 h » vaut pour tout le Sénégal (précisé ensuite par Fallou, le même jour). Le cahier des charges dit encore « Dakar et banlieue » : c'est cette ligne qui compte, y compris dans `/conditions`.
+- **« Sold out »** : un article en ligne sans aucune pièce, dans aucune taille. Il reste dans la boutique et dans `/promos`, toujours en dernier quel que soit le tri, photo grisée, sans étiquette de promo. Sa fiche propose « Me prévenir de son retour » sur WhatsApp. L'accueil ne le montre ni dans les promos, ni dans les nouveautés, ni dans « À porter à deux ». Rien n'est enregistré : c'est le stock du moment, donc il redevient achetable dès qu'une pièce revient. Une taille vide, quand il en reste d'autres, dit toujours « Épuisé dans cette taille ».
+- **Photo de la fiche** : le cadre part du haut de l'image, à toutes les tailles, pour ne jamais couper la tête.
 - **Champ de livraison** : « Quartier, ou ville et pays ». Toujours obligatoire.
 - **Bouton « Partager »** sur la fiche : partage du téléphone, sinon copie du lien `/produit/:slug`, avec un toast.
 - **Icône** : couronne blanche sur rose, fichiers dans `docs/icones`, et `manifest.webmanifest`.

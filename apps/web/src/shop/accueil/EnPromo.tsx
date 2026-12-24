@@ -4,7 +4,7 @@ import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { requetes } from '../../donnees/requetes';
-import { Prix, reduction } from '../composants/Prix';
+import { estFini, Prix, reduction } from '../composants/Prix';
 import { pluriel } from '../composants/textes';
 import { tirer } from '../composants/tirer';
 import { Titre } from '../composants/Titre';
@@ -12,10 +12,11 @@ import { VideoDouce } from '../composants/VideoDouce';
 import { useAlEcran } from '../outils';
 import { premiereFin, reste } from './rebours';
 
-/** Les promos en cours. Sans promo, la section n'existe pas. */
+/** Les promos en cours, encore en stock. Sans promo, la section n'existe pas. */
 export function EnPromo({ video }: { video?: string }) {
   const { data } = useQuery(requetes.produits({ promo: true }));
-  return data?.produits.length ? <Section produits={data.produits} video={video} /> : null;
+  const produits = data?.produits.filter((p) => !estFini(p));
+  return produits?.length ? <Section produits={produits} video={video} /> : null;
 }
 
 function Section({ produits, video }: { produits: ProduitCarte[]; video?: string }) {

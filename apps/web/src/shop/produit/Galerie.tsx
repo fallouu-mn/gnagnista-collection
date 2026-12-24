@@ -18,7 +18,8 @@ export function Galerie({ photos, nom }: { photos: Photo[]; nom: string }) {
       >
         {photos.map((p, i) => (
           <button key={p.url} type="button" tabIndex={i === courante ? 0 : -1} aria-label={`Agrandir la photo ${i + 1} sur ${photos.length}`} onClick={() => setGrande(p)} className="relative h-full flex-[0_0_100%] cursor-zoom-in snap-start focus-visible:-outline-offset-3">
-            <img data-photo-fiche={i === 0 ? '' : undefined} src={p.url} alt={p.alt} loading={i === 0 ? 'eager' : 'lazy'} width="720" height="960" className="size-full object-cover object-[50%_20%]" />
+            {/* Le cadre part du haut de la photo : la tête n'est jamais coupée. */}
+            <img data-photo-fiche={i === 0 ? '' : undefined} src={p.url} alt={p.alt} loading={i === 0 ? 'eager' : 'lazy'} width="720" height="960" className="size-full object-cover object-top" />
           </button>
         ))}
       </div>

@@ -26,6 +26,7 @@ s{color:var(--soft);font-weight:400}
 .lp{width:48px;height:48px;border-radius:12px;flex:none;object-fit:contain}.lp[src*=wave]{border-radius:50%}.pays button:has(.lp),.pays a:has(.lp){display:flex;align-items:center;gap:16px}.pays i{font-style:normal;min-width:0}.pays i span{display:block}.pt3>span{display:inline-flex;align-items:center;gap:12px}.pt3 .lp{width:40px;height:40px}.fpay span{display:flex;align-items:center;gap:10px;min-height:44px}.fpay .lp{width:30px;height:30px;border-radius:8px}
 .lw{border-radius:50%;background:var(--vif);display:grid;place-items:center}.lw::after{content:"";width:26px;height:26px;background:#fff;-webkit-mask:url(m/whatsapp.svg) center/contain no-repeat;mask:url(m/whatsapp.svg) center/contain no-repeat}@media(max-width:760px){.pays button:has(.lp),.pays a:has(.lp){padding:16px 10px 16px 26px;gap:14px}.pays b{font-size:18px;white-space:nowrap}}
 @media(min-width:761px){footer .w{grid-template-columns:1.2fr 1fr .8fr 1fr!important}footer{padding-bottom:100px!important}}
+.so{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:2;background:#fffffff0;color:#000;font:400 clamp(24px,7vw,34px)/1 Gloock,serif;text-align:center;padding:14px 6px}.fini .im img{filter:grayscale(.85) opacity(.75)}.fini .im{background:#fff}.fini .px,.fini del,.fini s{color:var(--soft)}.so2{align-self:flex-start;background:#000;color:#fff;font-weight:700;padding:6px 16px;border-radius:99px}
 </style></head><body>
 
 <!-- Rideau d'ouverture -->
@@ -242,7 +243,7 @@ const prix=p=>p.o||p.p,EN=()=>P.filter(p=>!p.off),im=(p,n=1)=>p.im?p.im[n-1]||p.
 const D=[{im:'duo1',a:'rouge',b:'marine',pa:'25%,42%',pb:'70%,40%',t:'Rouge et marine'},{im:'duo2',a:'jaune',b:'marron',pa:'24%,44%',pb:'76%,44%',t:'Jaune et cacao'}];
 const px=p=>`<span class="px">${F(prix(p))}${p.o?` <s>${F(p.p)}</s>`:''}</span>`,pct=p=>'−'+Math.round(100-p.o/p.p*100)+' %';
 const rare=p=>stk(p)>0&&stk(p)<=DB.seuil;
-const carte=p=>`<button class="p" data-p="${p.id}"><span class="im">${p.o?`<span class="tag">${pct(p)}</span>`:!stk(p)?'<span class="tag k">Épuisé</span>':rare(p)?`<span class="tag k">Plus que ${stk(p)}</span>`:''}<img src="${im(p)}" alt="${p.n}"><img src="${im(p,2)}" alt="" loading="lazy"></span><b>${p.n}</b>${px(p)}</button>`;
+const carte=p=>`<button class="p${stk(p)?'':' fini'}" data-p="${p.id}"><span class="im">${!stk(p)?'<span class="so">Sold out</span>':p.o?`<span class="tag">${pct(p)}</span>`:rare(p)?`<span class="tag k">Plus que ${stk(p)}</span>`:''}<img src="${im(p)}" alt="${p.n}"><img src="${im(p,2)}" alt="" loading="lazy"></span><b>${p.n}</b>${px(p)}</button>`;
 const T=s=>`<span class="up"><span>${s}</span></span>`;
 
 let duo=0;
@@ -293,7 +294,7 @@ boutique:()=>boutique('Boutique'),promos:()=>boutique('Promos'),
 let cat='Tout',mot='';
 const boutique=t=>`<section class="shop" data-i data-t="${t}"><div class="w"><h1>${T(t)}</h1><div class="outils"><label><input id="cherche" type="search" placeholder="Chercher une robe, une couleur…" aria-label="Chercher un article" value="${esc(mot)}"></label>${t==='Boutique'?`<div class="ch">${['Tout',...CATS].map(c=>`<button data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('')}</div>`:''}</div><div class="gr" id="liste">${liste(t)}</div></div></section>${pied()}`;
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const liste=t=>{const l=EN().filter(p=>(t!=='Promos'||p.o)&&(t==='Promos'||cat==='Tout'||p.c===cat)&&norm(p.n+p.c+p.d).includes(norm(mot))).sort((a,b)=>!!b.o-!!a.o);return l.map(carte).join('')||`<p class="vide" style="grid-column:1/-1">${!mot&&!EN().some(p=>p.c===cat)?`Les premiers articles de la catégorie ${cat} arrivent bientôt.`:'Aucun article trouvé. Essayez un autre mot, ou touchez « Tout ».'}</p>`};
+const liste=t=>{const l=EN().filter(p=>(t!=='Promos'||p.o)&&(t==='Promos'||cat==='Tout'||p.c===cat)&&norm(p.n+p.c+p.d).includes(norm(mot))).sort((a,b)=>!stk(a)-!stk(b)||!!b.o-!!a.o);return l.map(carte).join('')||`<p class="vide" style="grid-column:1/-1">${!mot&&!EN().some(p=>p.c===cat)?`Les premiers articles de la catégorie ${cat} arrivent bientôt.`:'Aucun article trouvé. Essayez un autre mot, ou touchez « Tout ».'}</p>`};
 function refiltre(){const g=$('#liste'),t=$('.shop').dataset.t,av=new Map($$('.p',g).map(e=>[e.dataset.p,e.getBoundingClientRect()]));g.innerHTML=liste(t);if(R)return;
  $$('.p',g).forEach(e=>{const a=av.get(e.dataset.p),b=e.getBoundingClientRect();e.animate(a?[{transform:`translate(${a.x-b.x}px,${a.y-b.y}px)`},{transform:'none'}]:[{transform:'translateY(60px)',clipPath:'inset(100% 0 0)'},{transform:'none',clipPath:'inset(0)'}],{duration:450,easing:E})})}
 
@@ -377,14 +378,14 @@ $('#menub').onclick=()=>menu(!$('#nav').classList.contains('o'));
 /* Fiche produit */
 let pf=null,tl=null;
 function fiche(id,src){pf=G[id];const ks=Object.keys(pf.s);tl=ks.length===1?ks[0]:null;const am=EN().filter(p=>p.id!==id).sort((a,b)=>(b.c===pf.c)-(a.c===pf.c)).slice(0,2);
- $('#fiche').innerHTML=`<button class="ic fx" data-x aria-label="Fermer">${X}</button><div class="gal" tabindex="0" aria-label="Photos"><img src="${im(G[id])}" alt="${pf.n}"><img src="${im(G[id],2)}" alt="${pf.n}, autre vue"></div><div class="det"><h2>${pf.n}</h2>${px(pf)}<p>${pf.d}</p><button class="part" data-part><svg viewBox="0 0 24 24"><path d="M12 15V3.500M7.500 8 12 3.500 16.500 8M5 13v6.500h14V13"/></svg>Partager</button><div><b>Taille</b><div class="sz" style="margin-top:8px">${ks.map(k=>`<button data-s="${k}" class="${pf.s[k]?'':'no'}" aria-pressed="${k===tl}" style="padding:0 14px">${k}</button>`).join('')}</div></div><p class="reste" id="reste" aria-live="polite"></p>
+ $('#fiche').innerHTML=`<button class="ic fx" data-x aria-label="Fermer">${X}</button><div class="gal" tabindex="0" aria-label="Photos"><img src="${im(G[id])}" alt="${pf.n}"><img src="${im(G[id],2)}" alt="${pf.n}, autre vue"></div><div class="det"><h2>${pf.n}</h2>${stk(pf)?'':'<span class="so2">Sold out</span>'}${px(pf)}<p>${pf.d}</p><button class="part" data-part><svg viewBox="0 0 24 24"><path d="M12 15V3.500M7.500 8 12 3.500 16.500 8M5 13v6.500h14V13"/></svg>Partager</button><div><b>Taille</b><div class="sz" style="margin-top:8px">${ks.map(k=>`<button data-s="${k}" class="${pf.s[k]?'':'no'}" aria-pressed="${k===tl}" style="padding:0 14px">${k}</button>`).join('')}</div></div><p class="reste" id="reste" aria-live="polite"></p>
  <details><summary>Guide des tailles (exemple)</summary><table><tr><th>Taille</th><th>Poitrine</th><th>Hanches</th></tr>${[['S','84–88 cm','90–94 cm'],['M','89–94 cm','95–100 cm'],['L','95–101 cm','101–107 cm'],['XL','102–108 cm','108–114 cm']].map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('')}</table></details>
  <div><b>Compléter la tenue</b><div class="gr" style="grid-template-columns:1fr 1fr;margin-top:10px">${am.map(carte).join('')}</div></div><div class="act" id="act"></div></div>`;
  $('#fiche').scrollTop=0;act();ouvre('fiche');
  const pho=src&&$('img',src);if(pho&&!R){const a=pho.getBoundingClientRect(),c=pho.cloneNode();c.className='vol';const cible=()=>{const g=$('#fiche .gal'),b=g.getBoundingClientRect(),m=new DOMMatrix(getComputedStyle($('#fiche')).transform);return{x:b.x,y:b.y-m.m42,w:b.width,h:b.height}},b=cible();c.style.objectPosition='50% 20%';document.body.append(c);
   c.animate([{left:a.x+'px',top:a.y+'px',width:a.width+'px',height:a.height+'px'},{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'}],{duration:480,easing:E,fill:'both'}).onfinish=()=>c.remove()}}
 function act(){const q=tl&&pf.s[tl],r=$('#reste');r.textContent=!tl?'':q===0?'Épuisé dans cette taille':q===1?'Dernière pièce':q<=DB.seuil?`Plus que ${q}`:'';
- $('#act').innerHTML=q===0?`<a class="b n" href="https://wa.me/${DB.tel}?text=${encodeURIComponent(`Bonjour, pouvez-vous me prévenir quand ${pf.n} revient en taille ${tl} ?`)}">Me prévenir sur WhatsApp</a>`:`<button class="b" id="aj">${tl?'Ajouter au panier':'Choisissez une taille'}</button>`}
+ $('#act').innerHTML=q===0||!stk(pf)?`<a class="b n" href="https://wa.me/${DB.tel}?text=${encodeURIComponent(`Bonjour, pouvez-vous me prévenir quand ${pf.n} revient${stk(pf)&&tl?' en taille '+tl:''} ?`)}">${stk(pf)?'Me prévenir sur WhatsApp':'Me prévenir de son retour'}</a>`:`<button class="b" id="aj">${tl?'Ajouter au panier':'Choisissez une taille'}</button>`}
 
 /* Panier */
 let L=mem.get('panier',[]).filter(l=>G[l.id]&&l.t in G[l.id].s),aff=0,vol=mem.get('vol',0),etape=0;

@@ -65,6 +65,22 @@ describe('GET /api/products', () => {
     expect(await noms('?tri=-prix')).toEqual(['Robe Sira', 'Robe Awa léopard', 'Jupe Fama']);
     expect((await m.appeler('/api/products?tri=nimporte&page=-4&prixMin=abc&q=a&q=b')).statut).toBe(200);
   });
+  it('garde un article sans aucune pièce, toujours en dernier, jusqu’au retour du stock', async () => {
+    const { id } = await m.base.category.findUniqueOrThrow({ where: { slug: 'sacs' } });
+    // Le plus récent, le moins cher et en promo : sans la règle, il serait premier dans chaque tri.
+    const fini = await creerArticle(m.base, { nom: 'Sac fini', categorieId: id, prix: 900, prixPromo: 500, stocks: { S: 0, M: 0 }, publieLe: new Date() });
+    await creerArticle(m.base, { nom: 'Sac plein', categorieId: id, prix: 5000, stocks: { S: 0, M: 1 }, publieLe: new Date(Date.now() - 9 * JOUR) });
+    for (const tri of ['promos', 'nouveautes', 'prix']) expect(await noms(`?categorie=sacs&tri=${tri}`)).toEqual(['Sac plein', 'Sac fini']);
+    expect(await noms('?promo=1')).toEqual(['Robe Sira', 'Sac fini']);
+    const proches = async () => (await m.appeler<ProduitDetail>('/api/products/sac-plein')).corps.proches.map((p) => p.nom);
+    expect((await proches()).at(-1)).toBe('Sac fini');
+    const { corps } = await m.appeler<ProduitDetail>('/api/products/sac-fini');
+    expect([corps.stockTotal, corps.variantes.map((v) => v.stock)]).toEqual([0, [0, 0]]);
+    await m.base.variant.update({ where: { id: fini.taille('M') }, data: { stock: 2 } });
+    expect(await noms('?categorie=sacs')).toEqual(['Sac fini', 'Sac plein']);
+    expect((await proches())[0]).toBe('Sac fini');
+    await m.base.product.deleteMany({ where: { categorieId: id } });
+  });
   it('coupe en pages de 24', async () => {
     const { id } = await m.base.category.findUniqueOrThrow({ where: { slug: 'sacs' } });
     await m.base.product.createMany({ data: Array.from({ length: 26 }, (_, i) => ({ nom: `Sac ${i}`, slug: `sac-${i}`, prix: 1000 + i, categorieId: id, statut: 'EN_LIGNE' as const })) });

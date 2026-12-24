@@ -12,6 +12,8 @@ export const enPromo = (p: ProduitAdmin): boolean => p.statut === 'EN_LIGNE' && 
 
 export const couverture = (p: ProduitAdmin): string | null => p.medias.find((m) => m.type === 'PHOTO')?.url ?? null;
 export const stockTotal = (p: ProduitAdmin): number => p.variantes.reduce((s, v) => s + v.stock, 0);
+/** Plus aucune pièce, dans aucune taille : la boutique l'affiche « Sold out ». */
+export const estFini = (p: ProduitAdmin): boolean => p.statut === 'EN_LIGNE' && stockTotal(p) === 0;
 
 export const horsCorbeille = (l: ProduitAdmin[]): ProduitAdmin[] => l.filter((p) => p.statut !== 'ARCHIVE');
 export const corbeille = (l: ProduitAdmin[]): ProduitAdmin[] => l.filter((p) => p.statut === 'ARCHIVE')

@@ -30,6 +30,9 @@ export async function avecEtat(page: Page, changer: (e: ReturnType<typeof etatDe
   await page.addInitScript((texte) => { if (!localStorage.getItem('gc-exemple')) localStorage.setItem('gc-exemple', texte); }, JSON.stringify(etat));
 }
 
+/** Retire toutes les pièces d'un article : il devient « Sold out ». */
+export const vider = (e: ReturnType<typeof etatDepart>, id: string) => e.produits.find((p) => p.id === id)!.variantes.forEach((v) => { v.stock = 0; });
+
 function etatDepart() {
   return {
     v: 1, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [],

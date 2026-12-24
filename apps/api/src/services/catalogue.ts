@@ -55,6 +55,9 @@ const TRI: Record<Tri, (a: ProduitCarte, b: ProduitCarte) => number> = {
   '-prix': (a, b) => b.prixActif - a.prixActif,
 };
 
+/** Sans aucune pièce, un article reste visible, mais après tous les autres. */
+const finiEnDernier = (a: ProduitCarte, b: ProduitCarte) => Number(a.stockTotal <= 0) - Number(b.stockTotal <= 0);
+
 /**
  * Filtre et trie en mémoire : le prix du jour se calcule seulement dans packages/shared, jamais en SQL,
  * et une boutique de quelques centaines d'articles tient largement en mémoire.
@@ -76,7 +79,7 @@ export async function chercherProduits(ctx: Contexte, f: Filtres): Promise<PageP
     (f.prixMin === undefined || c.prixActif >= f.prixMin) && (f.prixMax === undefined || c.prixActif <= f.prixMax) && (!f.promo || c.pourcentage > 0));
 
   // Le tri garde l'ordre de départ en cas d'égalité : du plus récent au plus ancien.
-  trouves.sort(TRI[f.tri]);
+  trouves.sort((a, b) => finiEnDernier(a, b) || TRI[f.tri](a, b));
   const pages = Math.max(1, Math.ceil(trouves.length / PAR_PAGE));
   const page = Math.min(f.page, pages);
   return { produits: trouves.slice((page - 1) * PAR_PAGE, page * PAR_PAGE), total: trouves.length, page, pages };
@@ -88,10 +91,10 @@ export async function lireProduit(ctx: Contexte, slug: string): Promise<ProduitD
   if (!p) throw introuvable('Cet article n’est plus en vente.');
   const [tenue, autres, { seuilStock }] = await Promise.all([
     lireEnLigne(ctx, { id: { in: p.lies.map((l) => l.cibleId) } }),
-    base.product.findMany({ where: { statut: 'EN_LIGNE', id: { not: p.id } }, select: { id: true, categorieId: true }, orderBy: [{ publieLe: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }] }),
+    base.product.findMany({ where: { statut: 'EN_LIGNE', id: { not: p.id } }, select: { id: true, categorieId: true, variantes: { where: { stock: { gt: 0 } }, select: { id: true }, take: 1 } }, orderBy: [{ publieLe: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }] }),
     lireReglages(base),
   ]);
-  const idsProches = autres.sort((a, b) => Number(b.categorieId === p.categorieId) - Number(a.categorieId === p.categorieId)).slice(0, 4).map((x) => x.id);
+  const idsProches = autres.sort((a, b) => b.variantes.length - a.variantes.length || Number(b.categorieId === p.categorieId) - Number(a.categorieId === p.categorieId)).slice(0, 4).map((x) => x.id);
   const proches = await lireEnLigne(ctx, { id: { in: idsProches } });
 
   const maintenant = ctx.maintenant();
@@ -101,7 +104,7 @@ export async function lireProduit(ctx: Contexte, slug: string): Promise<ProduitD
     ...carte(p), photos: photos(ctx, p), description: p.description, matiere: p.matiere,
     variantes: p.variantes.map(({ id, taille, couleur, codeCouleur, stock }) => ({ id, taille, couleur, codeCouleur, stock })),
     guideTailles: p.categorie.guideTailles as LigneGuide[] | null,
-    tenue: dansLOrdre(p.lies.map((l) => l.cibleId), tenue),
+    tenue: dansLOrdre(p.lies.map((l) => l.cibleId), tenue).sort(finiEnDernier),
     proches: dansLOrdre(idsProches, proches),
   };
 }

@@ -9,7 +9,8 @@ import { LIEN, Page } from '../composants/Page';
 import { Recherche } from '../composants/Recherche';
 import { useFiltres } from '../composants/useFiltres';
 import { requetes } from '../donnees';
-import { chercher, corbeille, couverture, enPromo, horsCorbeille, prixDe, reductionDe, stockTotal } from './calculs';
+import { chercher, corbeille, couverture, enPromo, estFini, horsCorbeille, prixDe, reductionDe, stockTotal } from './calculs';
+import { useGestes } from './useGestes';
 
 export function Produits() {
   const produits = useQuery(requetes.produits());
@@ -52,11 +53,25 @@ export function Produits() {
 function LigneProduit({ p }: { p: ProduitAdmin }) {
   const promo = enPromo(p);
   const stock = stockTotal(p);
+  const fini = estFini(p);
   return (
     <Ligne
       vers={`/admin/produits/${p.id}`} image={couverture(p)} titre={p.nom}
-      details={[`${fcfa(prixDe(p))}${promo ? ' en promo' : ''}`, stock ? `${stock} en stock` : 'Épuisé']}
-      fin={p.statut === 'MASQUE' ? <Etiquette ton="gris">Masqué</Etiquette> : p.statut === 'BROUILLON' ? <Etiquette ton="gris">Brouillon</Etiquette> : promo && <Etiquette>−{reductionDe(p)} %</Etiquette>}
+      details={[`${fcfa(prixDe(p))}${promo ? ' en promo' : ''}`, stock ? `${stock} en stock` : 'Plus aucune pièce']}
+      fin={p.statut === 'MASQUE' ? <Etiquette ton="gris">Masqué</Etiquette> : p.statut === 'BROUILLON' ? <Etiquette ton="gris">Brouillon</Etiquette> : fini ? <Etiquette ton="noir"><span lang="en">Sold out</span></Etiquette> : promo && <Etiquette>−{reductionDe(p)} %</Etiquette>}
+      actions={fini && <GestesFini p={p} />}
     />
+  );
+}
+
+/** Un article « Sold out » se règle depuis la liste. Masquer et supprimer s'annulent dans leur message. */
+function GestesFini({ p }: { p: ProduitAdmin }) {
+  const { changerStatut, supprimer, enCours } = useGestes();
+  return (
+    <>
+      <Link to={`/admin/produits/${p.id}`} aria-label={`Remettre du stock : ${p.nom}`} className={LIEN}>Remettre du stock</Link>
+      <button type="button" disabled={enCours} aria-label={`Masquer : ${p.nom}`} onClick={() => changerStatut({ p, vers: 'MASQUE' })} className={LIEN}>Masquer</button>
+      <button type="button" disabled={enCours} aria-label={`Supprimer : ${p.nom}`} onClick={() => supprimer(p)} className={`${LIEN} text-erreur`}>Supprimer</button>
+    </>
   );
 }

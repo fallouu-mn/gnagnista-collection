@@ -1,5 +1,5 @@
 import {
-  detailTaille, lienWhatsApp, messageCommande, NouvelleCommandeSchema, optionPaiement, type PanierCorrige, prixActif, type ProduitAdmin, promoActive,
+  detailTaille, lienWhatsApp, messageCommande, NouvelleCommandeSchema, optionPaiement, type PanierCorrige, prixActif, type ProduitAdmin, type ProduitCarte, promoActive,
   reference, total,
 } from '@gnagnista/shared';
 import { versCarte, versDetail } from '@gnagnista/shared/exemples';
@@ -10,6 +10,9 @@ import { attendre, type CommandeGardee, ecrire, type Etat, introuvable, lire, no
 const PAR_PAGE = 24;
 const sansAccent = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const enLigne = (e: Readonly<Etat>) => e.produits.filter((p) => p.statut === 'EN_LIGNE');
+const enStock = (p: ProduitAdmin) => p.variantes.some((v) => v.stock > 0);
+/** Sans aucune pièce, un article passe après tous les autres. */
+const finiEnDernier = (a: ProduitCarte, b: ProduitCarte) => Number(a.stockTotal <= 0) - Number(b.stockTotal <= 0);
 const dates = (p: ProduitAdmin) => ({
   prix: p.prix, prixPromo: p.prixPromo, promoDebut: p.promoDebut ? new Date(p.promoDebut) : null, promoFin: p.promoFin ? new Date(p.promoFin) : null,
 });
@@ -62,6 +65,8 @@ export const boutiqueExemple: ApiBoutique = {
         && (!f.promo || carte.pourcentage > 0));
     const recent = (a: ProduitAdmin, b: ProduitAdmin) => (b.publieLe ?? '').localeCompare(a.publieLe ?? '');
     trouves.sort((a, b) => {
+      const fini = finiEnDernier(a.carte, b.carte);
+      if (fini) return fini;
       if (f.tri === 'prix') return a.carte.prixActif - b.carte.prixActif || recent(a.p, b.p);
       if (f.tri === '-prix') return b.carte.prixActif - a.carte.prixActif || recent(a.p, b.p);
       if (f.tri === 'nouveautes') return recent(a.p, b.p);
@@ -76,7 +81,12 @@ export const boutiqueExemple: ApiBoutique = {
     const e = lire();
     const p = enLigne(e).find((x) => x.slug === slug);
     if (!p) throw introuvable('Cet article n’est plus en vente.');
-    return versDetail(p, enLigne(e), e.categories, e.reglages.seuilStock);
+    const detail = (parmi: ProduitAdmin[]) => versDetail(p, parmi, e.categories, e.reglages.seuilStock);
+    const tous = enLigne(e);
+    return {
+      ...detail(tous), tenue: detail(tous).tenue.sort(finiEnDernier),
+      proches: [...detail(tous.filter(enStock)).proches, ...detail(tous.filter((x) => !enStock(x))).proches].slice(0, 4),
+    };
   }),
 
   categories: () => attendre(() => {

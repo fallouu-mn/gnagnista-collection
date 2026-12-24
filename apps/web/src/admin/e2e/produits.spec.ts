@@ -9,7 +9,7 @@ test('la liste montre l’état de chaque article et se cherche', async ({ page 
   await expect(ligne(page, 'Ensemble Sira rouge')).toContainText('20 000 FCFA en promo');
   await expect(ligne(page, 'Ensemble Sira rouge')).toContainText('−20 %');
   await expect(ligne(page, 'Robe Awa')).toContainText('Masqué');
-  await expect(ligne(page, 'Ensemble Mame cacao')).toContainText('Épuisé');
+  await expect(page.getByRole('link', { name: /^Ensemble Mame cacao/ })).toContainText('Sold out');
   await verifierEcran(page);
   await capture(page, '02-produits');
   await page.getByRole('searchbox', { name: 'Chercher un produit' }).fill('leopard');
@@ -95,6 +95,40 @@ test('supprimer, annuler, puis remettre depuis la corbeille', async ({ page }) =
   await page.getByRole('button', { name: 'Remettre Robe Awa léopard' }).click();
   await toastDit(page, 'L’article est masqué');
   await expect(page.getByText('La corbeille est vide.')).toBeVisible();
+});
+
+test('« Sold out » : remettre du stock, masquer ou supprimer depuis la liste', async ({ page }) => {
+  await ouvrir(page, '/admin/produits?q=mame', (e) => { for (const id of ['ex-jaune', 'ex-marron']) e.produits.find((p) => p.id === id)!.variantes.forEach((v) => { v.stock = 0; }); });
+  const cacao = page.getByRole('link', { name: /^Ensemble Mame cacao/ });
+  const jaune = page.getByRole('link', { name: /^Ensemble Mame jaune/ });
+  // Il est en promo, mais « Sold out » passe devant.
+  await expect(jaune).toContainText('Sold out');
+  await expect(jaune).not.toContainText('−15 %');
+  await verifierEcran(page);
+  await capture(page, '02-sold-out');
+
+  await page.getByRole('button', { name: 'Masquer : Ensemble Mame cacao' }).click();
+  await toastDit(page, 'Ensemble Mame cacao n’est plus en ligne');
+  await expect(cacao).toContainText('Masqué');
+  await annuler(page);
+  await expect(cacao).toContainText('Sold out');
+
+  await page.getByRole('button', { name: 'Supprimer : Ensemble Mame cacao' }).click();
+  await toastDit(page, 'Ensemble Mame cacao est dans la corbeille');
+  await expect(cacao).toHaveCount(0);
+  await expect(page).toHaveURL('/admin/produits?q=mame');
+  await annuler(page);
+  await expect(cacao).toContainText('Sold out');
+
+  await page.getByRole('link', { name: 'Remettre du stock : Ensemble Mame jaune' }).click();
+  await titre(page, 'Stock');
+  await expect(page.getByRole('main')).toContainText('Sold out');
+  await page.getByRole('button', { name: 'Ajouter une pièce, taille unique' }).click();
+  await expect(page.getByRole('status', { name: 'Stock, taille unique' })).toHaveText('1');
+  await expect(page.getByRole('main')).not.toContainText('Sold out');
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await expect(jaune).toContainText('1 en stock');
+  await expect(jaune).toContainText('−15 %');
 });
 
 test('une boutique vide invite à commencer', async ({ page }) => {

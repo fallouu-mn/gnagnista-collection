@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avecFiltre, lireFiltres, nombreActifs, trierTailles } from '../catalogue/filtres';
-import { messagePastille, messageStock } from '../composants/Prix';
+import { estFini, messagePastille, messageStock } from '../composants/Prix';
 
 const lire = (t: string) => lireFiltres(new URLSearchParams(t));
 
@@ -33,8 +33,10 @@ describe('pastille', () => {
     expect(messageStock(1, 0)).toBe('Dernière pièce');
     expect(messageStock(0, 2)).toBeNull();
   });
-  it('dit « Épuisé » avant la promo', () => {
-    expect(messagePastille({ pourcentage: 20, stockTotal: 0, seuil: 2 })).toBe('Épuisé');
+  it('se tait sur un article « Sold out », même en promo', () => {
+    expect(messagePastille({ pourcentage: 20, stockTotal: 0, seuil: 2 })).toBeNull();
+    expect(estFini({ stockTotal: 0 })).toBe(true);
+    expect(estFini({ stockTotal: 1 })).toBe(false);
     expect(messagePastille({ pourcentage: 20, stockTotal: 1, seuil: 2 })).toBe('−20 %');
     expect(messagePastille({ pourcentage: 0, stockTotal: 9, seuil: 2 })).toBeNull();
   });

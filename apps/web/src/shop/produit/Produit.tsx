@@ -6,7 +6,7 @@ import { requetes } from '../../donnees/requetes';
 import { ErreurAffichable } from '../../donnees/transport';
 import { BoutonLien, EcranErreur, Icone, toast } from '../../ui';
 import { CarteProduit } from '../composants/CarteProduit';
-import { Prix, reduction } from '../composants/Prix';
+import { estFini, Prix, reduction, SOLD_OUT } from '../composants/Prix';
 import { Titre } from '../composants/Titre';
 import { noter } from '../visites/visites';
 import { Achat } from './Achat';
@@ -30,6 +30,8 @@ export function Produit() {
 
 function Fiche({ produit: p, complet }: { produit: ProduitDetail; complet: boolean }) {
   useEffect(() => noter('PRODUIT_VU', { produitId: p.id }), [p.id]);
+  const fini = estFini(p);
+  const enPromo = p.pourcentage > 0 && !fini;
   const proches = p.proches.filter((x) => !p.tenue.some((t) => t.id === x.id));
   return (
     <>
@@ -41,10 +43,11 @@ function Fiche({ produit: p, complet }: { produit: ProduitDetail; complet: boole
         </div>
         <div data-entre className="flex flex-col gap-[18px] px-bord pt-6 min-[861px]:min-h-[calc(100svh-116px)] min-[861px]:px-0">
           <h1 className="text-[clamp(34px,4vw,52px)]">{p.nom}</h1>
+          {fini && <span lang="en" className="self-start rounded-full bg-noir px-4 py-1.5 font-bold text-blanc">{SOLD_OUT}</span>}
           <div className="cote-musique flex flex-wrap items-center gap-x-4 gap-y-1">
             <Prix produit={p} />
-            {p.pourcentage > 0 && <span className="rounded-full bg-vif px-[11px] py-[3px] text-note font-bold text-blanc">{reduction(p.pourcentage)}</span>}
-            {p.pourcentage > 0 && p.promoFin && <span className="text-note text-doux">Jusqu’au {new Date(p.promoFin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>}
+            {enPromo && <span className="rounded-full bg-vif px-[11px] py-[3px] text-note font-bold text-blanc">{reduction(p.pourcentage)}</span>}
+            {enPromo && p.promoFin && <span className="text-note text-doux">Jusqu’au {new Date(p.promoFin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>}
           </div>
           {!complet ? <AttenteDetails /> : (
             <>
