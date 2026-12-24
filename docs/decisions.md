@@ -39,7 +39,9 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Vidéo d'un article et « mise en avant »** : pas avant l'ouverture. Les champs restent dans le contrat, mais ni la fiche de l'admin, ni la boutique, ni le serveur ne les montrent. Une vidéo déjà enregistrée est conservée.
 - **Vidéo d'accueil** : 15 secondes et 60 Mo au plus.
 - **Prix d'une promo en pourcentage** : `prixReduit` de `packages/shared` est le seul calcul, arrondi au franc. Le serveur l'enregistre, l'admin le montre avant.
-- **Rideau d'arrivée** : `apps/web/public/rideau.js` le pose avant le chargement du site, la boutique le lève. L'animation couvre l'attente au lieu de s'y ajouter. L'affiche de l'accueil est mise dans la page par le serveur, et gardée une minute en mémoire.
+- **Rideau d'arrivée** : 1,8 s au plus (logo 1,1 s, montée 0,7 s), une seule fois par visite. Cela remplace les 2,8 s du cahier des charges. `apps/web/public/rideau.js` le pose et le lève seul, même si le code du site tarde. L'image principale part en premier, annoncée par le serveur ; les vidéos attendent qu'elle soit là et que le rideau soit parti.
+- **Vidéos d'accueil sur tablette** : une seule à la fois, comme sur téléphone. Les trois volets côte à côte commencent à 1024 px. Sur une tablette couchée, une seule vidéo joue.
+- **Prisma** : on reste en 7.10.1. `npm audit` signale `effect` et `mysql2`, qui viennent de l'outil en ligne de commande `prisma`. Vérifié dans le serveur en marche : ni `prisma`, ni `effect`, ni `mysql2` ne sont chargés. **À revoir après l'ouverture**, avec le passage à Prisma 8.
 
 ## Sujets sensibles
 
@@ -49,10 +51,11 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 
 ## Finitions décidées le 24 décembre 2026
 
-- **Page `/conditions`** : texte fixe dans le code, repris mot pour mot de la maquette. Il n'est pas modifiable dans l'admin. Lien dans le pied de page. Le lien pour refuser le suivi des visites s'y trouve aussi.
-- **Livraison** : partout dans le monde. Le prix est fixé par le livreur, selon l'endroit : le site n'affiche aucune grille de prix et le total reste « hors livraison ». « Moins de 24 h » vaut pour tout le Sénégal (précisé ensuite par Fallou, le même jour). La maquette et le cahier des charges disent encore « Dakar et banlieue » : c'est cette ligne qui compte, y compris dans `/conditions`.
+- **Page `/conditions`** : texte fixe dans le code, repris mot pour mot de la maquette. Il n'est pas modifiable dans l'admin. Lien dans le pied de page. Le lien pour refuser le suivi des visites s'y trouve aussi. Elle est dans le plan du site.
+- **Livraison** : partout dans le monde. Le prix est fixé par le livreur, selon l'endroit : le site n'affiche aucune grille de prix et le total reste « hors livraison ». « Moins de 24 h » vaut pour tout le Sénégal (précisé ensuite par Fallou, le même jour). Le cahier des charges, et un exemple de champ dans `docs/maquette/admin.js`, disent encore « Dakar et banlieue » : c'est cette ligne qui compte, y compris dans `/conditions`.
 - **Champ de livraison** : « Quartier, ou ville et pays ». Toujours obligatoire.
 - **Bouton « Partager »** sur la fiche : partage du téléphone, sinon copie du lien `/produit/:slug`, avec un toast.
 - **Icône** : couronne blanche sur rose, fichiers dans `docs/icones`, et `manifest.webmanifest`.
 - **Mot de passe oublié** : plus tard, après l'ouverture. **Taille portée sur la photo** : abandonné.
-- **Bouton Musique** : à droite sur la fiche produit, au téléphone seulement, pour ne cacher ni le prix, ni les tailles, ni le bouton d'achat. Partout ailleurs, en bas à gauche.
+- **Bouton Musique** : à droite sur la fiche produit, au téléphone et sur tablette, pour ne cacher ni le prix, ni les tailles, ni le bouton d'achat. Partout ailleurs, en bas à gauche. Le pied de page lui laisse la place, pour que la signature reste lisible.
+- **Logos Wave et Orange Money** : `apps/web/public/paiement/pay-wave.webp` et `pay-om.webp`, utilisés tels quels, sans filtre ni autre couleur. Un seul composant, `LogoPaiement`, sert au choix du paiement, au panneau, au pied de page et aux commandes de l'admin.

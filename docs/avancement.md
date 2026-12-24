@@ -146,7 +146,9 @@ Commencée le 24 décembre 2026, branche `admin`.
 - `admin` et `boutique` sont dans `main`. Le site marche avec le vrai serveur (`npm run recette`), sans données d’exemple.
 - « À porter à deux » montre deux articles reliés par « Compléter la tenue », en stock et avec photo. Sans lien, la section disparaît.
 - Le serveur envoie bien une adresse lisible pour les vidéos d’accueil, vérifié avec un faux Cloudinary.
-- Neon : les zones livrées, le délai et les horaires sont écrits dans les réglages. Rien d’autre n’a changé dans cette ligne.
+- Neon : zones « Partout dans le monde », délai « En moins de 24 h au Sénégal », prix « Fixé par le livreur, selon l’endroit », horaires, et la première vidéo mène à la robe Awa léopard. Le reste des réglages est identique, vérifié dans la même transaction.
+- Logos de Wave et d’Orange Money : choix du paiement, panneau, pied de page, liste et détail des commandes de l’admin.
+- Un second lien ouvert dans le même onglet commence en haut de la page. Avant, il reprenait la position de la page précédente.
 - Le code du site part compressé en brotli.
 - Le rideau (`apps/web/public/rideau.js`) et l’affiche de l’accueil arrivent avec la page, avant le code du site.
 
@@ -170,7 +172,9 @@ Ce qui demande un vrai téléphone, ou une vraie personne :
 - L’essai par 3 clientes sans aide
 - Toute la liste sur un Android et sur un iPhone
 
-Résultat : 27 essais sur 27. Avec les données d’exemple (`npm run e2e`) : 366 parcours réussis, 1 ignoré, 1 échec. Cet échec, « retirer puis Annuler » à 1280 px, ne revient pas en 12 essais de suite : le message avait expiré pendant que le PC était surchargé.
+Résultat : 27 essais sur 27. Avec les données d’exemple (`npm run e2e`) : 402 parcours réussis, aucun échec, 4 sautés car ils visent une autre taille d’écran.
+
+« Retirer puis Annuler » à 1280 px : c’était un défaut du site, pas du PC. Au premier ajout, la photo vole vers le panier, puis « est dans votre panier » s’affiche. Si l’article venait d’être retiré, ce message effaçait « Annuler ». Un PC lent rendait le cas visible. Corrigé dans `Toasts.tsx` et `ajout.ts`, avec deux tests qui échouent sur l’ancien code.
 
 **Performance**, sur le PC de travail (Core i5-5300U, autres programmes ouverts)
 
@@ -178,20 +182,20 @@ Résultat : 27 essais sur 27. Avec les données d’exemple (`npm run e2e`) : 36
 | --- | --- | --- | --- |
 | Accueil à 390 px, processeur ralenti 4 fois, page ouverte | 30 img/s | 59 img/s | 60 |
 | Accueil à 390 px, pendant le défilement | 56 img/s | 56 img/s | 60 |
-| Accueil à 820 px, page ouverte | 28 img/s (session A) | 30 img/s | 60 |
-| Lighthouse mobile, accueil | 73 | 64, 65 et 72 | 85, **non atteint** |
-| Lighthouse mobile, boutique | 55 | 87 | 85 |
-| Lighthouse mobile, fiche produit | non mesuré | 88 | 85 |
-| Image principale de l’accueil, rideau retiré, 4G lente réelle | non mesuré | 2,1 s | 2,5 s |
-| Image principale de l’accueil, avec le rideau | non mesuré | 2,7 s | 2,5 s, **non atteint** |
+| Accueil à 820 px, page ouverte | 30 img/s | 53 img/s | 60 |
+| Lighthouse mobile, accueil | 46 à 72 selon l’essai | 81, 81, 83, puis 70, 79, 83, 81 | 80 |
+| Lighthouse mobile, boutique | 87 | 90 | 85 |
+| Lighthouse mobile, fiche produit | 88 | 76 et 78 | 85, **non atteint** |
+| Image principale de l’accueil, selon Lighthouse | 4,6 à 5,1 s | 2,1 à 2,7 s, une fois 4,0 s | 2,5 s |
+| Durée du rideau | 2,8 s | 1,8 s | 1,8 s |
 
-- La note de l’accueil n’est pas comparable avant et après : Lighthouse s’arrêtait sur le logo du rideau, il compte maintenant l’affiche dévoilée après l’animation. Le rideau de 2,8 s, voulu par le cahier, coûte des points.
+- « Avant » : le site au commit `685f937`, mesuré sur le même PC. Lighthouse compte l’image principale dès qu’elle est posée sous le rideau ; la cliente la voit quand il monte, entre 1,1 et 1,8 s.
+- La fiche produit perd des points : l’ancien rideau, plus long, cachait le chargement de sa photo à Lighthouse. La photo et l’article partent maintenant avec la page. Pour aller plus loin, alléger le code du site.
 - D’un essai à l’autre, le blocage mesuré varie du simple au double sur ce PC. À refaire en ligne avec PageSpeed Insights.
-- À 820 px, trois vidéos jouent à la fois, comme dans la maquette : c’est ce qui limite. Pour aller plus vite, n’en jouer qu’une.
 - Lighthouse 13.9.1 échoue (`NO_NAVSTART`) sur toute page qui porte `Cross-Origin-Opener-Policy`. L’en-tête reste sur le site ; il est retiré par un relais local, pour la mesure seulement.
 - La boutique ne demande aucun fichier de l’admin : vérifié sur le réseau.
 
-**Sécurité** : routes admin, jetons, limites, textes échappés et historique du dépôt relus, sans problème relevé. `npm audit --omit=dev` signale 4 alertes « high » dans `effect` et `mysql2`, dépendances de l’outil `prisma` 7.10.1, version imposée. Le serveur en marche ne semble pas s’en servir. La correction proposée passe à Prisma 8 : à décider.
+**Sécurité** : routes admin, jetons, limites, textes échappés et historique du dépôt relus, sans problème relevé. `npm audit --omit=dev` signale 4 alertes « high » dans `effect` et `mysql2`, dépendances de l’outil `prisma` 7.10.1, version imposée. Le serveur en marche ne les charge pas (vérifié). On reste en 7.10.1, à revoir après l’ouverture.
 
 **Reste à faire**
 - Envoyer une vraie photo sur Cloudinary puis l’effacer : les clés ne sont pas dans `.env`.
