@@ -25,6 +25,7 @@ const appli = (c: CommandeAdmin) => (c.paiement ? NOM_MOYEN[c.paiement] : 'votre
 function Detail({ c }: { c: CommandeAdmin }) {
   const cache = useQueryClient();
   const annulation = useAnnulation();
+  const { data: avis } = useQuery({ ...requetes.avis(), enabled: c.statut === 'LIVREE', select: (l) => l.find((a) => a.commandeId === c.id) });
   const { lancer, enCours } = useAction(({ vers }: { vers: Statut; dit: string }) => admin.changerStatut(c.id, vers), {
     change: CHANGE,
     succes: (apres, { vers, dit }) => {
@@ -57,8 +58,8 @@ function Detail({ c }: { c: CommandeAdmin }) {
       actions: <>{bouton('Annuler', 'ANNULEE', 'annulée, les articles reviennent en stock', 'contour')}{bouton('Livrée', 'LIVREE', 'livrée')}</>,
     },
     LIVREE: {
-      note: 'Pensez à demander un avis à la cliente.',
-      actions: <BoutonLien to={`/admin/temoignages/nouveau?commande=${c.id}`}>Ajouter son avis</BoutonLien>,
+      note: avis ? 'Vous avez déjà noté son avis.' : 'Pensez à demander un avis à la cliente.',
+      actions: avis ? <BoutonLien to={`/admin/temoignages/${avis.id}`}>Voir son avis</BoutonLien> : <BoutonLien to={`/admin/temoignages/nouveau?commande=${c.id}`}>Ajouter son avis</BoutonLien>,
     },
     ANNULEE: { note: 'Cette commande ne compte pas dans vos ventes.', actions: bouton('Rouvrir', 'NOUVELLE', 'rouverte', 'noir') },
   } satisfies Record<Statut, { note: ReactNode; actions: ReactNode }>)[c.statut];

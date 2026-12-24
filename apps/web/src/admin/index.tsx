@@ -20,6 +20,8 @@ import { Produit } from './produits/Produit';
 import { Produits } from './produits/Produits';
 import { Promos } from './promos/Promos';
 import { ReglerPromo } from './promos/ReglerPromo';
+import { ModifierAvis, NouvelAvisClient } from './temoignages/Avis';
+import { Temoignages } from './temoignages/Temoignages';
 
 /** Entrée de l'espace vendeuse. Sans session, la page de connexion prend la place de tous les écrans. */
 export function Admin() {
@@ -44,6 +46,9 @@ export function Admin() {
         <Route path="categories" element={<Categories />} />
         <Route path="categories/:id" element={<Categorie />} />
         <Route path="apropos" element={<PageApropos />} />
+        <Route path="temoignages" element={<Temoignages />} />
+        <Route path="temoignages/nouveau" element={<NouvelAvisClient />} />
+        <Route path="temoignages/:id" element={<ModifierAvis />} />
         <Route path="plus" element={<Plus />} />
         <Route path="*" element={<Introuvable />} />
       </Route>
