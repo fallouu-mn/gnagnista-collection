@@ -1,4 +1,4 @@
-import { type Moyen, NouvelleCommandeSchema } from '@gnagnista/shared';
+import type { Moyen } from '@gnagnista/shared';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -6,12 +6,6 @@ export interface Infos { prenom: string; quartier: string; mode: 'LIVRAISON' | '
 
 /** Déjà remplies à la commande suivante. */
 export const useInfos = create<Infos>()(persist(() => ({ prenom: '', quartier: '', mode: 'LIVRAISON' as Infos['mode'] }), { name: 'gc-infos', version: 1 }));
-
-/** Les messages sont ceux du serveur : le même schéma vérifie des deux côtés. */
-export function erreursInfos(infos: Infos): Partial<Record<'prenom' | 'quartier', string>> {
-  const lu = NouvelleCommandeSchema.safeParse({ ...infos, lignes: [{ varianteId: '-', quantite: 1 }], paiement: null, totalVu: 0 });
-  return lu.success ? {} : Object.fromEntries(lu.error.issues.map((i) => [i.path[0], i.message]).reverse());
-}
 
 /** La commande en cours sur cet appareil. Le jeton prouve qu'elle est à elle : sans lui, le serveur ne répond pas. */
 export interface CommandeEnCours {

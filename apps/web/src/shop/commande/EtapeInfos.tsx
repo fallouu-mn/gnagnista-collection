@@ -1,22 +1,31 @@
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Bouton, Champ, classes } from '../../ui';
 import { useReglages } from '../outils';
-import { allerA, erreursInfos, type Infos, useInfos } from './store';
+import { allerA, type Infos, useInfos } from './store';
+import type { ErreursInfos } from './verifier';
+
+type Verifier = (infos: Infos) => ErreursInfos;
+/** Connexion coupée : on laisse passer, le serveur vérifie la commande avec le même schéma. */
+const charger = (): Promise<Verifier> => import('./verifier').then((m) => m.erreursInfos, () => () => ({}));
 
 export function EtapeInfos() {
   const garde = useInfos();
   const reglages = useReglages();
   // La vendeuse peut arrêter le retrait : l'ancien choix de l'appareil ne compte plus.
   const infos: Infos = reglages?.retrait ? garde : { ...garde, mode: 'LIVRAISON' };
-  const [essaye, setEssaye] = useState(false);
+  // Connu dès le premier essai : les messages s'effacent ensuite pendant la frappe.
+  const [verifier, setVerifier] = useState<Verifier | null>(null);
   const formulaire = useRef<HTMLFormElement>(null);
-  const erreurs = essaye ? erreursInfos(infos) : {};
+  const erreurs = verifier?.(infos) ?? {};
   const retrait = infos.mode === 'RETRAIT';
 
-  const continuer = (e: FormEvent) => {
+  useEffect(() => { void charger(); }, []);
+
+  const continuer = async (e: FormEvent) => {
     e.preventDefault();
-    setEssaye(true);
-    const manque = erreursInfos(infos);
+    const verification = await charger();
+    setVerifier(() => verification);
+    const manque = verification(infos);
     const premier = manque.prenom ? 'prenom' : manque.quartier ? 'quartier' : null;
     if (premier) formulaire.current!.querySelector<HTMLInputElement>(`[name=${premier}]`)?.focus();
     else {
@@ -26,7 +35,7 @@ export function EtapeInfos() {
   };
 
   return (
-    <form ref={formulaire} noValidate onSubmit={continuer} className="grid gap-3.5">
+    <form ref={formulaire} noValidate onSubmit={(e) => { void continuer(e); }} className="grid gap-3.5">
       {reglages?.retrait && (
         <div role="group" aria-label="Livraison ou retrait" className="grid grid-cols-2 gap-2.5">
           <Mode actif={!retrait} choisir={() => useInfos.setState({ mode: 'LIVRAISON' })} titre="Livraison" detail={reglages.apropos.delai || 'À convenir'} />

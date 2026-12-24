@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } });
-const { aRappeler, erreursInfos } = await import('../commande/store');
+const { aRappeler } = await import('../commande/store');
+const { erreursInfos } = await import('../commande/verifier');
 const { messageDuLien, morceaux, notesDePrix } = await import('../commande/changements');
 const { retirerCommandees, usePanier } = await import('../panier/store');
 
