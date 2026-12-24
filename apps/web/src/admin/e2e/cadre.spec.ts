@@ -77,6 +77,7 @@ test('la cloche compte les alertes, et une alerte lue perd son point', async ({ 
 });
 
 test('une commande passée pendant le travail glisse à l’écran en 30 secondes au plus', async ({ page }) => {
+  test.skip(!!process.env.ADMIN_URL, 'Ce test importe le code source : il demande le serveur de développement.');
   await page.clock.install();
   await ouvrir(page, '/admin/plus');
   await page.clock.runFor(1000);

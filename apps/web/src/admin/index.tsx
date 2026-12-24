@@ -9,6 +9,9 @@ import { Plus } from './cadre/Plus';
 import { useSurveillance } from './cadre/session';
 import { Page } from './composants/Page';
 import { messageErreur, requetes } from './donnees';
+import { Corbeille } from './produits/Corbeille';
+import { Produit } from './produits/Produit';
+import { Produits } from './produits/Produits';
 
 /** Entrée de l'espace vendeuse. Sans session, la page de connexion prend la place de tous les écrans. */
 export function Admin() {
@@ -21,6 +24,9 @@ export function Admin() {
       <Route element={<Cadre />}>
         <Route index element={<TableauDeBord />} />
         <Route path="alertes" element={<Alertes />} />
+        <Route path="produits" element={<Produits />} />
+        <Route path="produits/corbeille" element={<Corbeille />} />
+        <Route path="produits/:id" element={<Produit />} />
         <Route path="plus" element={<Plus />} />
         <Route path="*" element={<Introuvable />} />
       </Route>
