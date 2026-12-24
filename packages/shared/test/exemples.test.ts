@@ -27,7 +27,7 @@ describe('données d’exemple', () => {
     expect(versCarte(produits[0]!, CATEGORIES_EXEMPLE, 2, new Date('2027-01-01T00:00:00Z'))).toMatchObject({ prixActif: 25000, pourcentage: 0, promoFin: null });
   });
   it('laisse vide ce que Gnagna n’a pas encore confirmé', () => {
-    expect([APROPOS.zones, APROPOS.echanges, APROPOS.horaires]).toEqual(['', '', '']);
+    expect(APROPOS.echanges).toBe('');
     expect(REGLAGES_EXEMPLE.lienWave).toBeNull();
   });
 });

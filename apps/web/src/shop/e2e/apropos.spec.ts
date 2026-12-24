@@ -6,9 +6,10 @@ test('la page se lit comme un magazine, et cache ce qui manque', async ({ page }
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(['La mode est ma passion.', 'Élue Miss Grand Bal 2025', 'Son parcours', 'Bon à savoir']);
   await expect(page.getByRole('link', { name: 'Écrire à Gnagna' })).toHaveAttribute('href', 'https://wa.me/221783655983');
   await expect(page.getByText(/^Décembre 2026/)).toBeAttached();
-  // Zones, échanges et horaires attendent Gnagna.
-  for (const absent of ['Zones livrées', 'Échanges', 'On vous répond', 'À compléter']) await expect(page.getByText(absent)).toHaveCount(0);
-  await expect(page.locator('footer').getByText(/Zones livrées|Échanges/)).toHaveCount(0);
+  for (const connu of ['Partout au Sénégal et dans le monde, selon le livreur', 'En moins de 24 h au Sénégal', '24 h sur 24, 7 jours sur 7']) await expect(page.locator('#contenu').getByText(connu)).toBeAttached();
+  // Les échanges attendent Gnagna.
+  for (const absent of ['Échanges', 'À compléter']) await expect(page.getByText(absent)).toHaveCount(0);
+  await expect(page.locator('footer').getByText('Zones livrées : Partout au Sénégal')).toBeAttached();
   await sansDebordement(page);
 });
 
