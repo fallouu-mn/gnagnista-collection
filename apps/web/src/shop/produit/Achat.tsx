@@ -73,7 +73,7 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
       </div>
       <p id="reste" role="status" className="min-h-[26px] font-semibold text-vif">{message}</p>
       {children}
-      <div className="sticky bottom-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] z-2 -mx-bord mt-auto bg-blanc px-bord py-3 tablette:bottom-0 tablette:pb-[18px] min-[861px]:mx-0 min-[861px]:px-0">
+      <div data-achat className="sticky bottom-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] z-2 -mx-bord mt-auto bg-blanc px-bord py-3 tablette:bottom-0 tablette:pb-[18px] min-[861px]:mx-0 min-[861px]:px-0">
         {choisie && choisie.stock <= 0
           ? <BoutonExterne variante="noir" large href={whatsapp ? lienWhatsApp(whatsapp, messagePrevenir(p, choisie)) : '#'}>Me prévenir sur WhatsApp</BoutonExterne>
           : <Bouton large onClick={mettreAuPanier}>{ajoute ? 'Ajouté ✓' : choisie ? 'Ajouter au panier' : 'Choisissez une taille'}</Bouton>}

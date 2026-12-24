@@ -4,6 +4,7 @@ import { ScrollRestoration, useLocation, useOutlet } from 'react-router';
 import { PanneauCommande } from '../commande/PanneauCommande';
 import { useDevoilement } from '../composants/useDevoilement';
 import { useProfondeur } from '../composants/useProfondeur';
+import { Musique } from '../musique/Musique';
 import { Panier } from '../panier/Panier';
 import { fermerPanier, suivreAutresOnglets } from '../panier/store';
 import '../shop.css';
@@ -36,6 +37,7 @@ export function Cadre() {
         <Pied />
       </TransitionPages>
       <WhatsAppFlottant />
+      <Musique />
       <Barre />
       <Panier />
       <PanneauCommande />

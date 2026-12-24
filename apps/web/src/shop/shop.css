@@ -73,3 +73,14 @@
 .elue[data-dedans] .etoile { animation: etoile 3.6s ease-in-out infinite; }
 @keyframes etoile { 0%, 100% { transform: scale(0) rotate(-30deg); } 45%, 60% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .couverture h1 i, .couronne-miss, .etoile { transform: none; } }
+
+/* Musique : quatre barres qui dansent. Le bouton passe au-dessus du bouton d'achat, et les messages au-dessus de lui. */
+[data-musique] i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(.35); }
+.egaliseur i { animation: egaliseur .9s ease-in-out infinite alternate; }
+.egaliseur i:nth-child(2) { animation-delay: -.5s; }
+.egaliseur i:nth-child(3) { animation-delay: -.2s; }
+.egaliseur i:nth-child(4) { animation-delay: -.75s; }
+@keyframes egaliseur { to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .egaliseur i { transform: scaleY(.8); } }
+@media (max-width: 53.75rem) { body:has(main [data-achat]) { --achat: 80px; } }
+@media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
