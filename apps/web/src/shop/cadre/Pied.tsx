@@ -1,5 +1,6 @@
-import { lienWhatsApp } from '@gnagnista/shared';
+import { lienWhatsApp, MOYENS, NOM_MOYEN } from '@gnagnista/shared';
 import { Link } from 'react-router';
+import { LogoPaiement } from '../../ui';
 import { numeroAffiche, useReglages } from '../outils';
 import { Suivi } from '../visites/Suivi';
 import { LIENS } from './liens';
@@ -17,10 +18,14 @@ function Reseau({ nom, icone, href }: { nom: string; icone: string; href: string
 export function Pied() {
   const r = useReglages();
   return (
-    <footer className="bg-voile pt-[clamp(48px,7vw,90px)] pb-[30px]">
-      <div className="page grid grid-cols-2 items-center gap-x-[clamp(28px,6vw,90px)] gap-y-10 min-[861px]:grid-cols-[minmax(200px,340px)_1fr_1fr]">
-        <img src="/marque/logo.webp" alt="Gnagnista Collection" width="944" height="760" loading="lazy" className="col-span-full h-auto w-full max-w-[260px] justify-self-center mix-blend-multiply min-[861px]:col-span-1 min-[861px]:max-w-none" />
+    <footer className="bg-voile pt-[clamp(48px,7vw,90px)] pb-[76px] tablette:pb-[100px]">
+      <div className="page grid grid-cols-2 items-center gap-x-[clamp(28px,6vw,90px)] gap-y-10 tablette:grid-cols-[1.2fr_1fr_.8fr_1fr]">
+        <img src="/marque/logo.webp" alt="Gnagnista Collection" width="944" height="760" loading="lazy" className="col-span-full h-auto w-full max-w-[260px] justify-self-center mix-blend-multiply tablette:col-span-1 tablette:max-w-none" />
         <nav aria-label="Pied de page">{LIENS.slice(1).map((l) => <Link key={l.vers} to={l.vers} className={LIEN}>{l.nom}</Link>)}<Link to="/conditions" className={LIEN}>Conditions et confidentialité</Link></nav>
+        <div>
+          <b>Paiement</b>
+          {MOYENS.map((m) => <span key={m} className="flex min-h-touche items-center gap-2.5 whitespace-nowrap"><LogoPaiement moyen={m} differe className="size-[30px]" />{NOM_MOYEN[m]}</span>)}
+        </div>
         <div>
           <b>Suivez Gnagnista</b>
           {r && (

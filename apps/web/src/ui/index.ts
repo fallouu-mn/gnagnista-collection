@@ -2,9 +2,11 @@ export { Bouton, BoutonExterne, BoutonIcone, BoutonLien, type VarianteBouton } f
 export { Champ, ChampTexte } from './Champ';
 export { cite } from './cite';
 export { classes } from './classes';
+export { cleDefilement } from './defilement';
 export { Compteur } from './Compteur';
 export { EcranErreur, EcranVide, Chargement } from './Ecrans';
 export { Icone, type NomIcone } from './Icone';
+export { LogoPaiement } from './LogoPaiement';
 export * from './mouvement';
 export { Panneau } from './Panneau';
 export { GroupePuces, Puce } from './Puce';

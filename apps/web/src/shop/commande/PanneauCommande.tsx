@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { boutique } from '../../donnees/boutique';
 import { ErreurAffichable } from '../../donnees/transport';
-import { Bouton, BoutonExterne, BoutonLien, cite, classes, Panneau } from '../../ui';
+import { Bouton, BoutonExterne, BoutonLien, cite, classes, LogoPaiement, Panneau } from '../../ui';
 import { useRideau } from '../cadre/etatRideau';
 import { useReglages } from '../outils';
 import { ouvrirPanier, retirerCommandees } from '../panier/store';
@@ -95,7 +95,7 @@ function APayer({ commande: c }: { commande: CommandeEnCours }) {
   return (
     <>
       <div className={classes('-mx-[26px] -mt-[26px] mb-[22px] pt-[26px] pr-[70px] pb-[22px] pl-[26px]', wave ? 'bg-wave' : 'bg-orange-money')}>
-        <span className="font-bold">{NOM_MOYEN[o.moyen]}</span>
+        <span className="mb-1 flex items-center gap-3 font-bold"><LogoPaiement moyen={o.moyen} className="size-10" />{NOM_MOYEN[o.moyen]}</span>
         <b className="block font-titre text-[46px] leading-[1.05] font-normal">{fcfa(o.montant)}</b>
         <span className="text-note font-semibold">Commande {c.reference}</span>
       </div>

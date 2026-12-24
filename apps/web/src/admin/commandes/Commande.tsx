@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { admin } from '../../donnees/admin';
-import { Bouton, BoutonLien, cite, toast } from '../../ui';
+import { Bouton, BoutonLien, cite, LogoPaiement, toast } from '../../ui';
 import { Attente } from '../composants/Attente';
 import { Ligne } from '../composants/Ligne';
 import { Page } from '../composants/Page';
@@ -68,6 +68,7 @@ function Detail({ c }: { c: CommandeAdmin }) {
     <Page titre={c.reference} parent="/admin/commandes" actions={actions}>
       <p className="mt-1.5 mb-2.5 flex items-center gap-3"><EtiquetteStatut c={c} /><span>{quand(c.creeLe)}</span></p>
       <p className="text-[20px]"><b>{c.prenom}</b>, {lieu(c)}</p>
+      {c.paiement && <p className="mt-2 flex items-center gap-2"><LogoPaiement moyen={c.paiement} className="size-7" /><span>Paiement choisi : <b>{NOM_MOYEN[c.paiement]}</b></span></p>}
       {c.statut === 'A_VERIFIER' && (
         <section aria-label="Paiement à vérifier" className="mt-4 rounded-champ bg-tendre px-5 py-4">
           <p>Ouvrez <b>{appli(c)}</b> et cherchez ce montant exact dans vos paiements reçus :</p>

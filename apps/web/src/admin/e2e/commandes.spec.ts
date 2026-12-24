@@ -19,6 +19,9 @@ test('liste : à traiter d’abord, recherche et statuts', async ({ page }) => {
   });
   await titre(page, 'Commandes');
   await expect(liste(page)).toHaveText([/Awa, retrait sur place/, /Aminata, Médina/, /Khady/, /Sokhna/]);
+  // Le logo dit le moyen choisi ; sans moyen choisi, rien ne s'affiche.
+  await expect(liste(page).first().getByRole('img', { name: 'Orange Money' })).toBeVisible();
+  await expect(page.getByRole('main').locator('img[src^="/paiement/"]')).toHaveCount(1);
   await verifierEcran(page);
   await capture(page, '05-commandes');
   await page.getByRole('button', { name: 'Confirmées' }).click();
@@ -54,6 +57,7 @@ test('à vérifier : le montant exact, puis « Argent reçu » ou « Pas reçu �
   await page.getByRole('link', { name: /GNA-0052/ }).click();
   const paiement = page.getByRole('region', { name: 'Paiement à vérifier' });
   await expect(paiement).toContainText('Orange Money');
+  await expect(page.getByText('Paiement choisi : Orange Money').locator('xpath=..').locator('img')).toHaveAttribute('src', '/paiement/pay-om.webp');
   await expect(paiement).toContainText('20 000 FCFA');
   await expect(page.getByText('Une capture d’écran peut être fausse')).toBeVisible();
   await verifierEcran(page);

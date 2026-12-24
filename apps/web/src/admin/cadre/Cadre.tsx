@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { classes, Icone, type NomIcone } from '../../ui';
+import { classes, cleDefilement, Icone, type NomIcone } from '../../ui';
 import '../admin.css';
 import { useNouvellesAlertes } from '../alertes/useNouvellesAlertes';
 import { aTraiter } from '../commandes/statuts';
@@ -38,7 +38,7 @@ export function Cadre() {
   const { data: nombre = 0 } = useQuery({ ...requetes.commandes(), select: (l) => l.filter(aTraiter).length });
   return (
     <div id="admin" className="min-h-svh bg-blanc pb-[calc(68px+env(safe-area-inset-bottom))] tablette:pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <ScrollRestoration />
+      <ScrollRestoration getKey={cleDefilement} />
       {!enLigne && <p role="status" className="bg-noir px-4 py-2 text-center text-note font-medium text-blanc">Pas de connexion. Votre saisie est gardée sur cet appareil.</p>}
       <Outlet />
       <nav aria-label="Espace vendeuse" className="fixed inset-x-0 bottom-0 z-30 grid h-[calc(68px+env(safe-area-inset-bottom))] grid-cols-[repeat(4,minmax(0,180px))] justify-center bg-blanc pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_#0000001a] tablette:h-[calc(76px+env(safe-area-inset-bottom))]">

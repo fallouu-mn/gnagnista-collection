@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { avecEtat, expect, ouvrirPanier, sansDebordement, test } from './outils';
 
 const LIGNES = [{ slug: 'ensemble-sira-rouge', varianteId: 'ex-rouge-m', quantite: 2 }, { slug: 'robe-awa-leopard', varianteId: 'ex-awa-m', quantite: 1 }];
@@ -22,7 +22,22 @@ async function jusquAuPaiement(page: Page) {
   await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(page.getByRole('dialog', { name: 'Paiement' })).toBeVisible();
 }
+/** Le fichier du logo est arrivé, entier. */
+const logoCharge = (dans: Locator, fichier: string) => expect.poll(() => dans.locator(`img[src="/paiement/${fichier}.webp"]`).evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(288);
 const messageOuvert = (page: Page) => new URL(page.url()).searchParams.get('text') ?? '';
+
+test('chaque moyen de paiement a son logo, et son titre tient sur une ligne', async ({ page }) => {
+  await page.goto('/boutique');
+  await jusquAuPaiement(page);
+  await logoCharge(tiroir(page).getByRole('button', { name: 'Payer avec Wave' }), 'pay-wave');
+  await logoCharge(tiroir(page).getByRole('button', { name: 'Payer avec Orange Money' }), 'pay-om');
+  for (const titre of ['Payer avec Wave', 'Payer avec Orange Money', 'Commander sur WhatsApp']) {
+    const bouton = tiroir(page).getByRole('button', { name: titre });
+    // Une seule ligne, et rien ne dépasse du bouton.
+    expect(await bouton.locator('b').evaluate((b) => { const z = document.createRange(); z.selectNodeContents(b); return z.getClientRects().length; })).toBe(1);
+    expect(await bouton.evaluate((b) => b.scrollWidth <= b.clientWidth)).toBe(true);
+  }
+});
 
 test('commander sur WhatsApp : le message est exact, puis le panier se vide', async ({ page }) => {
   await page.goto('/boutique');
@@ -54,6 +69,7 @@ for (const { moyen, titre, aide } of [{ moyen: 'Wave', titre: 'Paiement par Wave
     await jusquAuPaiement(page);
     await tiroir(page).getByRole('button', { name: `Payer avec ${moyen}` }).click();
     const panneau = page.getByRole('dialog', { name: titre });
+    await logoCharge(panneau, moyen === 'Wave' ? 'pay-wave' : 'pay-om');
     await expect(panneau).toContainText('55 000 FCFA');
     await expect(panneau).toContainText('78 365 59 83');
     await expect(panneau).toContainText('Gnagna Diouf');

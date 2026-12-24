@@ -58,11 +58,31 @@ test('le pied de page donne les réseaux et la signature', async ({ page }) => {
   await expect(pied.getByRole('link', { name: 'Fallou Mbacké Ndiaye' })).toHaveAttribute('href', 'https://falloumn.netlify.app');
 });
 
+test('le pied de page montre les deux logos de paiement, et le bouton Musique ne cache jamais la signature', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gc-son', 'non'));
+  await page.goto('/conditions');
+  const pied = page.locator('footer');
+  for (const [nom, fichier] of [['Wave', 'pay-wave'], ['Orange Money', 'pay-om']] as const) {
+    await expect(pied.getByText(nom, { exact: true })).toBeVisible();
+    const logo = pied.locator(`img[src="/paiement/${fichier}.webp"]`);
+    await logo.scrollIntoViewIfNeeded();
+    await expect.poll(() => logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(288);
+  }
+  const musique = page.getByRole('button', { name: 'Musique', exact: true });
+  await expect(musique).toBeInViewport();
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await page.waitForTimeout(600);
+  const son = (await musique.boundingBox())!;
+  const signature = (await pied.getByText('Fait avec').boundingBox())!;
+  expect(signature.y + signature.height <= son.y || signature.x >= son.x + son.width).toBe(true);
+  await sansDebordement(page);
+});
+
 test('les zones livrées et les échanges apparaissent une fois remplis', async ({ page }) => {
-  await avecEtat(page, (e) => { Object.assign(e.reglages.apropos, { zones: 'Dakar et banlieue', echanges: 'Sous 3 jours' }); });
+  await avecEtat(page, (e) => { Object.assign(e.reglages.apropos, { zones: 'Thiès et Mbour', echanges: 'Sous 3 jours' }); });
   await page.goto('/boutique');
   const pied = page.locator('footer');
-  await expect(pied.getByText('Zones livrées : Dakar et banlieue')).toBeVisible();
+  await expect(pied.getByText('Zones livrées : Thiès et Mbour')).toBeVisible();
   await expect(pied.getByText('Échanges : Sous 3 jours')).toBeVisible();
 });
 
@@ -90,4 +110,20 @@ test('avec les animations réduites, on change de page sans grand mouvement', as
   await menu(page).getByRole('link', { name: 'Boutique' }).click();
   await expect(page.getByTestId('transition')).toBeEmpty();
   await expect(page.getByRole('heading', { level: 1, name: 'Boutique' })).toBeInViewport();
+});
+
+test('un second lien ouvert dans le même onglet commence en haut, et un rechargement garde sa place', async ({ page }) => {
+  const position = () => page.evaluate(() => Math.round(scrollY));
+  await page.goto('/boutique');
+  await expect(page.locator('main a[href^="/produit/"]').first()).toBeVisible();
+  await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
+  await expect.poll(position).toBe(300);
+  await page.goto('/conditions');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await position()).toBe(0);
+  await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
+  await expect.poll(position).toBe(400);
+  await page.reload();
+  await expect.poll(position).toBe(400);
 });
