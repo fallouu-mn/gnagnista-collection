@@ -95,6 +95,7 @@ Commencée le 24 décembre 2026, branche `admin`.
 - Étape 4, promos (`/admin/promos`) : les promos en cours, avec prolonger et arrêter. Nouvelle promo sur un ou plusieurs articles : −10, −20, −30, −50 %, une autre réduction ou un prix, avec un dernier jour facultatif. « Annuler » remet chaque article comme avant.
 - Étape 5, commandes (`/admin/commandes`) : les paiements à vérifier puis les nouvelles en premier, recherche par référence ou prénom, un filtre par statut, « Paiement attendu » à part. « À vérifier » affiche en grand le montant exact à chercher dans Wave ou Orange Money, rappelle qu’une capture peut être fausse, puis « Pas reçu » ou « Argent reçu ». Le toast propose « Annuler » quand `PASSAGES` permet de revenir : pas après « Argent reçu », « Pas reçu » ni « Livrée ».
 - Étape 6, catégories (`/admin/categories`) : créer, renommer, monter, masquer, image, guide des tailles. Supprimer demande où ranger les produits, corbeille comprise. « Annuler » recrée la catégorie avec sa place, son guide et ses produits.
+- Étape 7, À propos (`/admin/apropos`) : tous les champs du contrat, photo, pourcentage complété et liste de ce qui manque.
 
 **À savoir**
 - Les tests de l'admin sont dans `apps/web/src/admin`, pour rester dans le dossier de la session. Playwright : `npx playwright test -c apps/web/src/admin/e2e` (390 et 820 px). Vitest : `npx vitest run --dir src/admin`, depuis `apps/web`. `npm run check` et `npm run e2e` ne les lancent pas encore.
