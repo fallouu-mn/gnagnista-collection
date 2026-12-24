@@ -33,7 +33,7 @@ Un article qui n'est plus en vente disparaît de `lignes`.
 | --- | --- | --- |
 | `PANIER_CHANGE` | `POST /api/orders` : le total ou les articles ont changé | `panier` |
 | `STOCK_INSUFFISANT` | `POST /api/orders` : une taille manque | `panier` |
-| `STOCK_INSUFFISANT` | Admin : « Vendu » sur un stock à zéro, ou commande confirmée sans assez de pièces | |
+| `STOCK_INSUFFISANT` | Admin : « Vendu » sur un stock à zéro, fiche qui retire plus de pièces qu'il n'en reste, ou commande confirmée sans assez de pièces | |
 | `PASSAGE_REFUSE` | Changement de statut absent de `PASSAGES`, ou `capture` et `abandon` sur une commande qui n'attend plus de paiement | |
 | `CATEGORIE_PLEINE` | Supprimer sans `vers` une catégorie qui contient des articles | `nombre` |
 | `DERNIERE_CATEGORIE` | Supprimer la seule catégorie restante | |
@@ -209,6 +209,15 @@ VisiteuseDetail = VisiteuseResume & {
   evenements: { action, date, detail, produit: { nom, slug } | null, commande: { id, reference } | null }[],
 }
 ```
+
+`variantes`, à l'envoi, est la liste complète des tailles. Une taille absente de la liste est supprimée.
+
+```ts
+{ id, taille, couleur, codeCouleur, changement: 2 }   // taille existante : +2, -1 ou 0, jamais le stock total
+{ taille, couleur, codeCouleur, stock: 5 }            // nouvelle taille : son stock de départ, sans id
+```
+
+Le serveur ajoute `changement` au stock du moment, en une seule opération : une vente faite pendant la saisie est gardée. Si le stock passait sous zéro, il répond `409 STOCK_INSUFFISANT` et ne change rien dans la fiche.
 
 Dans un formulaire, `promoFin` et `fin` s'envoient comme un jour, `"2026-12-31"` : la promo finit ce jour-là à 23 h 59. La réponse donne la date complète.
 

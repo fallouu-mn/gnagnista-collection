@@ -39,7 +39,7 @@ Terminé le 23 décembre 2026.
 
 ## Session A, boutique
 ## Session B, serveur
-Terminé le 24 décembre 2026, sur la branche `serveur`. Les 9 étapes du prompt sont faites, avec 96 tests.
+Terminé le 24 décembre 2026, sur la branche `serveur`. Les 9 étapes du prompt sont faites, avec 101 tests.
 
 **Fait**
 - Toutes les routes du contrat, pour la boutique et l'admin, et les tâches de l'heure.
@@ -48,7 +48,7 @@ Terminé le 24 décembre 2026, sur la branche `serveur`. Les 9 étapes du prompt
 - Essai du site construit, en mode production, sur une base locale : commande, capture, stock et aperçu.
 
 **À faire avant de lancer cette branche**
-- `npm run db:deploy` : ajoute la colonne `retire` à `order_items`. Elle note les pièces vraiment retirées, pour qu'une annulation rende exactement ce nombre. Elle n'est **pas** encore sur Neon ; sans elle, les commandes échouent.
+- Fait sur Neon le 24 décembre 2026 : `npm run db:deploy` a ajouté la colonne `retire` à `order_items`. Elle note les pièces vraiment retirées, pour qu'une annulation rende exactement ce nombre. À refaire sur toute autre base ; sans elle, les commandes échouent.
 - `npm install` : nouveau paquet `@node-rs/argon2`, demandé par la règle du serveur.
 - `npm run admin:create`, dans un vrai terminal comme PowerShell.
 
@@ -62,7 +62,7 @@ Terminé le 24 décembre 2026, sur la branche `serveur`. Les 9 étapes du prompt
 - Un article masqué ou inconnu donne une page en code 404, mais le site s'affiche quand même.
 
 **À savoir pour la session C**
-- `PATCH products/:id` : envoyer `variantes` seulement si la vendeuse a changé les tailles ou le stock. Le stock du formulaire remplace celui de la base : une vente faite pendant la saisie serait perdue.
+- Stock dans la fiche : une taille existante envoie `id` et `changement` (+2, -1 ou 0), jamais `stock`. Une nouvelle taille envoie `stock`, sans `id`. Voir `docs/contrat-api.md`. Une taille retirée puis remise dans la même saisie garde son `id`.
 - Photos : envoyer à Cloudinary exactement `file`, `folder` (= `dossier`), `timestamp`, `api_key` et `signature`. Tout autre paramètre invalide la signature.
 - Les photos et vidéos des réglages arrivent en adresses affichables. Le formulaire peut les renvoyer telles quelles, ou envoyer un nouvel identifiant.
 - Supprimer une catégorie : `nombre` compte aussi les articles à la corbeille.
@@ -71,7 +71,8 @@ Terminé le 24 décembre 2026, sur la branche `serveur`. Les 9 étapes du prompt
 **Choix faits quand le contrat ne disait rien**
 - Limite de 10 commandes par heure : par appareil (adresse et navigateur), plus 60 par adresse, car des clientes d'un même opérateur partagent la même. Seule une empreinte reste en mémoire, rien en base.
 - Session de 30 jours. Mot de passe de 10 caractères au moins.
-- Visites sur 7 ou 30 jours : somme des visiteuses de chaque jour. Une cliente venue 3 jours compte 3 fois.
+- Visites sur 7 ou 30 jours : visiteuses distinctes. Une cliente venue 3 jours compte une fois dans `visiteuses`, et chaque jour dans `parJour`.
+- L'écart sur 30 jours : `daily_stats` garde chaque jour une ligne « 30 jours », avec les visiteuses distinctes des 30 derniers jours, car le détail d'avant est effacé.
 - Provenances : TikTok, Snapchat, WhatsApp, Google, Instagram, Facebook, direct, sinon « Autre ».
 - Listes limitées : 500 commandes, 200 visiteuses, 100 alertes, les plus récentes. La recherche porte sur toutes les commandes.
 

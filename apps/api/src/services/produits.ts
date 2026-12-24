@@ -6,7 +6,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { adresseMedia, identifiantMedia } from '../medias';
 import { slugLibre } from '../texte';
 import { oublierStock, suivreStock } from './alertes';
-import { bloquerVariantes } from './stock';
+import { bloquerVariantes, pieces } from './stock';
 
 const PHOTOS_MAX = 8;
 const DISPARU = 'Cet article n’existe plus.';
@@ -73,12 +73,17 @@ async function remplacerVariantes(tx: Tx, p: ProduitLu, voulues: NonNullable<Mod
   if (double) throw champInvalide('variantes', `La taille ${double.taille} est écrite deux fois.`);
 
   const stocks = await bloquerVariantes(tx, p.variantes.map((v) => v.id));
-  const prises = new Set(voulues.map((v) => v.id));
-  const cibles = voulues.map((v, ordre) => ({
-    ...v, ordre,
-    ancienne: p.variantes.find((a) => a.id === v.id) ?? p.variantes.find((a) => !prises.has(a.id) && cle(a) === cle(v)),
-  }));
-  const gardees = new Set(cibles.map((c) => c.ancienne?.id));
+  const gardees = new Set(voulues.map((v) => v.id));
+  if (gardees.size !== voulues.filter((v) => v.id).length + Number(gardees.has(undefined))) throw champInvalide('variantes', 'Une taille est envoyée deux fois. Rechargez la fiche.');
+  const cibles = voulues.map((v, ordre) => {
+    const ancienne = p.variantes.find((a) => a.id === v.id);
+    if (v.id !== undefined && !ancienne) throw champInvalide('variantes', `La taille ${v.taille} n’existe plus. Rechargez la fiche.`);
+    // Un stock total ne remplace jamais celui d'une taille qui existe déjà.
+    if (v.id === undefined && p.variantes.some((a) => !gardees.has(a.id) && cle(a) === cle(v))) {
+      throw champInvalide('variantes', `La taille ${v.taille} existe déjà. Rechargez la fiche pour changer son stock.`);
+    }
+    return { ...v, ordre, ancienne };
+  });
   const retirees = p.variantes.filter((a) => !gardees.has(a.id)).map((a) => a.id);
   await oublierStock(tx, retirees);
   await tx.variant.deleteMany({ where: { id: { in: retirees } } });
@@ -86,12 +91,18 @@ async function remplacerVariantes(tx: Tx, p: ProduitLu, voulues: NonNullable<Mod
   for (const { ancienne: a, ...c } of cibles) if (a && cle(a) !== cle(c)) await tx.variant.update({ where: { id: a.id }, data: { taille: `~${a.id}` } });
 
   const changements: Parameters<typeof suivreStock>[1] = [];
-  for (const { ancienne: a, taille, couleur, codeCouleur, stock, ordre } of cibles) {
-    const data = { taille, couleur, codeCouleur, stock, ordre };
-    if (a) {
-      await tx.variant.update({ where: { id: a.id }, data });
-      changements.push({ varianteId: a.id, avant: stocks.get(a.id) ?? 0, apres: stock });
-    } else await tx.variant.create({ data: { ...data, produitId: p.id } });
+  for (const c of cibles) {
+    const { taille, couleur, codeCouleur, ordre } = c;
+    const data = { taille, couleur, codeCouleur, ordre };
+    if (c.id === undefined) {
+      await tx.variant.create({ data: { ...data, stock: c.stock, produitId: p.id } });
+      continue;
+    }
+    const avant = stocks.get(c.id) ?? 0;
+    // L'écart s'ajoute au stock du moment, en une seule opération qui refuse de passer sous zéro.
+    const { count } = await tx.variant.updateMany({ where: { id: c.id, stock: { gte: Math.max(0, -c.changement) } }, data: { ...data, stock: { increment: c.changement } } });
+    if (count === 0) throw new ErreurApi(409, 'STOCK_INSUFFISANT', `Il reste ${pieces(avant)} en taille ${taille}. Rechargez la fiche.`);
+    changements.push({ varianteId: c.id, avant, apres: avant + c.changement });
   }
   return changements;
 }

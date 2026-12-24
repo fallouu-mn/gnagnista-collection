@@ -84,6 +84,9 @@ const sqlDate = (d: Date) => d.toISOString().slice(0, -1);
 
 interface TotalJour { jour: string; provenance: string; visiteuses: number; produitsVus: number; ajoutsPanier: number; whatsapp: number }
 
+/** Dans daily_stats, à côté des provenances : les visiteuses distinctes des 30 jours qui finissent ce jour-là. */
+export const SUR_30_JOURS = '30 jours';
+
 /** Chaque nombre compte des visiteuses, une fois par jour. */
 const totauxParJour = (base: Tx, depuis: Date) => base.$queryRaw<TotalJour[]>`
   SELECT to_char(e."date", 'YYYY-MM-DD') AS "jour", v."provenance",
@@ -94,18 +97,44 @@ const totauxParJour = (base: Tx, depuis: Date) => base.$queryRaw<TotalJour[]>`
   FROM "visitor_events" e JOIN "visitors" v ON v."id" = e."visiteuse_id"
   WHERE e."date" >= ${sqlDate(depuis)}::text::timestamp GROUP BY 1, 2`;
 
+/** Chaque nombre compte des visiteuses distinctes sur toute la période. Une visiteuse n'a qu'une provenance : la somme des lignes reste juste. */
+const totauxPeriode = (base: Tx, debut: Date, fin: Date) => base.$queryRaw<Omit<TotalJour, 'jour'>[]>`
+  SELECT v."provenance", count(DISTINCT v."id")::int AS "visiteuses",
+    (count(DISTINCT v."id") FILTER (WHERE e."action" = 'PRODUIT_VU'))::int AS "produitsVus",
+    (count(DISTINCT v."id") FILTER (WHERE e."action" = 'PANIER_AJOUT'))::int AS "ajoutsPanier",
+    (count(DISTINCT v."id") FILTER (WHERE e."action" = 'WHATSAPP_OUVERT'))::int AS "whatsapp"
+  FROM "visitor_events" e JOIN "visitors" v ON v."id" = e."visiteuse_id"
+  WHERE e."date" >= ${sqlDate(debut)}::text::timestamp AND e."date" < ${sqlDate(fin)}::text::timestamp GROUP BY 1`;
+const somme = (lignes: Omit<TotalJour, 'jour'>[], champ: 'visiteuses' | 'produitsVus' | 'ajoutsPanier' | 'whatsapp') => lignes.reduce((s, l) => s + l[champ], 0);
+
 /** Un jour plus ancien ne reçoit plus d'actions : son total est définitif. */
 const joursMouvants = (maintenant: Date) => ilYA(debutDuJour(maintenant), 2 * JOUR);
 
 export async function cumulerVisites({ base, maintenant }: Contexte): Promise<void> {
-  const mouvants = joursMouvants(maintenant());
+  const t = maintenant();
+  await compterSur30Jours(base, t);
+  const mouvants = joursMouvants(t);
   const lignes = (await totauxParJour(base, new Date(0))).map(({ jour, ...l }) => ({ ...l, jour: new Date(`${jour}T00:00:00.000Z`) }));
   await base.$transaction(async (tx) => {
     // Les derniers jours se recalculent en entier. Les autres s'ajoutent seulement s'ils manquent, après une longue panne.
-    await tx.dailyStat.deleteMany({ where: { jour: { gte: mouvants } } });
-    const connus = new Set((await tx.dailyStat.findMany({ select: { jour: true }, distinct: ['jour'] })).map((l) => jourDe(l.jour)));
+    await tx.dailyStat.deleteMany({ where: { jour: { gte: mouvants }, provenance: { not: SUR_30_JOURS } } });
+    const connus = new Set((await tx.dailyStat.findMany({ where: { provenance: { not: SUR_30_JOURS } }, select: { jour: true }, distinct: ['jour'] })).map((l) => jourDe(l.jour)));
     await tx.dailyStat.createMany({ data: lignes.filter((l) => !connus.has(jourDe(l.jour))), skipDuplicates: true });
   });
+}
+
+/**
+ * L'écart sur 30 jours se compare à une période dont le détail est déjà effacé : on garde donc ce nombre, chaque jour.
+ * Hier se recompte au premier passage après minuit, avant l'effacement. Ensuite il manque du détail : le plus grand nombre est le bon.
+ */
+async function compterSur30Jours(base: Base, maintenant: Date): Promise<void> {
+  const aujourdhui = debutDuJour(maintenant);
+  for (const jour of [ilYA(aujourdhui, JOUR), aujourdhui]) {
+    const nombre = somme(await totauxPeriode(base, ilYA(jour, 29 * JOUR), new Date(jour.getTime() + JOUR)), 'visiteuses');
+    if (nombre === 0) continue;
+    await base.$executeRaw`INSERT INTO "daily_stats" ("jour", "provenance", "visiteuses") VALUES (${jourDe(jour)}::text::date, ${SUR_30_JOURS}, ${nombre})
+      ON CONFLICT ("jour", "provenance") DO UPDATE SET "visiteuses" = GREATEST("daily_stats"."visiteuses", EXCLUDED."visiteuses")`;
+  }
 }
 
 export async function effacerVisites({ base, maintenant }: Contexte): Promise<void> {
@@ -119,27 +148,25 @@ const PRODUITS_MAX = 20;
 export async function lireStatistiques({ base, maintenant }: Contexte, jours: 1 | 7 | 30): Promise<Statistiques> {
   const t = maintenant();
   const debut = ilYA(debutDuJour(t), (jours - 1) * JOUR);
-  const mouvants = joursMouvants(t);
-  const [anciens, recents] = await Promise.all([
-    base.dailyStat.findMany({ where: { jour: { gte: ilYA(debut, jours * JOUR), lt: mouvants } } }),
-    // Les derniers jours se lisent dans le détail : le nombre du jour est toujours à jour.
-    totauxParJour(base, mouvants),
+  const avant = ilYA(debut, jours * JOUR);
+  const [periode, quotidien, precedentes, produits] = await Promise.all([
+    totauxPeriode(base, debut, new Date(debutDuJour(t).getTime() + JOUR)),
+    totauxParJour(base, debut),
+    jours === 30
+      ? base.dailyStat.findUnique({ where: { jour_provenance: { jour: ilYA(debut, JOUR), provenance: SUR_30_JOURS } } }).then((l) => l?.visiteuses ?? 0)
+      : totauxPeriode(base, avant, debut).then((lignes) => somme(lignes, 'visiteuses')),
+    produitsRegardes(base, debut),
   ]);
-  const lignes: TotalJour[] = [...anciens.map((l) => ({ ...l, jour: jourDe(l.jour) })), ...recents];
-  const periode = lignes.filter((l) => l.jour >= jourDe(debut));
-  const somme = (liste: TotalJour[], champ: 'visiteuses' | 'produitsVus' | 'ajoutsPanier' | 'whatsapp') => liste.reduce((s, l) => s + l[champ], 0);
-  const noms = [...new Set(periode.map((l) => l.provenance))];
   return {
-    jours,
-    visiteuses: somme(periode, 'visiteuses'),
-    precedentes: somme(lignes.filter((l) => l.jour < jourDe(debut) && l.jour >= jourDe(ilYA(debut, jours * JOUR))), 'visiteuses'),
+    jours, visiteuses: somme(periode, 'visiteuses'), precedentes,
+    // Une cliente venue trois jours compte chaque jour ici, mais une seule fois dans `visiteuses`.
     parJour: Array.from({ length: jours }, (_, i) => {
       const jour = jourDe(new Date(debut.getTime() + i * JOUR));
-      return { jour, visiteuses: somme(periode.filter((l) => l.jour === jour), 'visiteuses') };
+      return { jour, visiteuses: somme(quotidien.filter((l) => l.jour === jour), 'visiteuses') };
     }),
     parcours: { produitVu: somme(periode, 'produitsVus'), panier: somme(periode, 'ajoutsPanier'), whatsapp: somme(periode, 'whatsapp') },
-    provenances: noms.map((nom) => ({ nom, visiteuses: somme(periode.filter((l) => l.provenance === nom), 'visiteuses') })).sort((a, b) => b.visiteuses - a.visiteuses),
-    produits: await produitsRegardes(base, debut),
+    provenances: periode.map((l) => ({ nom: l.provenance, visiteuses: l.visiteuses })).sort((x, y) => y.visiteuses - x.visiteuses),
+    produits,
   };
 }
 

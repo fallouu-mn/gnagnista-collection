@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisPubliable, ModifReglagesSchema, NouveauProduitSchema, NouvelAvisSchema } from '../src';
+import { avisPubliable, ModifProduitSchema, ModifReglagesSchema, NouveauProduitSchema, NouvelAvisSchema } from '../src';
 import { APROPOS, CATEGORIES_EXEMPLE, produitsExemple, REGLAGES_EXEMPLE, versCarte, versDetail } from '../src/exemples';
 
 const maintenant = new Date('2026-12-23T12:00:00Z');
@@ -38,6 +38,17 @@ describe('écritures de l’admin', () => {
     expect(avisPubliable({ message: 'Très contente', accord: false })).toBe(false);
     expect(NouvelAvisSchema.safeParse({ nom: 'Test', message: '', accord: true, publie: true }).success).toBe(false);
     expect(NouvelAvisSchema.safeParse({ nom: 'Test', message: 'Très contente', accord: true, publie: true }).success).toBe(true);
+  });
+  it('change le stock d’une taille existante par un écart, jamais par un total', () => {
+    const t = { taille: 'M', couleur: '', codeCouleur: null };
+    const lire = (v: object) => ModifProduitSchema.safeParse({ variantes: [v] });
+    expect(lire({ ...t, id: 'v1', changement: -1 }).data).toEqual({ variantes: [{ ...t, id: 'v1', changement: -1 }] });
+    expect(lire({ ...t, stock: 3 }).data).toEqual({ variantes: [{ ...t, stock: 3 }] });
+    for (const refus of [{ ...t, id: 'v1', stock: 3 }, { ...t, id: 'v1', stock: 3, changement: 1 }, { ...t, id: 'v1' }, { ...t, changement: 1 }, { ...t, stock: -1 }, { ...t, id: 'v1', changement: 0.5 }]) {
+      expect(lire(refus).success).toBe(false);
+    }
+    expect(lire({ ...t, taille: ' ', id: 'v1', changement: 0 }).error!.issues[0]).toMatchObject({ path: ['variantes', 0, 'taille'], message: 'Écrivez la taille.' });
+    expect(NouveauProduitSchema.safeParse({ nom: 'Robe', categorieId: 'c', prix: 1, variantes: [{ ...t, id: 'v1', changement: 1 }] }).success).toBe(false);
   });
   it('refuse une promo plus chère que le prix', () => {
     expect(NouveauProduitSchema.safeParse({ nom: 'Robe', categorieId: 'c', prix: 10000, prixPromo: 12000 }).success).toBe(false);

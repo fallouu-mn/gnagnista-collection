@@ -14,6 +14,8 @@ afterAll(() => m.fermer());
 
 const photo = (cloudinaryId: string) => ({ type: 'PHOTO', cloudinaryId, alt: '' });
 const taille = (t: string, stock: number, plus: object = {}) => ({ taille: t, couleur: '', codeCouleur: null, stock, ...plus });
+/** Une taille déjà en base, telle que la fiche la renvoie : un écart, pas un total. */
+const garder = ({ id, taille: t, couleur, codeCouleur }: ProduitAdmin['variantes'][0], changement = 0, plus: object = {}) => ({ id, taille: t, couleur, codeCouleur, changement, ...plus });
 const creer = async (plus: object = {}) => {
   const r = await admin<ProduitAdmin>('POST', '/products', { nom: 'Robe Test', categorieId: robes, prix: 10000, medias: [photo('gnagnista/t1')], variantes: [taille('S', 2), taille('M', 4)], statut: 'EN_LIGNE', ...plus });
   expect(r.statut).toBe(201);
@@ -51,19 +53,59 @@ describe('créer et modifier', () => {
     const p = await creer({ medias: [photo('gnagnista/a'), photo('gnagnista/b')] });
     const [s, moyenne] = p.variantes as [ProduitAdmin['variantes'][0], ProduitAdmin['variantes'][0]];
     const r = await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, {
-      variantes: [{ ...s, taille: 'M' }, { ...moyenne, taille: 'S' }, taille('L', 1)], medias: [photo(p.medias[1]!.url), photo('gnagnista/a')],
+      variantes: [garder(s, 0, { taille: 'M' }), garder(moyenne, 0, { taille: 'S' }), taille('L', 1)], medias: [photo(p.medias[1]!.url), photo('gnagnista/a')],
     });
     expect(r.corps.variantes.map((v) => [v.id === s.id, v.id === moyenne.id, v.taille, v.stock])).toEqual([[true, false, 'M', 2], [false, true, 'S', 4], [false, false, 'L', 1]]);
     // L'adresse renvoyée par le formulaire est redevenue un identifiant.
     expect(r.corps.medias.map((x) => [x.id, x.cloudinaryId])).toEqual([[p.medias[1]!.id, 'gnagnista/b'], [p.medias[0]!.id, 'gnagnista/a']]);
-    const sansId = await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { variantes: [taille('M', 9)] });
-    expect(sansId.corps.variantes).toMatchObject([{ id: s.id, taille: 'M', stock: 9 }]);
     expect(champs(await admin('PATCH', `/products/${p.id}`, { variantes: [taille('M', 1), taille('M', 2)] }))).toEqual([400, ['variantes']]);
     expect(champs(await admin('PATCH', `/products/${p.id}`, { medias: Array.from({ length: 9 }, (_, i) => photo(`p${i}`)) }))).toEqual([400, ['medias']]);
   });
   it('associe des articles pour « Compléter la tenue », sans lui-même ni un article disparu', async () => {
     const [p, autre] = [await creer(), await creer()];
     expect((await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { lies: [autre.id, p.id, 'parti', autre.id] })).corps.lies).toEqual([autre.id]);
+  });
+});
+
+describe('stock dans la fiche', () => {
+  const lire = async (id: string) => (await admin<ProduitAdmin>('GET', `/products/${id}`)).corps.variantes.map((v) => [v.taille, v.stock]);
+  it('garde une vente faite pendant la saisie', async () => {
+    const p = await creer();
+    const [s, moyenne] = p.variantes as [ProduitAdmin['variantes'][0], ProduitAdmin['variantes'][0]];
+    // La fiche est ouverte avec S = 2 et M = 4 ; une pièce part de chaque taille avant l'enregistrement.
+    await admin('POST', `/variants/${s.id}/stock`, { changement: -1 });
+    await admin('POST', `/variants/${moyenne.id}/stock`, { changement: -1 });
+    const r = await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { nom: 'Robe Renommée', variantes: [garder(s), garder(moyenne, 2)] });
+    expect([r.corps.nom, r.corps.variantes.map((v) => v.stock)]).toEqual(['Robe Renommée', [1, 5]]);
+  });
+  it('compte juste quand fiches et ventes arrivent en même temps', async () => {
+    const p = await creer({ variantes: [taille('S', 10)] });
+    const v = p.variantes[0]!;
+    const r = await Promise.all([
+      ...[1, 2, 3].map(() => admin('PATCH', `/products/${p.id}`, { variantes: [garder(v, 2)] })),
+      ...[1, 2, 3, 4].map(() => admin('POST', `/variants/${v.id}/stock`, { changement: -1 })),
+    ]);
+    expect(r.map((x) => x.statut)).toEqual(Array(7).fill(200));
+    expect(await lire(p.id)).toEqual([['S', 12]]);
+  });
+  it('ne passe jamais sous zéro, et ne change alors rien d’autre', async () => {
+    const p = await creer({ variantes: [taille('S', 3), taille('M', 1)] });
+    const [s, moyenne] = p.variantes as [ProduitAdmin['variantes'][0], ProduitAdmin['variantes'][0]];
+    const trop = await admin('PATCH', `/products/${p.id}`, { nom: 'Jamais', variantes: [garder(s, 5), garder(moyenne, -2)] });
+    expect([trop.statut, trop.corps.erreur]).toEqual([409, { code: 'STOCK_INSUFFISANT', message: 'Il reste 1 pièce en taille M. Rechargez la fiche.' }]);
+    expect([(await admin('GET', `/products/${p.id}`)).corps.nom, await lire(p.id)]).toEqual(['Robe Test', [['S', 3], ['M', 1]]]);
+    const ensemble = await Promise.all([1, 2, 3, 4, 5].map(() => admin('PATCH', `/products/${p.id}`, { variantes: [garder(s, -1), garder(moyenne)] })));
+    expect(ensemble.map((x) => x.statut).sort()).toEqual([200, 200, 200, 409, 409]);
+    expect(await lire(p.id)).toEqual([['S', 0], ['M', 1]]);
+  });
+  it('refuse un stock total pour une taille qui existe déjà', async () => {
+    const p = await creer({ variantes: [taille('S', 3)] });
+    const { id } = p.variantes[0]!;
+    expect((await admin('PATCH', `/products/${p.id}`, { variantes: [{ ...taille('S', 9), id }] })).statut).toBe(400);
+    expect(champs(await admin('PATCH', `/products/${p.id}`, { variantes: [taille('S', 9)] }))).toEqual([400, ['variantes']]);
+    expect(champs(await admin('PATCH', `/products/${p.id}`, { variantes: [garder({ ...p.variantes[0]!, id: 'partie' }, 1)] }))).toEqual([400, ['variantes']]);
+    expect(champs(await admin('PATCH', `/products/${p.id}`, { variantes: [garder(p.variantes[0]!, 1), garder(p.variantes[0]!, 1, { taille: 'M' })] }))).toEqual([400, ['variantes']]);
+    expect(await lire(p.id)).toEqual([['S', 3]]);
   });
 });
 
@@ -105,7 +147,7 @@ describe('stock et promos', () => {
   it('prévient quand la fiche ou « Vendu » fait descendre le stock au seuil', async () => {
     const p = await creer({ nom: 'Robe Alerte', variantes: [taille('S', 4)] });
     const messages = async () => (await m.base.notification.findMany({ where: { produitId: p.id } })).map((a) => a.message);
-    await admin('PATCH', `/products/${p.id}`, { variantes: [{ ...p.variantes[0], stock: 2 }] });
+    await admin('PATCH', `/products/${p.id}`, { variantes: [garder(p.variantes[0]!, -2)] });
     expect(await messages()).toEqual(['Plus que 2 : Robe Alerte, taille S']);
     await admin('POST', `/variants/${p.variantes[0]!.id}/stock`, { changement: -1 });
     expect(await messages()).toEqual(['Plus que 1 : Robe Alerte, taille S']);

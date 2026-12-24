@@ -46,7 +46,17 @@ function appliquer(e: Readonly<Etat>, p: ProduitAdmin, m: ModifProduit): void {
   if (promoFin !== undefined) p.promoFin = promoFin && finDeJournee(promoFin).toISOString();
   if (p.prixPromo === null) p.promoFin = null;
   if (medias) p.medias = medias.map((x) => ({ ...x, id: nouvelId(), url: adresse(x.cloudinaryId) }));
-  if (variantes) p.variantes = variantes.map((v) => ({ ...v, id: v.id ?? nouvelId() }));
+  if (variantes) {
+    p.variantes = variantes.map((v) => {
+      const { taille, couleur, codeCouleur } = v;
+      if (v.id === undefined) return { id: nouvelId(), taille, couleur, codeCouleur, stock: v.stock };
+      const { id, changement } = v;
+      const avant = p.variantes.find((x) => x.id === id);
+      if (!avant) throw refus('Une taille n’existe plus. Rechargez la fiche.', { variantes: 'Une taille n’existe plus. Rechargez la fiche.' });
+      if (avant.stock + changement < 0) throw new ErreurAffichable(`Il reste ${avant.stock} pièce${avant.stock > 1 ? 's' : ''} en taille ${taille}. Rechargez la fiche.`, 'STOCK_INSUFFISANT', 409);
+      return { id, taille, couleur, codeCouleur, stock: avant.stock + changement };
+    });
+  }
   if (statut) {
     if (statut === 'EN_LIGNE' && !p.medias.some((x) => x.type === 'PHOTO')) throw refus('Ajoutez au moins une photo avant de publier.', { medias: 'Ajoutez au moins une photo.' });
     if (statut === 'EN_LIGNE' && p.variantes.length === 0) throw refus('Ajoutez au moins une taille avant de publier.', { variantes: 'Ajoutez au moins une taille.' });

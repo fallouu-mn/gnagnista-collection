@@ -77,6 +77,15 @@ describe('admin d’exemple', () => {
     await expect(boutique.produit('jupe-test')).rejects.toMatchObject({ statut: 404 });
     await expect(admin.creerProduit({ nom: 'Sans photo', categorieId: 'cat-jupes', prix: 10000, statut: 'EN_LIGNE' })).rejects.toMatchObject({ champs: { medias: 'Ajoutez au moins une photo.' } });
   });
+  it('ajoute ou retire des pièces depuis la fiche, sans effacer une vente faite entre-temps', async () => {
+    const { variantes } = await admin.produit('ex-rouge');
+    const fiche = (changementM: number) => variantes.map(({ stock: _stock, ...v }) => ({ ...v, changement: v.taille === 'M' ? changementM : 0 }));
+    await admin.changerStock('ex-rouge-m', -1);
+    await admin.modifierProduit('ex-rouge', { variantes: fiche(2) });
+    expect(await stock('ensemble-sira-rouge', 'M')).toBe(6);
+    await expect(admin.modifierProduit('ex-rouge', { variantes: fiche(-7) })).rejects.toMatchObject({ code: 'STOCK_INSUFFISANT', statut: 409 });
+    expect(await stock('ensemble-sira-rouge', 'M')).toBe(6);
+  });
   it('déplace les articles d’une catégorie supprimée', async () => {
     await expect(admin.supprimerCategorie('cat-robes')).rejects.toMatchObject({ code: 'CATEGORIE_PLEINE', nombre: 1 });
     await admin.supprimerCategorie('cat-robes', 'cat-ensembles');

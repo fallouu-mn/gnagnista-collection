@@ -16,6 +16,16 @@ export type Connexion = z.infer<typeof ConnexionSchema>;
 
 const GuideSchema = z.array(z.object({ taille: texte(20).min(1), poitrine: texte(20), hanches: texte(20) })).max(20).nullable();
 
+const champsTaille = {
+  taille: texte(20).min(1, 'Écrivez la taille.'),
+  couleur: texte(30),
+  codeCouleur: z.string().regex(/^#[0-9a-f]{6}$/i).nullable(),
+};
+/** Une taille ajoutée : on ne lui connaît que son stock de départ. */
+const NouvelleTailleSchema = z.object({ ...champsTaille, id: z.undefined().optional(), stock: z.int().min(0, 'Le stock ne peut pas être négatif.').max(9999) });
+/** Une taille déjà en base : +2, -1, ou 0. Jamais le stock total, qui effacerait une vente faite pendant la saisie. */
+const TailleExistanteSchema = z.object({ ...champsTaille, id: z.string().min(1), stock: z.undefined().optional(), changement: z.int().min(-9999).max(9999) });
+
 const champsProduit = {
   nom: texte(80).min(1, 'Donnez un nom à l’article.'),
   description: texte(2000),
@@ -27,14 +37,7 @@ const champsProduit = {
   promoFin: jour.nullable(),
   misEnAvant: z.boolean(),
   medias: z.array(z.object({ type: z.enum(['PHOTO', 'VIDEO']), cloudinaryId: texte(200).min(1), alt: texte(160) })).max(9),
-  variantes: z.array(z.object({
-    /** Absent pour une nouvelle taille. */
-    id: z.string().optional(),
-    taille: texte(20).min(1, 'Écrivez la taille.'),
-    couleur: texte(30),
-    codeCouleur: z.string().regex(/^#[0-9a-f]{6}$/i).nullable(),
-    stock: z.int().min(0, 'Le stock ne peut pas être négatif.').max(9999),
-  })).max(60),
+  variantes: z.array(NouvelleTailleSchema).max(60),
   lies: z.array(z.string()).max(8),
   statut: z.enum(['BROUILLON', 'EN_LIGNE', 'MASQUE']),
 };
@@ -48,7 +51,7 @@ export const NouveauProduitSchema = z.object(champsProduit)
 export type NouveauProduit = z.infer<typeof NouveauProduitSchema>;
 
 /** Si le prix ou la promo arrive seul, le serveur compare aussi avec la valeur en base. */
-export const ModifProduitSchema = z.object(champsProduit).partial()
+export const ModifProduitSchema = z.object({ ...champsProduit, variantes: z.array(z.union([TailleExistanteSchema, NouvelleTailleSchema])).max(60) }).partial()
   .refine((p) => p.prixPromo == null || p.prix == null || p.prixPromo < p.prix, PROMO_TROP_CHERE);
 export type ModifProduit = z.infer<typeof ModifProduitSchema>;
 

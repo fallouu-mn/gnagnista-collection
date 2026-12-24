@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Statistiques, VisiteuseDetail, VisiteuseResume } from '@gnagnista/shared';
 import { lancerTaches } from '../src/services/taches';
-import { appareilDe, estRobot, provenanceDe } from '../src/services/visites';
+import { appareilDe, estRobot, provenanceDe, SUR_30_JOURS } from '../src/services/visites';
 import { connecter, creerArticle, creerCategorie, creerMonde, type Monde, TELEPHONE } from './outils/monde';
 
 const JOUR = 86_400_000;
@@ -93,12 +93,14 @@ describe('chiffres et journal', () => {
     await lancerTaches(m.ctx);
     await lancerTaches(m.ctx);
     expect(await stats(1)).toEqual(attendu);
-    const cumul = async () => (await m.base.dailyStat.findMany({ orderBy: { provenance: 'asc' } })).map((l) => [l.jour.toISOString().slice(0, 10), l.provenance, l.visiteuses, l.produitsVus, l.ajoutsPanier, l.whatsapp]);
+    const cumul = async () => (await m.base.dailyStat.findMany({ where: { provenance: { not: SUR_30_JOURS } }, orderBy: { provenance: 'asc' } })).map((l) => [l.jour.toISOString().slice(0, 10), l.provenance, l.visiteuses, l.produitsVus, l.ajoutsPanier, l.whatsapp]);
     const total = [['2027-05-10', 'Snapchat', 1, 1, 1, 0], ['2027-05-10', 'TikTok', 1, 1, 1, 1]];
     expect(await cumul()).toEqual(total);
 
     // Une semaine plus tard : ces visites sont dans la période d'avant.
-    m.horloge.avancer(7 * JOUR);
+    m.horloge.avancer(JOUR);
+    await lancerTaches(m.ctx);
+    m.horloge.avancer(6 * JOUR);
     await envoyer('visiteuse-4', [{ action: 'PAGE' }]);
     const semaine = await stats(7);
     expect([semaine.visiteuses, semaine.precedentes, semaine.parJour.length, semaine.parJour.at(-1)]).toEqual([1, 2, 7, { jour: '2027-05-17', visiteuses: 1 }]);
@@ -113,5 +115,26 @@ describe('chiffres et journal', () => {
     expect([await m.base.order.count(), await m.base.order.count({ where: { visiteuseId: null } })]).toEqual([1, 1]);
     expect((await stats(30)).precedentes).toBe(2);
     expect((await (await connecter(m))('GET', '/visitors/visiteuse-1')).corps.erreur.message).toBe('Cette visite a été effacée.');
+  });
+  it('compte une fidèle une seule fois sur 7 et 30 jours, et compare juste après l’effacement du détail', async () => {
+    await m.base.visitor.deleteMany();
+    await m.base.dailyStat.deleteMany();
+    m.horloge.regler(new Date('2028-01-01T12:00:00Z'));
+    // 45 jours : la fidèle vient tous les 3 jours, l'ancienne une fois au début, la nouvelle deux fois à la fin.
+    for (let jour = 1; jour <= 45; jour++) {
+      if (jour % 3 === 0) await envoyer('la-fidele', [{ action: 'PRODUIT_VU', produitId: robe.id }, { action: 'PANIER_AJOUT', produitId: robe.id }], { provenance: 'tiktok' });
+      if (jour === 2) await envoyer('l-ancienne', [{ action: 'PAGE' }]);
+      if (jour >= 44) await envoyer('la-nouvelle', [{ action: 'PRODUIT_VU', produitId: robe.id }], { provenance: 'snapchat' });
+      await lancerTaches(m.ctx);
+      if (jour < 45) m.horloge.avancer(JOUR);
+    }
+    const [semaine, mois] = [await stats(7), await stats(30)];
+    // 7 jours : 39 à 45. Avant : 32 à 38, où seule la fidèle est venue, les jours 33 et 36.
+    expect([semaine.visiteuses, semaine.precedentes, semaine.parcours]).toEqual([2, 1, { produitVu: 2, panier: 1, whatsapp: 0 }]);
+    expect(semaine.parJour.map((j) => j.visiteuses)).toEqual([1, 0, 0, 1, 0, 1, 2]);
+    // 30 jours : 16 à 45. Avant : jusqu'au jour 15, avec la fidèle et l'ancienne, dont le détail est en partie effacé.
+    expect([mois.visiteuses, mois.precedentes]).toEqual([2, 2]);
+    expect(mois.provenances).toEqual(expect.arrayContaining([{ nom: 'TikTok', visiteuses: 1 }, { nom: 'Snapchat', visiteuses: 1 }]));
+    expect(await m.base.visitor.count({ where: { id: 'l-ancienne' } })).toBe(0);
   });
 });
