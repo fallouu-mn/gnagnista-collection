@@ -20,6 +20,8 @@ import { Produit } from './produits/Produit';
 import { Produits } from './produits/Produits';
 import { Promos } from './promos/Promos';
 import { ReglerPromo } from './promos/ReglerPromo';
+import { PageAccueil } from './reglages/PageAccueil';
+import { Reglages } from './reglages/Reglages';
 import { ModifierAvis, NouvelAvisClient } from './temoignages/Avis';
 import { Temoignages } from './temoignages/Temoignages';
 
@@ -49,6 +51,8 @@ export function Admin() {
         <Route path="temoignages" element={<Temoignages />} />
         <Route path="temoignages/nouveau" element={<NouvelAvisClient />} />
         <Route path="temoignages/:id" element={<ModifierAvis />} />
+        <Route path="reglages" element={<Reglages />} />
+        <Route path="reglages/accueil" element={<PageAccueil />} />
         <Route path="plus" element={<Plus />} />
         <Route path="*" element={<Introuvable />} />
       </Route>

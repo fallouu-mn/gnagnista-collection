@@ -4,7 +4,7 @@ test('compléter la page À propos, puis annuler', async ({ page }) => {
   await ouvrir(page, '/admin/apropos');
   await titre(page, 'À propos');
   await expect(page.getByText('Complété à 78 %')).toBeVisible();
-  await expect(page.getByText('Il manque où vous livrez, les échanges et vos horaires.')).toBeVisible();
+  await expect(page.getByText('À compléter : où vous livrez, les échanges et vos horaires.')).toBeVisible();
   await verifierEcran(page);
   await capture(page, '07-apropos');
   await capture(page, '07-apropos-entier', true);

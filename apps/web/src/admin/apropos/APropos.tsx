@@ -55,7 +55,7 @@ function Formulaire({ depart, remettre }: { depart: Apropos; remettre: () => voi
       <div role="progressbar" aria-label="Page complétée" aria-valuemin={0} aria-valuemax={100} aria-valuenow={n} className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-voile">
         <span className="block h-full origin-left bg-ruban transition-transform duration-300 ease-doux" style={{ transform: `scaleX(${n / 100})` }} />
       </div>
-      <p className="mt-2 text-note text-doux">{n === 100 ? 'Tout est rempli.' : `Il manque ${resteAFaire(actuel)}. Une ligne vide reste cachée sur votre page.`}</p>
+      <p className="mt-2 text-note text-doux">{n === 100 ? 'Tout est rempli.' : `À compléter : ${resteAFaire(actuel)}. Une ligne vide reste cachée sur votre page.`}</p>
       <div className="mt-5 grid gap-5">
         <ChoixPhoto label="Votre photo" photo={photo} arche />
         {CHAMPS.map(({ cle, label, aide, exemple, max, genre }) => {
