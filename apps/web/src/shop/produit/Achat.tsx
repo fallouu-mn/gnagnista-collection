@@ -1,13 +1,16 @@
 import { detailTaille, lienWhatsApp, type ProduitDetail } from '@gnagnista/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useReducedMotion } from 'motion/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Bouton, BoutonExterne, classes, GroupePuces, Puce } from '../../ui';
+import { Bouton, BoutonExterne, classes, GroupePuces, Puce, useReduit } from '../../ui';
 import { estFini, messageStock } from '../composants/Prix';
 import { useReglages } from '../outils';
 import { ajouterAuPanier } from '../panier/ajout';
 import { noter } from '../visites/visites';
 import { choixDeDepart, couleursDe, messagePrevenir, messageRetour, taillesDe } from './choix';
+
+/** Au téléphone, le nom et ses boutons partagent la ligne : les tailles se voient sans défiler. */
+const CHOIX = 'cote-musique max-tablette:flex max-tablette:gap-2';
+const NOM_CHOIX = 'max-tablette:w-[58px] max-tablette:flex-none max-tablette:pt-2.5';
 
 /** Couleur, taille, stock restant. `children` se place entre le choix et le bouton, qui reste sous le pouce. */
 export function Achat({ produit: p, children }: { produit: ProduitDetail; children: ReactNode }) {
@@ -16,7 +19,7 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
   const [ajoute, setAjoute] = useState(false);
   const groupe = useRef<HTMLDivElement>(null);
   const minuterie = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const reduit = useReducedMotion() ?? false;
+  const reduit = useReduit();
   const cache = useQueryClient();
   const whatsapp = useReglages()?.whatsapp;
   useEffect(() => () => clearTimeout(minuterie.current), []);
@@ -48,9 +51,9 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
   return (
     <>
       {couleurs.length > 1 && (
-        <div className="cote-musique">
-          <b>Couleur</b>
-          <GroupePuces nom="Couleur" className="mt-2">
+        <div className={CHOIX}>
+          <b className={NOM_CHOIX}>Couleur</b>
+          <GroupePuces nom="Couleur" className="une-ligne min-w-0 tablette:mt-2">
             {couleurs.map(({ nom, code }) => (
               <Puce key={nom} active={nom === couleur} onClick={() => changerCouleur(nom)} className="inline-flex items-center gap-2">
                 {code && <span aria-hidden="true" style={{ backgroundColor: code }} className="size-4 rounded-full ring-1 ring-noir/25" />}{nom}
@@ -59,13 +62,13 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
           </GroupePuces>
         </div>
       )}
-      <div className="cote-musique">
-        <b>Taille</b>
-        <div ref={groupe} role="group" aria-label="Taille" aria-describedby="reste" className="mt-2 flex flex-wrap gap-2.5">
+      <div className={CHOIX}>
+        <b className={classes(NOM_CHOIX, 'max-tablette:pt-3.5')}>Taille</b>
+        <div ref={groupe} role="group" aria-label="Taille" aria-describedby="reste" className="flex min-w-0 flex-wrap gap-1.5 tablette:mt-2 tablette:gap-2.5">
           {tailles.map((v) => (
             <button
               key={v.id} type="button" aria-pressed={v.taille === taille} aria-label={v.stock > 0 ? v.taille : `${v.taille}, épuisé`} onClick={() => choisir({ couleur, taille: v.taille })}
-              className={classes('h-[52px] min-w-[58px] rounded-xl border-[1.5px] px-3.5 font-semibold transition-colors duration-200 aria-pressed:border-noir aria-pressed:bg-noir aria-pressed:text-blanc', v.stock > 0 ? 'border-noir bg-blanc' : 'border-inactif-texte/40 bg-blanc text-inactif-texte line-through')}
+              className={classes('rebond h-[52px] min-w-[50px] rounded-xl border-[1.5px] px-2.5 font-semibold tablette:min-w-[58px] tablette:px-3.5 aria-pressed:border-noir aria-pressed:bg-noir aria-pressed:text-blanc', v.stock > 0 ? 'border-noir bg-blanc' : 'border-inactif-texte/40 bg-blanc text-inactif-texte line-through')}
             >
               {v.taille}
             </button>

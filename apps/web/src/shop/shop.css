@@ -109,6 +109,11 @@
 @media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
 
 /* En attendant les photos, un reflet de satin passe sur leur place. */
+/* Fiche, au téléphone et sur tablette : la photo prend ce que laissent le nom, le prix, les couleurs et les tailles. Elles se voient sans défiler. */
+[data-fiche] { --photo: clamp(260px, calc(100svh - 480px), 133.34vw); }
+/* Sur tablette, l'en-tête et les écarts sont plus grands. */
+@media (min-width: 47.5625rem) { [data-fiche] { --photo: clamp(260px, calc(100svh - 512px), 133.34vw); } }
+
 /* Une seule ligne au téléphone : elle glisse sous le doigt. La marge laisse voir le contour au clavier. */
 @media (max-width: 47.49rem) {
   .une-ligne { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: -6px; padding: 6px; scroll-padding-inline: 24px; padding-right: 20px; mask-image: linear-gradient(90deg, #000 calc(100% - 20px), #0000); }

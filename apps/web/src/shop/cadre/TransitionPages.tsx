@@ -42,8 +42,10 @@ export class TransitionPages extends Component<Props, object, Avant | null> {
     const slug = nouveau ?? ancien;
     this.touchee = null;
     if (!image || !slug || (nouveau && image.dataset.photo !== nouveau)) return null;
-    // La galerie peut montrer une autre photo : c'est son cadre qui compte.
-    const de = (nouveau ? image : image.closest('[data-galerie]') ?? image).getBoundingClientRect();
+    const place = image.getBoundingClientRect();
+    // La galerie montre peut-être une autre photo : la première repart de la même place.
+    const galerie = nouveau || aLecran(place) ? null : image.closest('[data-galerie]')?.getBoundingClientRect();
+    const de = galerie ? new DOMRect(galerie.left, galerie.top, place.width, place.height) : place;
     return aLecran(de) ? { slug, image, de } : null;
   }
 

@@ -2,22 +2,29 @@ import type { Photo } from '@gnagnista/shared';
 import { useRef, useState } from 'react';
 import { BoutonIcone, classes } from '../../ui';
 
-/** On glisse d'une photo à l'autre, on touche pour la voir en grand. */
+/** La photo la plus proche du bord. Au bout, c'est la dernière : plusieurs tiennent parfois à l'écran. */
+function photoVue(rail: HTMLElement): number {
+  if (rail.scrollLeft > 0 && rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2) return rail.children.length - 1;
+  const ecarts = [...rail.children].map((p) => Math.abs((p as HTMLElement).offsetLeft - rail.scrollLeft));
+  return ecarts.indexOf(Math.min(...ecarts));
+}
+
+/** On glisse d'une photo à l'autre, on touche pour la voir en grand. Au téléphone et sur tablette, la photo est entière, tête et tenue, et la suivante dépasse. */
 export function Galerie({ photos, nom }: { photos: Photo[]; nom: string }) {
   const rail = useRef<HTMLDivElement>(null);
   const [courante, setCourante] = useState(0);
   const [grande, setGrande] = useState<Photo | null>(null);
-  const aller = (i: number) => rail.current?.scrollTo({ left: i * rail.current.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  const aller = (i: number) => rail.current?.scrollTo({ left: (rail.current.children[i] as HTMLElement).offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   const plusieurs = photos.length > 1;
   return (
-    <div data-galerie className="relative h-[58svh] bg-voile min-[861px]:h-full">
+    <div data-galerie className="relative h-(--photo) bg-voile min-[861px]:h-full">
       <div
         ref={rail} tabIndex={plusieurs ? 0 : undefined} role="group" aria-label={`Photos : ${nom}`}
-        onScroll={(e) => setCourante(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="flex h-full snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain focus-visible:-outline-offset-3"
+        onScroll={(e) => setCourante(photoVue(e.currentTarget))}
+        className={classes('relative flex h-full snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain focus-visible:-outline-offset-3 max-[860px]:gap-1.5', !plusieurs && 'justify-center')}
       >
         {photos.map((p, i) => (
-          <button key={p.url} type="button" tabIndex={i === courante ? 0 : -1} aria-label={`Agrandir la photo ${i + 1} sur ${photos.length}`} onClick={() => setGrande(p)} className="relative h-full flex-[0_0_100%] cursor-zoom-in snap-start focus-visible:-outline-offset-3">
+          <button key={p.url} type="button" tabIndex={i === courante ? 0 : -1} aria-label={`Agrandir la photo ${i + 1} sur ${photos.length}`} onClick={() => setGrande(p)} className="relative aspect-3/4 h-full flex-none cursor-zoom-in snap-start focus-visible:-outline-offset-3 min-[861px]:aspect-auto min-[861px]:w-full">
             {/* Le cadre part du haut de la photo : la tête n'est jamais coupée. */}
             <img data-photo-fiche={i === 0 ? '' : undefined} src={p.url} alt={p.alt} loading={i === 0 ? 'eager' : 'lazy'} width="720" height="960" className="size-full object-cover object-top" />
           </button>

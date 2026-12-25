@@ -14,6 +14,33 @@ test('l’adresse ouverte directement montre tout l’article', async ({ page })
   await expect(page).toHaveURL('/boutique');
 });
 
+test('au téléphone, les tailles se voient sans défiler et la photo est entière', async ({ page }) => {
+  test.skip(page.viewportSize()!.width > 860, 'Au téléphone et sur tablette seulement');
+  // Le cas le plus haut : un nom sur deux lignes, une promo, six couleurs et cinq tailles.
+  await avecEtat(page, (e) => {
+    const p = e.produits.find((x) => x.slug === 'ensemble-sira-rouge')!;
+    p.nom = 'Ensemble Sira rouge à manches longues';
+    p.variantes = ['Rouge', 'Bleu nuit', 'Rose poudré', 'Vert', 'Noir', 'Blanc'].flatMap((couleur) => ['S', 'M', 'L', 'XL', 'XXL'].map((taille) => ({ id: `v-${couleur}-${taille}`, taille, couleur, codeCouleur: '#aa0033', stock: 3 })));
+  });
+  for (const slug of ['ensemble-sira-rouge', 'robe-awa-leopard']) {
+    await page.goto(`/produit/${slug}`);
+    const achat = page.getByRole('button', { name: 'Choisissez une taille' });
+    const tailles = page.getByRole('group', { name: 'Taille' }).getByRole('button');
+    await expect(tailles.first()).toBeVisible();
+    await expect(page.getByTestId('transition')).toBeEmpty();
+    for (const t of await tailles.all()) {
+      const b = (await t.boundingBox())!;
+      expect(b.y + b.height).toBeLessThanOrEqual((await achat.boundingBox())!.y);
+      expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+    }
+    // Le cadre a la forme de la photo : ni la tête ni le bas de la tenue ne sont coupés.
+    const cadre = (await page.locator('[data-photo-fiche]').boundingBox())!;
+    expect(cadre.width / cadre.height).toBeCloseTo(3 / 4, 1);
+    expect(cadre.height).toBeGreaterThan(300);
+    await sansDebordement(page);
+  }
+});
+
 test('le stock suit la taille choisie', async ({ page }) => {
   await page.goto('/produit/robe-awa-leopard');
   const reste = page.locator('#reste');

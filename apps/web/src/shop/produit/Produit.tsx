@@ -37,12 +37,12 @@ function Fiche({ produit: p, complet }: { produit: ProduitDetail; complet: boole
   return (
     <>
       <title>{`${p.nom} | Gnagnista Collection`}</title>
-      <article data-fiche className="mx-auto grid max-w-site min-[861px]:grid-cols-2 min-[861px]:gap-[clamp(28px,4vw,64px)] min-[861px]:px-bord min-[861px]:pt-6">
+      <article data-fiche className="mx-auto grid max-w-site grid-cols-1 min-[861px]:grid-cols-2 min-[861px]:gap-[clamp(28px,4vw,64px)] min-[861px]:px-bord min-[861px]:pt-6">
         <div className="relative min-[861px]:sticky min-[861px]:top-[92px] min-[861px]:h-[calc(100svh-116px)] min-[861px]:max-h-[900px] min-[861px]:min-h-[480px]">
           <Galerie photos={p.photos} nom={p.nom} />
           <Retour />
         </div>
-        <div data-entre className="flex flex-col gap-[18px] px-bord pt-6 min-[861px]:min-h-[calc(100svh-116px)] min-[861px]:px-0">
+        <div data-entre className="flex flex-col gap-3.5 px-bord pt-4 tablette:gap-[18px] tablette:pt-6 min-[861px]:min-h-[calc(100svh-116px)] min-[861px]:px-0">
           <h1 className="text-[clamp(34px,4vw,52px)]">{p.nom}</h1>
           {fini && <span lang="en" className="self-start rounded-full bg-noir px-4 py-1.5 font-bold text-blanc">{SOLD_OUT}</span>}
           <div className="cote-musique flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -51,20 +51,18 @@ function Fiche({ produit: p, complet }: { produit: ProduitDetail; complet: boole
             {enPromo && p.promoFin && <span className="text-note text-doux">Jusqu’au {new Date(p.promoFin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>}
           </div>
           {!complet ? <AttenteDetails /> : (
-            <>
+            <Achat produit={p}>
               {p.description && <p className="whitespace-pre-line">{p.description}</p>}
               <Partager produit={p} />
-              <Achat produit={p}>
-                {p.matiere && <p><b className="font-semibold">Matière : </b>{p.matiere}</p>}
-                {!!p.guideTailles?.length && <Guide lignes={p.guideTailles} />}
-                {p.tenue.length > 0 && (
-                  <section>
-                    <h2 className="font-texte text-base font-bold">Compléter la tenue</h2>
-                    <Cartes produits={p.tenue} className="mt-2.5 grid-cols-2" />
-                  </section>
-                )}
-              </Achat>
-            </>
+              {p.matiere && <p><b className="font-semibold">Matière : </b>{p.matiere}</p>}
+              {!!p.guideTailles?.length && <Guide lignes={p.guideTailles} />}
+              {p.tenue.length > 0 && (
+                <section>
+                  <h2 className="font-texte text-base font-bold">Compléter la tenue</h2>
+                  <Cartes produits={p.tenue} className="mt-2.5 grid-cols-2" />
+                </section>
+              )}
+            </Achat>
           )}
         </div>
       </article>
@@ -156,10 +154,10 @@ const AttenteDetails = () => (
 
 function Attente() {
   return (
-    <div data-fiche className="mx-auto grid max-w-site min-[861px]:grid-cols-2 min-[861px]:gap-[clamp(28px,4vw,64px)] min-[861px]:px-bord min-[861px]:pt-6">
+    <div data-fiche className="mx-auto grid min-h-[200svh] max-w-site grid-cols-1 content-start min-[861px]:grid-cols-2 min-[861px]:gap-[clamp(28px,4vw,64px)] min-[861px]:px-bord min-[861px]:pt-6">
       <title>Gnagnista Collection</title>
-      <div className="h-[58svh] bg-voile min-[861px]:h-[calc(100svh-116px)]" />
-      <div className="grid content-start gap-5 px-bord pt-6 min-[861px]:px-0"><div className="h-10 w-3/4 bg-voile" /><div className="h-6 w-1/3 bg-voile" /><AttenteDetails /></div>
+      <div className="satin h-(--photo) bg-voile min-[861px]:h-[calc(100svh-116px)]" />
+      <div className="grid content-start gap-5 px-bord pt-4 tablette:pt-6 min-[861px]:px-0"><div className="h-10 w-3/4 bg-voile" /><div className="h-6 w-1/3 bg-voile" /><AttenteDetails /></div>
     </div>
   );
 }
