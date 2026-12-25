@@ -127,7 +127,7 @@ export const boutiqueExemple: ApiBoutique = {
     const commande: CommandeGardee = {
       id: nouvelId(), reference: reference(e.prochainNumero++), jeton: nouvelId(), prenom: c.prenom, telephone: c.telephone, mode: c.mode,
       quartier: c.mode === 'LIVRAISON' ? c.quartier : null, paiement: c.paiement, statut: c.paiement ? 'PAIEMENT_ATTENDU' : 'NOUVELLE',
-      total: panier.total, creeLe: new Date().toISOString(), retire: {},
+      envoiConfirme: false, total: panier.total, creeLe: new Date().toISOString(), retire: {},
       lignes: panier.lignes.map(({ varianteId, nom, taille, couleur, promo, prixUnitaire, quantite, photo }) => ({ id: nouvelId(), varianteId, nom, taille, couleur, promo, prixUnitaire, quantite, photo })),
     };
     e.commandes.unshift(commande);
@@ -152,6 +152,12 @@ export const boutiqueExemple: ApiBoutique = {
       throw new ErreurAffichable('Cette commande n’attend plus de paiement.', 'PASSAGE_REFUSE', 409);
     }
     return { whatsappUrl: lienCommande(e, c, true) };
+  })),
+
+  confirmerEnvoi: (ref, jeton) => attendre(() => ecrire((e) => {
+    const c = parJeton(e, ref, jeton);
+    if (c.statut === 'PAIEMENT_ATTENDU') throw new ErreurAffichable('Cette commande attend encore son paiement.', 'PASSAGE_REFUSE', 409);
+    c.envoiConfirme = true;
   })),
 
   abandonner: (ref, jeton) => attendre(() => ecrire((e) => {

@@ -42,7 +42,7 @@ function commandesDepart(produits: ProduitAdmin[]): CommandeGardee[] {
       };
     });
     return {
-      id: `cmd-${m.ref}`, reference: m.ref, prenom: m.prenom, telephone: m.telephone, mode: 'LIVRAISON', quartier: m.quartier, paiement: null, statut: m.statut,
+      id: `cmd-${m.ref}`, reference: m.ref, prenom: m.prenom, telephone: m.telephone, mode: 'LIVRAISON', quartier: m.quartier, paiement: null, statut: m.statut, envoiConfirme: m.statut !== 'NOUVELLE',
       total: total(lignes), creeLe: new Date(Date.now() - m.age * HEURE).toISOString(), lignes, jeton: `exemple-${m.ref}`,
       retire: m.statut === 'NOUVELLE' ? {} : Object.fromEntries(lignes.map((l) => [l.id, l.quantite])),
     };

@@ -115,6 +115,10 @@ La cliente touche « J'ai payé ». Le stock est réservé, le statut passe à `
 
 Si une taille vient de partir, la commande passe quand même à `A_VERIFIER` : la cliente a déjà payé. L'alerte dit alors à la vendeuse quel article manque.
 
+### `POST /api/orders/:reference/envoye` (en-tête `X-Jeton`)
+
+« Oui, c'est envoyé » : la cliente dit que son message WhatsApp est parti. Répond `204`. La première réponse compte. `409 PASSAGE_REFUSE` tant que la commande attend son paiement.
+
 ### `POST /api/orders/:reference/abandon` (en-tête `X-Jeton`)
 
 « Changer de moyen de paiement ». Annule une commande en `PAIEMENT_ATTENDU`.
@@ -187,6 +191,7 @@ CategorieAdmin = { id, nom, slug, image, visible, guideTailles, nombre }   // no
 CommandeAdmin = {
   id, reference, prenom, telephone: string | null, mode: "LIVRAISON" | "RETRAIT", quartier: string | null,
   paiement: Moyen | null, statut, total, creeLe,
+  envoiConfirme: boolean,              // la cliente a dit que son message WhatsApp est parti
   lignes: { id, varianteId: string | null, nom, taille, couleur, promo, prixUnitaire, quantite, photo }[],
 }
 ReglagesAdmin = {

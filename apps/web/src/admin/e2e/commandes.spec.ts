@@ -99,6 +99,41 @@ test('nouvelle : confirmer, annuler, livrer', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Ajouter son avis' })).toBeVisible();
 });
 
+test('message non envoyé : « Envoi non confirmé », et un message prêt pour écrire à la cliente', async ({ page }) => {
+  await ouvrir(page, '/admin/commandes', (e) => {
+    e.commandes = [
+      commande({ reference: 'GNA-0053', envoiConfirme: false }),
+      commande({ reference: 'GNA-0052', prenom: 'Awa', telephone: '+33612345678', statut: 'A_VERIFIER', paiement: 'WAVE', envoiConfirme: false }),
+      commande({ reference: 'GNA-0051', prenom: 'Khady' }),
+      commande({ reference: 'GNA-0050', prenom: 'Coumba', statut: 'PAIEMENT_ATTENDU', paiement: 'ORANGE_MONEY', envoiConfirme: false }),
+      commande({ reference: 'GNA-0049', prenom: 'Sokhna', telephone: null, statut: 'CONFIRMEE', envoiConfirme: false }),
+    ];
+  });
+  await expect(liste(page).filter({ hasText: 'Envoi non confirmé' })).toHaveText([/GNA-0052/, /GNA-0053/]);
+  const verifier = async (reference: string, numero: string, debut: string, contient: string, incertain: boolean) => {
+    await page.goto(`/admin/commandes/cmd-${reference}`);
+    await titre(page, reference);
+    await expect(page.getByRole('main').getByText('Envoi non confirmé', { exact: true })).toHaveCount(incertain ? 1 : 0);
+    const lien = page.getByRole('link', { name: 'Écrire à la cliente' });
+    await expect(lien).toHaveAttribute('href', new RegExp(`^https://wa\\.me/${numero}\\?text=.*c%E2%80%99est%20Gnagna`));
+    const texte = new URL((await lien.getAttribute('href'))!).searchParams.get('text')!;
+    expect(texte).toContain(debut);
+    expect(texte).toContain(contient);
+    expect(texte).toContain(`*${reference}*, de 20 000 FCFA`);
+  };
+  await verifier('GNA-0053', '221771234567', 'Bonjour Fatou, c’est Gnagna, de Gnagnista Collection.', 'mais pas votre message WhatsApp', true);
+  await verifierEcran(page);
+  await capture(page, '05-non-envoye');
+  await verifier('GNA-0052', '33612345678', 'Bonjour Awa', 'Pouvez-vous m’envoyer la capture ici', true);
+  await verifier('GNA-0051', '221771234567', 'Bonjour Khady', 'au sujet de votre commande', false);
+  await verifier('GNA-0050', '221771234567', 'Bonjour Coumba', 'attend votre paiement par Orange Money', false);
+  await expect(page.getByRole('link', { name: 'Appeler Coumba au +221 77 123 45 67' })).toHaveAttribute('href', 'tel:+221771234567');
+  // Une ancienne commande n'a pas de numéro.
+  await page.goto('/admin/commandes/cmd-GNA-0049');
+  await titre(page, 'GNA-0049');
+  await expect(page.getByRole('link', { name: 'Écrire à la cliente' })).toHaveCount(0);
+});
+
 test('refus et liste vide', async ({ page }) => {
   await ouvrir(page, '/admin/commandes', (e) => {
     e.commandes = [commande({ lignes: [{ ...commande().lignes[0]!, quantite: 20 }], total: 400000 })];

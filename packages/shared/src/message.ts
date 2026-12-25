@@ -1,3 +1,4 @@
+import type { CommandeAdmin } from './contrat';
 import { fcfa, nombre, total } from './prix';
 import { NOM_MOYEN, type Moyen } from './paiement';
 import { numeroAffiche } from './telephone';
@@ -48,6 +49,20 @@ export function messageCommande(c: CommandeMessage): string {
       (c.payePar ? `\n*Payé par ${NOM_MOYEN[c.payePar]}*, je vous envoie la capture juste après.` : ''),
     `Prénom : ${net(c.prenom)}\n${c.telephone ? `Téléphone : ${numeroAffiche(c.telephone)}\n` : ''}${lieu}`,
   ].join('\n\n');
+}
+
+/** Vrai tant que la cliente n'a pas dit si son message WhatsApp est parti. Une fois la commande confirmée ou annulée, la question ne se pose plus. */
+export const envoiIncertain = (c: Pick<CommandeAdmin, 'statut' | 'envoiConfirme'>): boolean => !c.envoiConfirme && (c.statut === 'NOUVELLE' || c.statut === 'A_VERIFIER');
+
+/** Ce que la vendeuse écrit à la cliente depuis une commande. `vendeuse` : son prénom, ou vide. */
+export function messageVendeuse(c: Pick<CommandeAdmin, 'reference' | 'prenom' | 'total' | 'statut' | 'paiement' | 'envoiConfirme'>, vendeuse: string): string {
+  const commande = `commande *${c.reference}*, de ${fcfa(c.total)}`;
+  const par = c.paiement ? ` par ${NOM_MOYEN[c.paiement]}` : '';
+  const suite = c.statut === 'PAIEMENT_ATTENDU' ? `Votre ${commande}, attend votre paiement${par}. Avez-vous besoin d’aide ? Si vous avez déjà payé, envoyez-moi la capture ici.`
+    : !envoiIncertain(c) ? `Je vous écris au sujet de votre ${commande}.`
+    : c.statut === 'A_VERIFIER' ? `Vous avez indiqué avoir payé${par} votre ${commande}. Pouvez-vous m’envoyer la capture ici ?`
+    : `J’ai bien reçu votre ${commande}, sur le site, mais pas votre message WhatsApp. Voulez-vous toujours ces articles ?`;
+  return `Bonjour ${net(c.prenom)}, ${vendeuse ? `c’est ${net(vendeuse)}, de` : 'ici'} Gnagnista Collection.\n\n${suite}`;
 }
 
 /** Numéro au format international, chiffres seulement : 221783655983. */

@@ -12,7 +12,7 @@ export interface CommandeEnCours {
   reference: string;
   jeton: string;
   moyen: Moyen | null;
-  /** A_PAYER : le panneau revient après un rechargement. PRETE : le message attend dans WhatsApp. */
+  /** A_PAYER : le panneau revient après un rechargement. PRETE : le message attend dans WhatsApp, jusqu'à ce que la cliente dise l'avoir envoyé. */
   etape: 'A_PAYER' | 'PRETE';
   whatsappUrl: string | null;
   lignes: { varianteId: string; quantite: number }[];
@@ -22,9 +22,9 @@ export interface CommandeEnCours {
 export const useCommande = create<{ commande: CommandeEnCours | null }>()(persist(() => ({ commande: null as CommandeEnCours | null }), { name: 'gc-commande', version: 1 }));
 export const garderCommande = (commande: CommandeEnCours | null): void => { useCommande.setState({ commande }); };
 
-const UNE_HEURE = 3_600_000;
-/** Un paiement attendu revient toujours ; « C'est prêt » seulement si on vient de partir vers WhatsApp. */
-export const aRappeler = (c: CommandeEnCours | null, maintenant: number): boolean => !!c && (c.etape === 'A_PAYER' || maintenant - c.creeLe < UNE_HEURE);
+const UNE_SEMAINE = 7 * 86_400_000;
+/** Un paiement attendu revient toujours ; « Avez-vous envoyé votre message ? » pendant une semaine, tant qu'elle n'a pas répondu. */
+export const aRappeler = (c: CommandeEnCours | null, maintenant: number): boolean => !!c && (c.etape === 'A_PAYER' || maintenant - c.creeLe < UNE_SEMAINE);
 
 export type Etape = 'panier' | 'infos' | 'paiement';
 

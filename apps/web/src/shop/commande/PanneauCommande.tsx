@@ -1,9 +1,9 @@
-import { fcfa, NOM_MOYEN, type OptionPaiement } from '@gnagnista/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type CommandeSuivie, fcfa, NOM_MOYEN, type OptionPaiement } from '@gnagnista/shared';
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { boutique } from '../../donnees/boutique';
 import { ErreurAffichable } from '../../donnees/transport';
-import { Bouton, BoutonExterne, BoutonLien, cite, classes, LogoPaiement, Panneau } from '../../ui';
+import { Bouton, BoutonExterne, cite, classes, LogoPaiement, Panneau, toast } from '../../ui';
 import { useRideau } from '../cadre/etatRideau';
 import { useReglages } from '../outils';
 import { ouvrirPanier, retirerCommandees } from '../panier/store';
@@ -12,7 +12,7 @@ import { messageDuLien, morceaux } from './changements';
 import { allerA, aRappeler, type CommandeEnCours, fermerPanneau, garderCommande, ouvrirPanneau, useCommande, useVue } from './store';
 import { cleCommande } from './useCommander';
 
-/** Payer, faire la capture, l'envoyer. Le panneau revient tout seul après un rechargement. */
+/** Payer, faire la capture, l'envoyer, puis dire si le message est parti. Le panneau revient tout seul après un rechargement. */
 export function PanneauCommande() {
   const rideau = useRideau((s) => s.etat);
   const commande = useCommande((s) => s.commande);
@@ -25,35 +25,71 @@ export function PanneauCommande() {
     const minuterie = setTimeout(ouvrirPanneau, 300);
     return () => clearTimeout(minuterie);
   }, [rideau]);
+  const suivi = useQuery({
+    queryKey: cleCommande(commande?.reference ?? ''), queryFn: () => boutique.commande(commande!.reference, commande!.jeton), staleTime: 0, enabled: ouvert && !!commande,
+  });
+  const issue = issueDe(suivi);
   const prete = commande?.etape === 'PRETE';
-  const titre = !commande ? 'Commande' : prete ? (commande.moyen ? 'Merci !' : 'C’est prêt') : `Paiement par ${commande.moyen ? NOM_MOYEN[commande.moyen] : 'téléphone'}`;
-  // Le message est parti dans WhatsApp : une fois lu, il n'y a plus rien à rappeler.
-  const fermer = () => { fermerPanneau(); if (prete) garderCommande(null); };
+  const question = prete && !issue;
+  const titre = !commande ? 'Commande' : question ? 'Avez-vous envoyé votre message ?' : issue && prete ? FINI[issue] : `Paiement par ${commande.moyen ? NOM_MOYEN[commande.moyen] : 'téléphone'}`;
   return (
-    <Panneau ouvert={ouvert && !!commande} fermer={fermer} titre={titre} titreCache={!prete} forme="feuille">
-      {commande && (prete ? <Prete commande={commande} fermer={fermer} /> : <APayer key={commande.reference} commande={commande} />)}
+    <Panneau ouvert={ouvert && !!commande} fermer={fermerPanneau} titre={titre} titreCache={!question} forme="feuille">
+      {commande && (issue ? <Issue commande={commande} issue={issue} /> : prete ? <Prete commande={commande} /> : <APayer key={commande.reference} commande={commande} suivi={suivi} />)}
     </Panneau>
   );
 }
 
 const usePrenom = () => useReglages()?.apropos.nom.split(' ')[0] || 'La vendeuse';
 
-function Prete({ commande: c, fermer }: { commande: CommandeEnCours; fermer: () => void }) {
+type Suivi = UseQueryResult<CommandeSuivie>;
+type Fin = 'ANNULEE' | 'CONFIRMEE';
+const FINI: Record<Fin, string> = { ANNULEE: 'Commande annulée', CONFIRMEE: 'C’est confirmé' };
+
+/** Ce que la vendeuse, ou les 24 heures, ont décidé depuis. */
+function issueDe({ data, error }: Suivi): Fin | null {
+  if (error instanceof ErreurAffichable && error.statut === 404) return 'ANNULEE';
+  return data?.statut === 'ANNULEE' ? 'ANNULEE' : data?.statut === 'CONFIRMEE' || data?.statut === 'LIVREE' ? 'CONFIRMEE' : null;
+}
+
+function Issue({ commande: c, issue }: { commande: CommandeEnCours; issue: Fin }) {
   const prenom = usePrenom();
+  const oublier = () => { fermerPanneau(); garderCommande(null); };
+  if (issue === 'CONFIRMEE') {
+    return <Finie titre={FINI.CONFIRMEE} bouton="Fermer" faire={() => { if (c.etape === 'A_PAYER') retirerCommandees(c.lignes); oublier(); }}>{c.moyen ? `Le paiement de la commande ${c.reference} est bien arrivé. Merci !` : `${prenom} a confirmé votre commande ${c.reference}. Merci !`}</Finie>;
+  }
+  // Le message était prêt : le panier est déjà vidé.
+  if (c.etape === 'PRETE') return <Finie titre={FINI.ANNULEE} bouton="Fermer" faire={oublier}>La commande {c.reference} a été annulée. Une question ? Écrivez-nous sur WhatsApp.</Finie>;
+  return <Finie titre={FINI.ANNULEE} bouton="Voir mon panier" faire={() => { oublier(); allerA('panier'); ouvrirPanier(); }}>La commande {c.reference} n’attend plus de paiement. Votre panier est toujours là.</Finie>;
+}
+
+/** WhatsApp ne dit pas au site si le message est parti : on le demande. « Renvoyer » rouvre la même commande. */
+function Prete({ commande: c }: { commande: CommandeEnCours }) {
+  const prenom = usePrenom();
+  const envoye = useMutation({
+    mutationFn: () => boutique.confirmerEnvoi(c.reference, c.jeton),
+    // Sans réseau, on le dit tout de suite au lieu d'attendre en silence.
+    networkMode: 'always',
+    onSuccess: () => {
+      fermerPanneau();
+      garderCommande(null);
+      toast({ texte: 'C’est noté, merci !', detail: `${prenom} vous répond sur WhatsApp` });
+    },
+  });
   return (
-    <div className="grid gap-5">
-      <p>
+    <div className="grid gap-3">
+      <p className="mb-1">
         {c.moyen
-          ? `Commande ${c.reference} réservée. Dans WhatsApp, envoyez le message puis votre capture. ${prenom} vérifie le paiement et vous confirme.`
-          : `Votre commande ${c.reference} vous attend dans WhatsApp. Rien ne part tant que vous n’appuyez pas sur Envoyer.`}
+          ? `Votre commande ${c.reference} est réservée. ${prenom} attend votre message, puis votre capture du paiement.`
+          : `Votre commande ${c.reference} est prête dans WhatsApp. Rien ne part tant que vous n’appuyez pas sur Envoyer.`}
       </p>
+      {envoye.error && <p role="alert" className="font-semibold text-erreur">{envoye.error.message}</p>}
+      <Bouton large enCours={envoye.isPending} onClick={() => envoye.mutate()}>Oui, c’est envoyé</Bouton>
       {c.whatsappUrl && (
         <>
-          <Bulle message={messageDuLien(c.whatsappUrl)} />
-          <BoutonExterne href={c.whatsappUrl} large>Rouvrir WhatsApp</BoutonExterne>
+          <BoutonExterne href={c.whatsappUrl} variante="contour" large>Renvoyer le message</BoutonExterne>
+          <Bulle message={messageDuLien(c.whatsappUrl)} className="mt-3" />
         </>
       )}
-      <BoutonLien to="/boutique" variante="texte" onClick={fermer}>Continuer mes achats</BoutonLien>
     </div>
   );
 }
@@ -63,9 +99,8 @@ export function Bulle({ message, className }: { message: string; className?: str
   return <div className={classes('rounded-[18px_4px_18px_18px] bg-bulle px-[22px] py-5 text-[15.5px] leading-normal wrap-anywhere whitespace-pre-line', className)}>{morceaux(message).map((m, i) => (m.gras ? <b key={i}>{m.texte}</b> : m.texte))}</div>;
 }
 
-function APayer({ commande: c }: { commande: CommandeEnCours }) {
+function APayer({ commande: c, suivi: { data, error, refetch } }: { commande: CommandeEnCours; suivi: Suivi }) {
   const cache = useQueryClient();
-  const { data, error, refetch } = useQuery({ queryKey: cleCommande(c.reference), queryFn: () => boutique.commande(c.reference, c.jeton), staleTime: 0 });
   const capture = useMutation({
     mutationFn: () => boutique.capture(c.reference, c.jeton),
     onSuccess: ({ whatsappUrl }) => {
@@ -81,9 +116,6 @@ function APayer({ commande: c }: { commande: CommandeEnCours }) {
   const reprendre = () => { fermerPanneau(); garderCommande(null); allerA('paiement'); ouvrirPanier(); };
   const abandon = useMutation({ mutationFn: () => boutique.abandonner(c.reference, c.jeton), onSuccess: reprendre, onError: () => void refetch() });
 
-  const introuvable = error instanceof ErreurAffichable && error.statut === 404;
-  if (introuvable || data?.statut === 'ANNULEE') return <Finie titre="Commande annulée" bouton="Voir mon panier" faire={() => { fermerPanneau(); garderCommande(null); allerA('panier'); ouvrirPanier(); }}>La commande {c.reference} n’attend plus de paiement. Votre panier est toujours là.</Finie>;
-  if (data?.statut === 'CONFIRMEE' || data?.statut === 'LIVREE') return <Finie titre="C’est confirmé" bouton="Fermer" faire={() => { retirerCommandees(c.lignes); fermerPanneau(); garderCommande(null); }}>Le paiement de la commande {c.reference} est bien arrivé. Merci !</Finie>;
   if (!data?.paiement) {
     return error
       ? <Finie titre="Votre paiement" bouton="Réessayer" faire={() => void refetch()}>{error.message} La commande {c.reference} est conservée.</Finie>

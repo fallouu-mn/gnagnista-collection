@@ -1,3 +1,4 @@
+import type { CommandeAdmin } from '@gnagnista/shared';
 import { chromium } from '@playwright/test';
 import { ajouter, commanderWhatsApp, expect, jusquAuPaiement, messageOuvert, ouvrirPanier, preparer, test, tiroir, toast, unique } from './outils';
 
@@ -22,6 +23,35 @@ test('commander 3 articles, dont un en promo : le total du message est exact', a
   expect(commande).toMatchObject({ statut: 'NOUVELLE', total: 42900, telephone: '+221771234567', quartier: 'Mermoz', paiement: null });
   // Sans paiement, rien n'est réservé.
   expect(await vendeuse.stock(robe)).toBe(5);
+});
+
+test('au retour de WhatsApp, elle dit si le message est parti, et la vendeuse le voit', async ({ page, vendeuse }) => {
+  const robe = await vendeuse.article({ nom: unique('Robe'), prix: 15000 });
+  const prenom = unique('Fatou');
+  await ajouter(page, robe);
+  await jusquAuPaiement(page, prenom);
+  await commanderWhatsApp(page);
+  await page.waitForURL('https://wa.me/**');
+  const [{ id, reference }] = await vendeuse.commandes(prenom) as [CommandeAdmin];
+  const v = vendeuse.page;
+  await v.goto(`/admin/commandes/${id}`);
+  await expect(v.getByText('Envoi non confirmé', { exact: true })).toBeVisible();
+  const lien = new URL((await v.getByRole('link', { name: 'Écrire à la cliente' }).getAttribute('href'))!);
+  expect(lien.origin + lien.pathname).toBe('https://wa.me/221771234567');
+  expect(lien.searchParams.get('text')).toContain(`*${reference}*`);
+  // Elle revient sans avoir envoyé : la même commande repart.
+  await page.goBack();
+  const question = page.getByRole('dialog', { name: 'Avez-vous envoyé votre message ?' });
+  await question.getByRole('link', { name: 'Renvoyer le message' }).click();
+  await page.waitForURL('https://wa.me/**');
+  expect(messageOuvert(page)).toContain(`*Commande ${reference}*`);
+  await page.goBack();
+  await question.getByRole('button', { name: 'Oui, c’est envoyé' }).click();
+  await expect(toast(page)).toContainText('C’est noté, merci !');
+  expect((await vendeuse.commandes(prenom)).map((c) => [c.reference, c.envoiConfirme])).toEqual([[reference, true]]);
+  await v.reload();
+  await expect(v.getByRole('link', { name: 'Écrire à la cliente' })).toBeVisible();
+  await expect(v.getByText('Envoi non confirmé', { exact: true })).toHaveCount(0);
 });
 
 test('un prix change pendant que le panier est ouvert : la cliente est prévenue avant de commander', async ({ page, vendeuse }) => {

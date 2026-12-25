@@ -5,6 +5,7 @@ import {
 } from '@gnagnista/shared';
 import type { Tx } from '../base';
 import type { Contexte } from '../contexte';
+import { sqlDate } from '../dates';
 import { champInvalide, ErreurApi, introuvable } from '../erreurs';
 import type { Order, Prisma } from '../generated/prisma/client';
 import { adresseMedia } from '../medias';
@@ -146,6 +147,15 @@ export async function capturer(ctx: Contexte, ref: string, jeton: string | undef
     }]);
   });
   return { whatsappUrl: lienCommande(ctx, await lireReglages(ctx.base), c, true) };
+}
+
+/** « Oui, c'est envoyé ». La première réponse compte ; répéter ne change rien. */
+export async function confirmerEnvoi({ base, maintenant }: Contexte, ref: string, jeton: string | undefined): Promise<void> {
+  const c = await parJeton(base, ref, jeton);
+  // Tant qu'elle n'a pas dit avoir payé, elle n'a aucun message à envoyer.
+  if (c.statut === 'PAIEMENT_ATTENDU') throw new ErreurApi(409, 'PASSAGE_REFUSE', 'Cette commande attend encore son paiement.');
+  // En SQL pour ne pas toucher à modifie_le, qui sert au rappel des paiements.
+  await base.$executeRaw`UPDATE "orders" SET "envoi_confirme_le" = ${sqlDate(maintenant())}::text::timestamp WHERE "id" = ${c.id} AND "envoi_confirme_le" IS NULL`;
 }
 
 export async function abandonner(ctx: Contexte, ref: string, jeton: string | undefined): Promise<void> {

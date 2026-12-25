@@ -1,11 +1,11 @@
-import { type CommandeAdmin, detailTaille, fcfa, NOM_MOYEN, numeroAffiche, type Statut } from '@gnagnista/shared';
+import { type CommandeAdmin, detailTaille, envoiIncertain, fcfa, lienWhatsApp, messageVendeuse, NOM_MOYEN, numeroAffiche, type Statut } from '@gnagnista/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { admin } from '../../donnees/admin';
-import { Bouton, BoutonLien, cite, LogoPaiement, toast } from '../../ui';
+import { Bouton, BoutonExterne, BoutonLien, cite, LogoPaiement, toast } from '../../ui';
 import { Attente } from '../composants/Attente';
-import { Ligne } from '../composants/Ligne';
+import { Etiquette, Ligne } from '../composants/Ligne';
 import { LIEN, Page } from '../composants/Page';
 import { type Domaine, requetes, useAction, useAnnulation } from '../donnees';
 import { majuscule, quand } from '../outils';
@@ -25,6 +25,7 @@ const appli = (c: CommandeAdmin) => (c.paiement ? NOM_MOYEN[c.paiement] : 'votre
 function Detail({ c }: { c: CommandeAdmin }) {
   const cache = useQueryClient();
   const annulation = useAnnulation();
+  const { data: vendeuse = '' } = useQuery({ ...requetes.reglages(), select: (r) => r.apropos.nom.split(' ')[0] });
   const { data: avis } = useQuery({ ...requetes.avis(), enabled: c.statut === 'LIVREE', select: (l) => l.find((a) => a.commandeId === c.id) });
   const { lancer, enCours } = useAction(({ vers }: { vers: Statut; dit: string }) => admin.changerStatut(c.id, vers), {
     change: CHANGE,
@@ -64,11 +65,18 @@ function Detail({ c }: { c: CommandeAdmin }) {
     ANNULEE: { note: 'Cette commande ne compte pas dans vos ventes.', actions: bouton('Rouvrir', 'NOUVELLE', 'rouverte', 'noir') },
   } satisfies Record<Statut, { note: ReactNode; actions: ReactNode }>)[c.statut];
 
+  const incertain = envoiIncertain(c);
   return (
     <Page titre={c.reference} parent="/admin/commandes" actions={actions}>
-      <p className="mt-1.5 mb-2.5 flex items-center gap-3"><EtiquetteStatut c={c} /><span>{quand(c.creeLe)}</span></p>
+      <p className="mt-1.5 mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-2"><EtiquetteStatut c={c} />{incertain && <Etiquette ton="noir">Envoi non confirmé</Etiquette>}<span>{quand(c.creeLe)}</span></p>
       <p className="text-[20px]"><b>{c.prenom}</b>, {lieu(c)}</p>
       {c.telephone && <p><a href={`tel:${c.telephone}`} aria-label={`Appeler ${c.prenom} au ${numeroAffiche(c.telephone)}`} className={LIEN}>{numeroAffiche(c.telephone)}</a></p>}
+      {c.telephone && (
+        <>
+          {incertain && <p className="mt-1 text-note text-doux">La cliente n’a pas encore dit si son message WhatsApp est parti. Si vous ne l’avez pas reçu, écrivez-lui.</p>}
+          <BoutonExterne variante="noir" large href={lienWhatsApp(c.telephone, messageVendeuse(c, vendeuse))} target="_blank" rel="noopener" className="my-2.5">Écrire à la cliente</BoutonExterne>
+        </>
+      )}
       {c.paiement && <p className="mt-2 flex items-center gap-2"><LogoPaiement moyen={c.paiement} className="size-7" /><span>Paiement choisi : <b>{NOM_MOYEN[c.paiement]}</b></span></p>}
       {c.statut === 'A_VERIFIER' && (
         <section aria-label="Paiement à vérifier" className="mt-4 rounded-champ bg-tendre px-5 py-4">

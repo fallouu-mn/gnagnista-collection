@@ -52,11 +52,10 @@ test('commander sur WhatsApp : le message est exact, puis le panier se vide', as
   expect(message).toContain('*Total : 55 000 FCFA* (hors livraison)');
   expect(message).toContain('Prénom : Fatou\nTéléphone : +221 77 123 45 67\nLivraison à : Mermoz');
   await page.goBack();
-  const pret = page.getByRole('dialog', { name: 'C’est prêt' });
-  await expect(pret).toContainText('GNA-0042');
-  await expect(pret).toContainText('Total : 55 000 FCFA');
-  await expect(pret.getByRole('link', { name: 'Rouvrir WhatsApp' })).toBeVisible();
-  await pret.getByRole('link', { name: 'Continuer mes achats' }).click();
+  const retour = page.getByRole('dialog', { name: 'Avez-vous envoyé votre message ?' });
+  await expect(retour).toContainText('GNA-0042');
+  await expect(retour).toContainText('Total : 55 000 FCFA');
+  await retour.getByRole('button', { name: 'Fermer' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('nombre')).toHaveCount(0);
   // Prénom, téléphone et quartier sont retenus pour la prochaine fois.
@@ -86,7 +85,7 @@ for (const { moyen, titre, aide } of [{ moyen: 'Wave', titre: 'Paiement par Wave
     await page.waitForURL('https://wa.me/221783655983?**');
     expect(messageOuvert(page)).toContain(`*Payé par ${moyen}*, je vous envoie la capture juste après.`);
     await page.goBack();
-    await expect(page.getByRole('dialog', { name: 'Merci !' })).toContainText('GNA-0042 réservée');
+    await expect(page.getByRole('dialog', { name: 'Avez-vous envoyé votre message ?' })).toContainText('GNA-0042 est réservée');
     // Le stock est réservé, le panier vidé.
     expect(await page.evaluate(() => {
       const e = JSON.parse(localStorage.getItem('gc-exemple')!);
@@ -94,6 +93,55 @@ for (const { moyen, titre, aide } of [{ moyen: 'Wave', titre: 'Paiement par Wave
     })).toEqual(['A_VERIFIER', 3, 0]);
   });
 }
+
+const commandes = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('gc-exemple')!).commandes as { reference: string; statut: string; envoiConfirme: boolean }[]).filter((c) => c.reference >= 'GNA-0042').map((c) => [c.reference, c.statut, c.envoiConfirme]));
+
+test('au retour de WhatsApp : la question revient jusqu’à la réponse, et « Renvoyer » garde la même commande', async ({ page }) => {
+  await page.goto('/boutique');
+  await jusquAuPaiement(page);
+  await tiroir(page).getByRole('button', { name: /Commander sur WhatsApp/ }).click();
+  await page.waitForURL('https://wa.me/**');
+  const premier = messageOuvert(page);
+  await page.goBack();
+  const question = page.getByRole('dialog', { name: 'Avez-vous envoyé votre message ?' });
+  for (const role of ['button', 'link'] as const) await expect(question.getByRole(role, { name: role === 'button' ? 'Oui, c’est envoyé' : 'Renvoyer le message' })).toBeInViewport({ ratio: 1 });
+  await sansDebordement(page);
+  await question.getByRole('link', { name: 'Renvoyer le message' }).click();
+  await page.waitForURL('https://wa.me/**');
+  expect(messageOuvert(page)).toBe(premier);
+  await page.goBack();
+  // Fermer n'est pas répondre : la question revient à la prochaine visite.
+  await question.getByRole('button', { name: 'Fermer' }).click();
+  await page.goto('/');
+  await expect(question).toBeVisible();
+  expect(await commandes(page)).toEqual([['GNA-0042', 'NOUVELLE', false]]);
+  await question.getByRole('button', { name: 'Oui, c’est envoyé' }).click();
+  await expect(page.getByRole('status', { name: 'Messages' })).toContainText('Gnagna vous répond sur WhatsApp');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await commandes(page)).toEqual([['GNA-0042', 'NOUVELLE', true]]);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('la commande a été confirmée ou annulée entre-temps : la question ne se pose plus', async ({ page }) => {
+  await page.goto('/boutique');
+  await jusquAuPaiement(page);
+  await tiroir(page).getByRole('button', { name: /Commander sur WhatsApp/ }).click();
+  await page.waitForURL('https://wa.me/**');
+  await page.goBack();
+  const decider = (statut: string) => page.evaluate((s) => { const e = JSON.parse(localStorage.getItem('gc-exemple')!); e.commandes[0].statut = s; localStorage.setItem('gc-exemple', JSON.stringify(e)); }, statut);
+  await decider('ANNULEE');
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'Commande annulée' })).toContainText('GNA-0042 a été annulée');
+  await decider('CONFIRMEE');
+  await page.reload();
+  const fini = page.getByRole('dialog', { name: 'C’est confirmé' });
+  await expect(fini).toContainText('Gnagna a confirmé votre commande GNA-0042');
+  await fini.getByRole('status').getByRole('button', { name: 'Fermer' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
 
 test('avec un lien marchand, Wave s’ouvre avec le montant exact et le panneau attend le retour', async ({ page }) => {
   await avecEtat(page, (e) => { e.reglages.lienWave = 'https://pay.wave.com/m/essai/c/sn/'; });

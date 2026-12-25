@@ -293,6 +293,8 @@ Le site enregistre la commande avant d’ouvrir WhatsApp. La cliente peut en eff
 3. Si un prix ou un stock a changé, le panier l’affiche et demande une nouvelle validation.
 4. Le serveur crée la commande et renvoie sa référence avec le lien WhatsApp.
 5. WhatsApp s’ouvre dans le même onglet avec le message prêt. La cliente appuie sur Envoyer.
+6. Le site ne peut pas savoir si le message est parti. Quand elle revient, il demande « Avez-vous envoyé votre message ? » : « Oui, c’est envoyé », ou « Renvoyer le message », qui rouvre la même commande. La question revient pendant une semaine, tant qu’elle n’a pas répondu.
+7. Dans l’admin, la commande porte « Envoi non confirmé » jusqu’à sa réponse. « Écrire à la cliente » ouvre WhatsApp avec un message prêt et la référence, aussi pour un paiement attendu.
 
 Le lien suit le [format officiel de WhatsApp](https://faq.whatsapp.com/5913398998672934/) : `https://wa.me/<numéro>?text=<message encodé>`, avec le numéro au format international, sans « + » ni espace. L’ouverture dans le même onglet évite le blocage des fenêtres surgissantes sur iPhone.
 

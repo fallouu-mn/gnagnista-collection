@@ -2,7 +2,7 @@ import type { ActionVisite, EnvoiEvenements, Statistiques, VisiteuseDetail, Visi
 import { reference } from '@gnagnista/shared';
 import type { Base, Tx } from '../base';
 import type { Contexte } from '../contexte';
-import { debutDuJour, ilYA, JOUR, jourDe } from '../dates';
+import { debutDuJour, ilYA, JOUR, jourDe, sqlDate } from '../dates';
 import { introuvable } from '../erreurs';
 import type { Prisma } from '../generated/prisma/client';
 import { sansAccent } from '../texte';
@@ -78,9 +78,6 @@ async function rattacherCommandes(base: Base, visiteuseId: string, evenements: E
   }
   return trouvees;
 }
-
-/** Les colonnes gardent l'heure UTC sans fuseau : on compare avec la même écriture, quel que soit le fuseau du serveur. */
-const sqlDate = (d: Date) => d.toISOString().slice(0, -1);
 
 interface TotalJour { jour: string; provenance: string; visiteuses: number; produitsVus: number; ajoutsPanier: number; whatsapp: number }
 

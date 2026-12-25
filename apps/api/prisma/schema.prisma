@@ -178,6 +178,8 @@ model Order {
   quartier    String?
   paiement    MoyenPaiement?
   statut      StatutCommande @default(NOUVELLE)
+  /// La cliente a dit que son message WhatsApp est parti. Le site ne peut pas le savoir autrement.
+  envoiConfirmeLe DateTime?  @map("envoi_confirme_le")
   total       Int
   visiteuseId String?        @map("visiteuse_id")
   visiteuse   Visitor?       @relation(fields: [visiteuseId], references: [id], onDelete: SetNull)

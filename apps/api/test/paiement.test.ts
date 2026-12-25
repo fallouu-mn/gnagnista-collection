@@ -78,6 +78,27 @@ describe('jeton', () => {
   });
 });
 
+describe('message WhatsApp envoyé', () => {
+  const envoiDe = async (c: CommandeCreee) => (await m.base.order.findUniqueOrThrow({ where: { numero: Number(c.reference.slice(4)) } }));
+  it('retient la première réponse, sans toucher à la date de la commande', async () => {
+    const c = await payer('WAVE');
+    const tot = await m.appeler<ErreurContrat>(`/api/orders/${c.reference}/envoye`, { methode: 'POST', jeton: c.jeton });
+    expect([tot.statut, tot.corps.erreur.code]).toEqual([409, 'PASSAGE_REFUSE']);
+    await agir(c, 'capture');
+    const avant = await envoiDe(c);
+    expect(avant.envoiConfirmeLe).toBeNull();
+    m.horloge.avancer(60_000);
+    expect((await m.appeler(`/api/orders/${c.reference}/envoye`, { methode: 'POST', jeton: 'faux' })).statut).toBe(404);
+    expect((await m.appeler(`/api/orders/${c.reference}/envoye`, { methode: 'POST', jeton: c.jeton })).statut).toBe(204);
+    const { envoiConfirmeLe, modifieLe } = await envoiDe(c);
+    expect(Math.abs(envoiConfirmeLe!.getTime() - m.ctx.maintenant().getTime())).toBeLessThan(5000);
+    expect(modifieLe).toEqual(avant.modifieLe);
+    m.horloge.avancer(60_000);
+    await m.appeler(`/api/orders/${c.reference}/envoye`, { methode: 'POST', jeton: c.jeton });
+    expect((await envoiDe(c)).envoiConfirmeLe).toEqual(envoiConfirmeLe);
+  });
+});
+
 describe('capture et abandon', () => {
   it('ne retire le stock qu’une fois, même avec des captures envoyées en même temps', async () => {
     const avant = await stockDe(m.base, robe.taille('M'));

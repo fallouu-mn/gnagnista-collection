@@ -3,7 +3,7 @@ import { EvenementsSchema, NouvelleCommandeSchema } from '@gnagnista/shared';
 import type { Contexte } from '../contexte';
 import { cleAdresse, cleAppareil } from '../limites';
 import { chercherProduits, FiltresSchema, lireAvis, lireCategories, lireProduit } from '../services/catalogue';
-import { abandonner, capturer, creerCommande, suivreCommande } from '../services/commandes';
+import { abandonner, capturer, confirmerEnvoi, creerCommande, suivreCommande } from '../services/commandes';
 import { reglagesPublics } from '../services/reglages';
 import { estRobot, recevoirEvenements } from '../services/visites';
 import { vendeuseDe } from '../session';
@@ -37,6 +37,7 @@ export function routesBoutique(ctx: Contexte): Router {
   });
   r.get('/orders/:reference', async (req, res) => { res.json(await suivreCommande(ctx, req.params.reference, req.get('x-jeton'))); });
   r.post('/orders/:reference/capture', async (req, res) => { res.json(await capturer(ctx, req.params.reference, req.get('x-jeton'))); });
+  r.post('/orders/:reference/envoye', async (req, res) => { await confirmerEnvoi(ctx, req.params.reference, req.get('x-jeton')); res.status(204).end(); });
   r.post('/orders/:reference/abandon', async (req, res) => { await abandonner(ctx, req.params.reference, req.get('x-jeton')); res.status(204).end(); });
 
   r.post('/events', async (req, res) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  avecIndicatif, detailTaille, fcfa, finDeJournee, lienWave, lienWaveValide, lienWhatsApp, lireTelephone, messageCommande, NouvelleCommandeSchema, numeroAffiche, numeroLocal,
+  avecIndicatif, detailTaille, fcfa, finDeJournee, lienWave, lienWaveValide, lienWhatsApp, lireTelephone, messageCommande, messageVendeuse, NouvelleCommandeSchema, numeroAffiche, numeroLocal,
   optionPaiement, PASSAGES, pourcentage, prixActif, prixReduit, reference, total,
 } from '../src';
 
@@ -74,6 +74,13 @@ describe('message WhatsApp', () => {
 Prénom : Fatou
 Téléphone : +221 77 123 45 67
 Livraison à : Mermoz`);
+  });
+  it('prépare le message de la vendeuse selon l’étape, toujours avec la référence', () => {
+    const c = { reference: 'GNA-0042', prenom: '*Fatou*', total: 39000, statut: 'NOUVELLE', paiement: null, envoiConfirme: false } as const;
+    expect(messageVendeuse(c, 'Gnagna')).toBe('Bonjour Fatou, c’est Gnagna, de Gnagnista Collection.\n\nJ’ai bien reçu votre commande *GNA-0042*, de 39 000 FCFA, sur le site, mais pas votre message WhatsApp. Voulez-vous toujours ces articles ?');
+    expect(messageVendeuse({ ...c, statut: 'PAIEMENT_ATTENDU', paiement: 'WAVE' }, 'Gnagna')).toContain('attend votre paiement par Wave');
+    expect(messageVendeuse({ ...c, statut: 'A_VERIFIER', paiement: 'WAVE' }, 'Gnagna')).toContain('avoir payé par Wave votre commande *GNA-0042*');
+    for (const s of ['CONFIRMEE', 'LIVREE', 'ANNULEE'] as const) expect(messageVendeuse({ ...c, statut: s }, '')).toBe('Bonjour Fatou, ici Gnagnista Collection.\n\nJe vous écris au sujet de votre commande *GNA-0042*, de 39 000 FCFA.');
   });
   it('n’écrit jamais « taille » devant « Taille unique »', () => {
     expect(['M', '38', 'Taille unique', 'taille unique', ' Taille 2 ans'].map(detailTaille)).toEqual(['taille M', 'taille 38', 'taille unique', 'taille unique', 'taille 2 ans']);

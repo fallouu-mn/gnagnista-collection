@@ -167,6 +167,8 @@ export interface CommandeAdmin {
   quartier: string | null;
   paiement: Moyen | null;
   statut: Statut;
+  /** La cliente a répondu « Oui, c'est envoyé ». */
+  envoiConfirme: boolean;
   total: number;
   creeLe: string;
   lignes: {

@@ -17,10 +17,10 @@ describe('infos de la commande', () => {
 
 describe('rappel de la commande', () => {
   const c = { reference: 'GNA-0042', jeton: 'j', moyen: null, etape: 'PRETE' as const, whatsappUrl: null, lignes: [], creeLe: 1000 };
-  it('rappelle toujours un paiement attendu, « C’est prêt » pendant une heure', () => {
+  it('rappelle toujours un paiement attendu, et la question sur le message pendant une semaine', () => {
     expect(aRappeler(null, 0)).toBe(false);
-    expect(aRappeler(c, 1000 + 3_599_000)).toBe(true);
-    expect(aRappeler(c, 1000 + 3_600_000)).toBe(false);
+    expect(aRappeler(c, 1000 + 604_799_000)).toBe(true);
+    expect(aRappeler(c, 1000 + 604_800_000)).toBe(false);
     expect(aRappeler({ ...c, etape: 'A_PAYER' }, 9e12)).toBe(true);
   });
 });

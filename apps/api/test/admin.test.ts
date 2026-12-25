@@ -102,7 +102,7 @@ describe('commandes', () => {
 
     const [c] = await lister();
     expect(c).toEqual({
-      id: expect.any(String), reference: a.corps.reference, prenom: 'Zoé', mode: 'LIVRAISON', telephone: '+221771234567', quartier: 'Test', paiement: null, statut: 'NOUVELLE', total: 10000, creeLe: expect.any(String),
+      id: expect.any(String), reference: a.corps.reference, prenom: 'Zoé', mode: 'LIVRAISON', telephone: '+221771234567', quartier: 'Test', paiement: null, statut: 'NOUVELLE', envoiConfirme: false, total: 10000, creeLe: expect.any(String),
       lignes: [{ id: expect.any(String), varianteId: jupe.taille('M'), nom: 'Jupe Test', taille: 'M', couleur: '', promo: false, prixUnitaire: 5000, quantite: 2, photo: expect.stringContaining('jupe-test') }],
     });
     const statut = (s: string) => admin('POST', `/orders/${c!.id}/statut`, { statut: s });

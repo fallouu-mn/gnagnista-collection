@@ -15,6 +15,8 @@ export interface ApiBoutique {
   creerCommande(commande: NouvelleCommande): Promise<CommandeCreee>;
   commande(reference: string, jeton: string): Promise<CommandeSuivie>;
   capture(reference: string, jeton: string): Promise<{ whatsappUrl: string }>;
+  /** « Oui, c'est envoyé ». */
+  confirmerEnvoi(reference: string, jeton: string): Promise<void>;
   abandonner(reference: string, jeton: string): Promise<void>;
   /** Part même si la page se ferme. Un échec ne dérange jamais la cliente. */
   evenements(envoi: EnvoiEvenements): void;
@@ -31,6 +33,7 @@ const boutiqueServeur: ApiBoutique = {
   creerCommande: (corps) => requete('/orders', { methode: 'POST', corps }),
   commande: (reference, jeton) => requete(`/orders/${e(reference)}`, { jeton }),
   capture: (reference, jeton) => requete(`/orders/${e(reference)}/capture`, { methode: 'POST', jeton }),
+  confirmerEnvoi: async (reference, jeton) => { await requete(`/orders/${e(reference)}/envoye`, { methode: 'POST', jeton }); },
   abandonner: async (reference, jeton) => { await requete(`/orders/${e(reference)}/abandon`, { methode: 'POST', jeton }); },
   evenements: (envoi) => {
     navigator.sendBeacon('/api/events', new Blob([JSON.stringify(envoi)], { type: 'application/json' }));
