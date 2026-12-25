@@ -107,6 +107,15 @@ test('au clavier : lien d’évitement, puis le contenu reprend le focus après 
   await expect.poll(() => page.evaluate(() => document.activeElement !== document.body && document.activeElement!.contains(document.getElementById('contenu')))).toBe(true);
 });
 
+test('page introuvable : un dessin, une phrase et un bouton pour continuer', async ({ page }) => {
+  await page.goto('/nulle-part');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page introuvable');
+  await expect(page.locator('main .dessin')).toBeVisible();
+  await sansDebordement(page);
+  await page.getByRole('link', { name: 'Revenir à la boutique' }).click();
+  await expect(page).toHaveURL('/boutique');
+});
+
 test('le panier s’ouvre depuis le bouton visible', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: surTelephone(page) ? 'Panier' : 'Ouvrir le panier' }).click();

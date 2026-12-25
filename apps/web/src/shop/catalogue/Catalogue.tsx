@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router';
 import { requetes } from '../../donnees/requetes';
 import { Bouton, BoutonLien, DOUX, EcranErreur, GroupePuces, Puce } from '../../ui';
 import { CarteProduit } from '../composants/CarteProduit';
+import { DessinPanier, DessinRecherche, PageVide } from '../dessins/Dessins';
 import { Titre } from '../composants/Titre';
 import { noter, noterRecherche } from '../visites/visites';
 import { avecFiltre, type CleFiltre, lireFiltres, NOM_FILTRE, nombreActifs } from './filtres';
@@ -118,14 +119,13 @@ export function Attente({ nombre = 6 }: { nombre?: number }) {
 
 function Vide({ promo, filtre, categorie, effacer }: { promo: boolean; filtre: boolean; categorie?: string; effacer: () => void }) {
   return (
-    <div className="grid justify-items-start gap-6 py-[50px] text-xl">
-      <p>
-        {categorie ? `Les premiers articles de la catégorie ${categorie} arrivent bientôt.`
-          : filtre ? 'Aucun article trouvé. Essayez un autre mot, ou retirez un filtre.'
-            : promo ? 'Il n’y a pas de promo en ce moment.' : 'Les premiers articles arrivent bientôt.'}
-      </p>
-      {filtre ? <Bouton variante="noir" onClick={effacer} className="text-base">Voir tous les articles</Bouton>
-        : promo && <BoutonLien to="/boutique" variante="noir" className="text-base">Voir la boutique</BoutonLien>}
-    </div>
+    <PageVide
+      dessin={filtre ? <DessinRecherche className="h-[132px]" /> : <DessinPanier className="h-[128px]" />} className="py-9 tablette:py-[50px]"
+      suite={filtre ? <Bouton variante="noir" onClick={effacer}>Voir tous les articles</Bouton> : promo && <BoutonLien to="/boutique" variante="noir">Voir la boutique</BoutonLien>}
+    >
+      {categorie ? `Les premiers articles de la catégorie ${categorie} arrivent bientôt.`
+        : filtre ? 'Aucun article trouvé. Essayez un autre mot, ou retirez un filtre.'
+          : promo ? 'Il n’y a pas de promo en ce moment.' : 'Les premiers articles arrivent bientôt.'}
+    </PageVide>
   );
 }

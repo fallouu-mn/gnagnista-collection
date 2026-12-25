@@ -54,6 +54,7 @@ test('le panneau filtre par taille, couleur et prix, puis trie', async ({ page }
   await page.getByRole('button', { name: 'Filtrer et trier (1)' }).click();
   await panneau.getByRole('button', { name: 'Tout effacer' }).click();
   await panneau.getByLabel('À', { exact: true }).fill('20000');
+  await expect(page.locator('main .dessin')).toBeVisible();
   await panneau.getByRole('button', { name: 'Prix croissant' }).click();
   await panneau.getByRole('button', { name: 'Voir les 3 articles' }).click();
   await expect(page).toHaveURL('/boutique?prixMax=20000&tri=prix');

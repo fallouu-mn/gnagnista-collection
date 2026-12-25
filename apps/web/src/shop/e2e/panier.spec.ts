@@ -56,6 +56,7 @@ test('retirer puis « Annuler » rend la même taille et la même quantité', as
   await quantite.getByRole('button', { name: 'Ajouter un' }).click();
   await panier.getByRole('button', { name: 'Retirer Ensemble Sira rouge, taille M' }).click();
   await expect(panier).toContainText('Il est vide pour l’instant.');
+  await expect(panier.locator('.dessin')).toBeVisible();
   await toast(page).getByRole('button', { name: 'Annuler' }).click();
   await expect(quantite.locator('output')).toHaveText('2');
   // Descendre à zéro retire aussi, avec le même retour possible.

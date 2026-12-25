@@ -8,6 +8,7 @@ import { BoutonLien, EcranErreur, Icone, toast } from '../../ui';
 import { CarteProduit } from '../composants/CarteProduit';
 import { estFini, Prix, reduction, SOLD_OUT } from '../composants/Prix';
 import { Titre } from '../composants/Titre';
+import { DessinPerdu, PageVide } from '../dessins/Dessins';
 import { noter } from '../visites/visites';
 import { Achat } from './Achat';
 import { Galerie } from './Galerie';
@@ -141,8 +142,7 @@ function Absent({ erreur, reessayer }: { erreur: Error; reessayer: () => void })
     <section className="page grid min-h-[70svh] content-center justify-items-start gap-6">
       <title>Article retiré | Gnagnista Collection</title>
       <Titre niveau="h1" lignes={['Cet article', 'n’est plus là']} className="text-geant" />
-      <p className="text-xl">Il a été vendu ou retiré de la boutique.</p>
-      <BoutonLien to="/boutique">Voir les autres articles</BoutonLien>
+      <PageVide dessin={<DessinPerdu className="h-[150px]" />} suite={<BoutonLien to="/boutique">Voir les autres articles</BoutonLien>}>Il a été vendu ou retiré de la boutique.</PageVide>
     </section>
   );
 }

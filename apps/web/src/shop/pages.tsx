@@ -1,28 +1,10 @@
-import type { ReactNode } from 'react';
-import { BoutonLien } from '../ui';
 import { Catalogue } from './catalogue/Catalogue';
-import { Titre } from './composants/Titre';
 
+export { Introuvable } from './cadre/Introuvable';
 export { Accueil } from './accueil/Accueil';
 export { APropos } from './apropos/APropos';
 export { Conditions } from './conditions/Conditions';
 export { Produit } from './produit/Produit';
 
-function PageSimple({ titre, children }: { titre: string; children: ReactNode }) {
-  return (
-    <section className="page min-h-[80svh] pt-[calc(12px+clamp(34px,5vw,70px))] pb-[90px] tablette:pt-[clamp(34px,5vw,70px)]">
-      <title>{`${titre} | Gnagnista Collection`}</title>
-      <Titre niveau="h1" lignes={[titre]} className="text-geant" />
-      {children}
-    </section>
-  );
-}
-
 export const Boutique = () => <Catalogue key="boutique" titre="Boutique" promo={false} />;
 export const Promos = () => <Catalogue key="promos" titre="Promos" promo />;
-export const Introuvable = () => (
-  <PageSimple titre="Page introuvable">
-    <p className="mt-4 text-xl">Cette adresse ne mène nulle part. L’article a peut-être été retiré.</p>
-    <BoutonLien to="/boutique" className="mt-8">Revenir à la boutique</BoutonLien>
-  </PageSimple>
-);

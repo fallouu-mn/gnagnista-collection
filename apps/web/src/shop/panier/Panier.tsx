@@ -6,6 +6,7 @@ import { EtapePaiement } from '../commande/EtapePaiement';
 import { allerA, type Etape, ouvrirPanneau, useCommande, useVue } from '../commande/store';
 import { useCommander } from '../commande/useCommander';
 import { Bouton, BoutonLien, DOUX, EcranErreur, Panneau } from '../../ui';
+import { DessinPanier, PageVide } from '../dessins/Dessins';
 import { useLignes } from './lignes';
 import { ListeArticles } from './ListeArticles';
 import { Total } from './Total';
@@ -24,10 +25,7 @@ export function Panier() {
     <Panneau ouvert={ouvert} fermer={fermer} titre={TITRE[etape]} pied={!vide && etape === 'panier' && <Pied />}>
       <EnAttente />
       {vide ? (
-        <>
-          <p className="mb-[22px]">Il est vide pour l’instant.</p>
-          <BoutonLien to="/boutique" onClick={fermer}>Voir la collection</BoutonLien>
-        </>
+        <PageVide dessin={<DessinPanier className="h-[128px]" />} className="pt-6" suite={<BoutonLien to="/boutique" onClick={fermer}>Voir la collection</BoutonLien>}>Il est vide pour l’instant.</PageVide>
       ) : <Glisse key={etape} etape={etape}><Contenu etape={etape} /></Glisse>}
     </Panneau>
   );
