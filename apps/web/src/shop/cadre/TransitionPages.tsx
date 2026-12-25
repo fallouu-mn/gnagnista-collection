@@ -133,7 +133,7 @@ export class TransitionPages extends Component<Props, object, Avant | null> {
     return (
       <div className="relative isolate">
         <div ref={this.scene} aria-hidden="true" inert data-testid="transition" />
-        <div key={this.props.cle} ref={this.page} tabIndex={-1} onClickCapture={this.noter} className="relative z-3 bg-blanc pt-entete outline-none tablette:pt-entete-ordi">{this.props.children}</div>
+        <div key={this.props.cle} ref={this.page} tabIndex={-1} onClickCapture={this.noter} data-page className="relative z-3 bg-blanc pt-entete outline-none tablette:pt-entete-ordi">{this.props.children}</div>
       </div>
     );
   }

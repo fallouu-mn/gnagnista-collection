@@ -55,7 +55,7 @@ describe('aperçu de partage', () => {
     expect(meta(page, 'og:image')).toBe('https://res.cloudinary.com/gc/image/upload/c_limit,w_800,q_auto,f_jpg/gnagnista/awa');
     expect(meta(page, 'og:url')).toBe(`${SITE}/produit/robe-awa`);
     expect([page.match(/<title>/g), page.match(/name="description"/g)].map((x) => x!.length)).toEqual([1, 1]);
-    expect(page).toContain('<!--affiche-->');
+    expect(page).toContain('<div class="photo-avance"><img src="https://res.cloudinary.com/gc/image/upload/f_auto,q_auto/gnagnista/awa" alt="" fetchpriority="high" /></div>');
     expect(donnees(page)).toMatchObject({
       '@type': 'Product', name: 'Robe Awa', image: [expect.any(String), `${SITE}/photos/awa2.jpg`],
       offers: { price: 20000, priceCurrency: 'XOF', availability: 'https://schema.org/InStock', priceValidUntil: '2090-01-05' },

@@ -11,7 +11,7 @@ import { Titre } from '../composants/Titre';
 import { DessinPerdu, PageVide } from '../dessins/Dessins';
 import { noter } from '../visites/visites';
 import { Achat } from './Achat';
-import { Galerie } from './Galerie';
+import { Galerie, retirerPhotoAvance } from './Galerie';
 
 /** Ce que la grille sait déjà : la photo, le nom et le prix s'affichent sans attendre. */
 function dejaVu(cache: QueryClient, slug: string): ProduitDetail | undefined {
@@ -24,6 +24,8 @@ export function Produit() {
   const { slug = '' } = useParams();
   const cache = useQueryClient();
   const { data: p, isPlaceholderData, error, refetch } = useQuery({ ...requetes.produit(slug), placeholderData: () => dejaVu(cache, slug) });
+  // Une autre page n'en veut pas.
+  useEffect(() => retirerPhotoAvance, []);
   if (error && !p) return <Absent erreur={error} reessayer={() => void refetch()} />;
   if (!p) return <Attente />;
   return <Fiche key={p.id} produit={p} complet={!isPlaceholderData} />;
@@ -135,6 +137,7 @@ function Partager({ produit: p }: { produit: ProduitDetail }) {
 }
 
 function Absent({ erreur, reessayer }: { erreur: Error; reessayer: () => void }) {
+  useEffect(retirerPhotoAvance, []);
   if (!(erreur instanceof ErreurAffichable && erreur.statut === 404)) return <EcranErreur message={erreur.message} reessayer={reessayer} />;
   return (
     <section className="page grid min-h-[70svh] content-center justify-items-start gap-6">
@@ -156,7 +159,7 @@ function Attente() {
   return (
     <div data-fiche className="mx-auto grid min-h-[200svh] max-w-site grid-cols-1 content-start min-[861px]:grid-cols-2 min-[861px]:gap-[clamp(28px,4vw,64px)] min-[861px]:px-bord min-[861px]:pt-6">
       <title>Gnagnista Collection</title>
-      <div className="satin h-(--photo) bg-voile min-[861px]:h-[calc(100svh-116px)]" />
+      <div data-place-photo className="satin h-(--photo) bg-voile min-[861px]:h-[calc(100svh-116px)]" />
       <div className="grid content-start gap-5 px-bord pt-4 tablette:pt-6 min-[861px]:px-0"><div className="h-10 w-3/4 bg-voile" /><div className="h-6 w-1/3 bg-voile" /><AttenteDetails /></div>
     </div>
   );

@@ -37,12 +37,17 @@
 .cabine:nth-child(even) > a > span:first-child::after { transition-delay: .14s; }
 .cabine[data-dedans] > a > span:first-child::after { transform: translateY(-102%); }
 
+/* Titre : chaque ligne monte derrière un cache. */
+.ligne > span { transform: translateY(110%); transition: transform .9s var(--ease-doux); }
+.ligne[data-dedans] > span { transform: none; }
+
 /* La couronne tombe et se pose. */
 .couronne { transform: translateY(-140%) rotate(-14deg); transition: transform 1s .25s cubic-bezier(.3, 1.5, .5, 1); }
 [data-dedans] .couronne { transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .cabine > a > span:first-child::after { display: none; }
+  .ligne > span { transform: none; }
   .couronne { transform: none; }
 }
 
@@ -80,11 +85,6 @@
 @keyframes etoile { 0%, 100% { transform: scale(0) rotate(-30deg); } 45%, 60% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .couverture h1 i, .couronne-miss, .etoile { transform: none; } }
 
-/* Musique : quatre barres qui dansent. Le bouton passe au-dessus du bouton d'achat, et les messages au-dessus de lui. */
-[data-musique] i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(.35); }
-.egaliseur i { animation: egaliseur .9s ease-in-out infinite alternate; }
-.egaliseur i:nth-child(2) { animation-delay: -.5s; }
-.egaliseur i:nth-child(3) { animation-delay: -.2s; }
 /* La carte de la musique vient du côté de son bouton, et y retourne. */
 .carte-vient { --d: -1; animation: carte-vient .48s var(--ease-doux); }
 .carte-part { animation: carte-part .32s cubic-bezier(.5, 0, .8, .4) forwards; }
@@ -92,6 +92,11 @@
 @keyframes carte-vient { from { transform: translateY(calc(40px * var(--d))) scale(.9); opacity: 0; } 70% { transform: translateY(calc(-6px * var(--d))) scale(1.015); } }
 @keyframes carte-part { to { transform: scale(.12); opacity: 0; } }
 
+/* Musique : quatre barres qui dansent. Le bouton passe au-dessus du bouton d'achat, et les messages au-dessus de lui. */
+[data-musique] i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(.35); }
+.egaliseur i { animation: egaliseur .9s ease-in-out infinite alternate; }
+.egaliseur i:nth-child(2) { animation-delay: -.5s; }
+.egaliseur i:nth-child(3) { animation-delay: -.2s; }
 .egaliseur i:nth-child(4) { animation-delay: -.75s; }
 @keyframes egaliseur { to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .egaliseur i { transform: scaleY(.8); } }
@@ -104,15 +109,10 @@
   body:has(main [data-fiche]) [data-musique] > button > span:last-child { display: none; }
   .cote-musique { padding-right: 56px; }
 }
-/* « Elles en parlent », dès la tablette : le nom de la cliente est à gauche, le bouton glisse à droite pendant qu'il passe, et s'arrête avant le bouton WhatsApp. */
-@media (min-width: 47.5625rem) { body:has([data-avis-en-bas]) [data-musique] > button { transform: translateX(calc(100vw - 100% - 232px)); } }
-@media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
-
-/* En attendant les photos, un reflet de satin passe sur leur place. */
 /* Fiche, au téléphone et sur tablette : la photo prend ce que laissent le nom, le prix, les couleurs et les tailles. Elles se voient sans défiler. */
-[data-fiche] { --photo: clamp(260px, calc(100svh - 480px), 133.34vw); }
+[data-fiche], .photo-avance { --photo: clamp(260px, calc(100svh - 480px), 133.34vw); }
 /* Sur tablette, l'en-tête et les écarts sont plus grands. */
-@media (min-width: 47.5625rem) { [data-fiche] { --photo: clamp(260px, calc(100svh - 512px), 133.34vw); } }
+@media (min-width: 47.5625rem) { [data-fiche], .photo-avance { --photo: clamp(260px, calc(100svh - 512px), 133.34vw); } }
 
 /* Une seule ligne au téléphone : elle glisse sous le doigt. La marge laisse voir le contour au clavier. */
 @media (max-width: 47.49rem) {
@@ -121,9 +121,27 @@
   .une-ligne > * { flex: none; padding-inline: 15px; }
 }
 
+/* « Elles en parlent », dès la tablette : le nom de la cliente est à gauche, le bouton glisse à droite pendant qu'il passe, et s'arrête avant le bouton WhatsApp. */
+@media (min-width: 47.5625rem) { body:has([data-avis-en-bas]) [data-musique] > button { transform: translateX(calc(100vw - 100% - 232px)); } }
+@media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
+
+/* La photo que le serveur met dans la page (apps/api/src/site.ts), à la place exacte de la première de la galerie, qui vient se poser dessus. Sur ordinateur, la mise en page est autre : la galerie suffit. */
+.photo-avance { position: absolute; z-index: -1; inset: var(--spacing-entete) 0 auto; display: flex; height: var(--photo); overflow: clip; background: var(--color-voile); }
+.photo-avance img { flex: none; aspect-ratio: 3/4; height: 100%; object-fit: cover; object-position: top; }
+@media (min-width: 47.5625rem) { .photo-avance { top: var(--spacing-entete-ordi); } }
+@media (min-width: 861px) { .photo-avance { display: none; } }
+@media not (min-width: 861px) {
+  .photo-avance ~ #racine :is([data-place-photo], [data-galerie]) { background: none; }
+  .photo-avance ~ #racine [data-place-photo]::after { content: none; }
+}
+/* Tant que l'une des deux sert, la page posée devant la laisse voir. */
+:is(.affiche-avance, .photo-avance) ~ #racine [data-page] { background: none; }
+
+/* En attendant les photos, un reflet de satin passe sur leur place. */
 .satin { position: relative; overflow: clip; }
 .satin::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, #fff0 25%, #ffffffb3 50%, #fff0 75%); animation: satin 1.6s ease-in-out infinite; }
 @keyframes satin { 60%, 100% { transform: translateX(100%); } }
+
 /* Dessins (shop/dessins) : joués une fois, puis immobiles. Sans animation, tout est déjà à sa place. */
 .trait { stroke-dasharray: 1; animation: trait .9s cubic-bezier(.6, 0, .3, 1) backwards; }
 .trait.ensuite { animation-duration: .5s; animation-delay: .7s; }
@@ -144,3 +162,6 @@
 .suit { animation: suit .45s .95s var(--ease-doux) backwards; }
 @keyframes suit { from { transform: translateY(26px); opacity: 0; } }
 
+/* Le nœud se serre quand le ruban arrive au message de commande. */
+.noeud { scale: 0; transition: scale .7s var(--ease-rebond); }
+[data-noue] .noeud { scale: 1; }

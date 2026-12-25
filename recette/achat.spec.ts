@@ -250,3 +250,26 @@ test('animations réduites : chaque page reste complète et lisible', async ({ p
     expect(caches).toEqual([]);
   }
 });
+
+test('la photo de l’article se voit avant la réponse du serveur, puis la galerie prend sa place exacte', async ({ page, vendeuse }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const robe = await vendeuse.article({ nom: unique('Robe'), prix: 15000 });
+  let repondre!: () => void;
+  const attente = new Promise<void>((r) => { repondre = r; });
+  await page.route(`**/api/products/${robe.slug}`, async (route) => { await attente; await route.continue(); });
+  await page.goto(`/produit/${robe.slug}`);
+  const avance = page.locator('.photo-avance img');
+  await expect(page.locator('[data-place-photo]')).toBeAttached();
+  await expect(page.getByTestId('rideau')).toHaveCount(0);
+  const place = await avance.boundingBox();
+  // Rien d'opaque devant elle : chaque élément posé dessus est transparent.
+  const caches = await avance.evaluate((image) => {
+    const { left, bottom } = image.getBoundingClientRect();
+    return document.elementsFromPoint(left + 20, bottom - 12).filter((e) => !e.matches('body, html, .photo-avance, .photo-avance *') && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').map((e) => e.outerHTML.slice(0, 120));
+  });
+  expect(caches).toEqual([]);
+  repondre();
+  await expect(page.getByRole('heading', { name: robe.nom, level: 1 })).toBeVisible();
+  await expect(avance).toHaveCount(0);
+  expect(await page.locator('[data-photo-fiche]').boundingBox()).toEqual(place);
+});

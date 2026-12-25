@@ -102,7 +102,9 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
       if (!apercu) return res.set({ 'Cache-Control': 'no-cache', Link: avance }).status(404).sendFile(join(dossier, 'index.html'));
       // La photo et l'article partent avec la page : sinon la photo attend le code du site, puis l'article.
       res.set({ 'Cache-Control': 'no-cache', Link: `${annonceImage(apercu.photo)}${code(req.path)}</api/products/${encodeURIComponent(req.params.slug)}>; rel=preload; as=fetch; crossorigin, ${avance}` });
-      res.type('html').send(habillerPage(await lirePage(), apercu));
+      // Comme l'affiche de l'accueil : la photo se voit sans attendre le JavaScript.
+      const photo = apercu.photo ? `<div class="photo-avance${apercu.seule ? ' justify-center' : ''}"><img src="${echapper(apercu.photo)}" alt="" fetchpriority="high" /></div>` : '';
+      res.type('html').send(habillerPage((await lirePage()).replace('<!--affiche-->', () => photo), apercu));
     });
   }
 

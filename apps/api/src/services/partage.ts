@@ -13,7 +13,7 @@ export const echapper = (texte: string) => texte.replace(/[&<>"']/g, (c) => ENTI
 const jsonDansPage = (valeur: unknown) => JSON.stringify(valeur).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 /** Titre, prix et photo pour WhatsApp, et les données de l'article pour Google. null si l'article n'est pas en vente. */
-export async function apercuProduit({ base, config, maintenant }: Contexte, slug: string): Promise<{ titre: string; description: string; entete: string; /** Celle que la fiche montre en premier. */ photo?: string } | null> {
+export async function apercuProduit({ base, config, maintenant }: Contexte, slug: string): Promise<{ titre: string; description: string; entete: string; /** Celle que la fiche montre en premier. */ photo?: string; /** L'article n'en a pas d'autre. */ seule: boolean } | null> {
   const p = await base.product.findFirst({
     where: { slug, statut: 'EN_LIGNE' }, include: { medias: { where: { type: 'PHOTO' }, orderBy: { ordre: 'asc' } }, variantes: { select: { stock: true } } },
   });
@@ -39,7 +39,7 @@ export async function apercuProduit({ base, config, maintenant }: Contexte, slug
     },
   };
   return {
-    titre: `${titre} | ${MARQUE}`, description, photo: p.medias[0] && adresseMedia(config, p.medias[0].cloudinaryId),
+    titre: `${titre} | ${MARQUE}`, description, photo: p.medias[0] && adresseMedia(config, p.medias[0].cloudinaryId), seule: p.medias.length === 1,
     entete: [
       `<link rel="canonical" href="${echapper(url)}" />`,
       ...metas.flatMap(([nom, valeur]) => (valeur ? `<meta property="${nom}" content="${echapper(valeur)}" />` : [])),

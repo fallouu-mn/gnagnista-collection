@@ -9,6 +9,9 @@ function photoVue(rail: HTMLElement): number {
   return ecarts.indexOf(Math.min(...ecarts));
 }
 
+/** La photo que le serveur a mise dans la page (apps/api/src/site.ts). Elle a servi dès que la nôtre est là, à la même place. */
+export const retirerPhotoAvance = () => document.querySelector('.photo-avance')?.remove();
+
 /** On glisse d'une photo à l'autre, on touche pour la voir en grand. Au téléphone et sur tablette, la photo est entière, tête et tenue, et la suivante dépasse. */
 export function Galerie({ photos, nom }: { photos: Photo[]; nom: string }) {
   const rail = useRef<HTMLDivElement>(null);
@@ -26,7 +29,7 @@ export function Galerie({ photos, nom }: { photos: Photo[]; nom: string }) {
         {photos.map((p, i) => (
           <button key={p.url} type="button" tabIndex={i === courante ? 0 : -1} aria-label={`Agrandir la photo ${i + 1} sur ${photos.length}`} onClick={() => setGrande(p)} className="relative aspect-3/4 h-full flex-none cursor-zoom-in snap-start focus-visible:-outline-offset-3 min-[861px]:aspect-auto min-[861px]:w-full">
             {/* Le cadre part du haut de la photo : la tête n'est jamais coupée. */}
-            <img data-photo-fiche={i === 0 ? '' : undefined} src={p.url} alt={p.alt} loading={i === 0 ? 'eager' : 'lazy'} width="720" height="960" className="size-full object-cover object-top" />
+            <img data-photo-fiche={i === 0 ? '' : undefined} src={p.url} alt={p.alt} loading={i === 0 ? 'eager' : 'lazy'} onLoad={i === 0 ? retirerPhotoAvance : undefined} width="720" height="960" className="size-full object-cover object-top" />
           </button>
         ))}
       </div>
