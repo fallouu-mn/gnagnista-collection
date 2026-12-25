@@ -87,9 +87,20 @@ test('les zones livrées et les échanges apparaissent une fois remplis', async 
 });
 
 test('au clavier : lien d’évitement, puis le contenu reprend le focus après un changement de page', async ({ page }) => {
-  await page.goto('/');
+  // Le code de la boutique attend : même avant lui, le premier appui sur Tab n'est pas perdu.
+  let laisser = () => {};
+  const attente = new Promise<void>((ok) => { laisser = ok; });
+  await page.route('**/assets/index-*.js', async (r) => { await attente; await r.continue(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  const lien = page.getByRole('link', { name: 'Aller au contenu' });
+  await lien.waitFor({ state: 'attached' });
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeFocused();
+  await expect(lien).toBeFocused();
+  laisser();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(lien).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#contenu')).toBeFocused();
   await menu(page).getByRole('link', { name: 'Boutique' }).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/boutique');

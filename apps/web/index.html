@@ -12,6 +12,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
+    <!-- Ici, et non dans la boutique : le premier appui sur Tab le trouve toujours, même avant l'arrivée du JavaScript. -->
+    <a id="evitement" href="#contenu" class="sr-only z-60 bg-blanc focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:p-3 focus:font-semibold">Aller au contenu</a>
     <script src="/rideau.js"></script>
     <!--affiche-->
     <div id="racine"></div>

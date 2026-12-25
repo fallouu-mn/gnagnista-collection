@@ -17,11 +17,15 @@ import { Pied } from './Pied';
 import { TransitionPages } from './TransitionPages';
 import { useReseau } from './useReseau';
 import { WhatsAppFlottant } from './WhatsAppFlottant';
+const evitement = (visible: boolean) => { document.getElementById('evitement')!.hidden = !visible; };
+
 
 /** Ce qui entoure toutes les pages de la boutique, et ne bouge pas quand on passe de l'une à l'autre. */
 export function Cadre() {
   useDevoilement();
   useReseau();
+  // « Aller au contenu » est déjà dans index.html. L'espace vendeuse n'en a pas.
+  useEffect(() => { evitement(true); return () => evitement(false); }, []);
   useEffect(suivreAutresOnglets, []);
   const page = useOutlet();
   const { pathname } = useLocation();
@@ -32,7 +36,6 @@ export function Cadre() {
   useEffect(() => fermerPanier, [pathname]);
   return (
     <div className="pb-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] tablette:pb-0">
-      <a href="#contenu" className="sr-only z-60 bg-blanc focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:p-3 focus:font-semibold">Aller au contenu</a>
       <Entete />
       {/* Avant la transition : la nouvelle page est déjà à la bonne hauteur quand l'animation commence. */}
       <ScrollRestoration getKey={cleDefilement} />

@@ -3,7 +3,7 @@ const ouverts: { element: HTMLElement; fermer: () => void }[] = [];
 let debordement = '';
 
 function appliquer(): void {
-  document.getElementById('racine')?.toggleAttribute('inert', ouverts.length > 0);
+  for (const id of ['racine', 'evitement']) document.getElementById(id)?.toggleAttribute('inert', ouverts.length > 0);
   ouverts.forEach(({ element }, i) => element.toggleAttribute('inert', i < ouverts.length - 1));
 }
 

@@ -4,10 +4,13 @@
  * La boutique suit : src/shop/cadre/etatRideau.ts.
  */
 (() => {
+  // L'espace vendeuse n'a pas ce lien (index.html).
+  const horsBoutique = /^\/(admin|ui)(\/|$)/.test(location.pathname);
+  document.getElementById('evitement').hidden = horsBoutique;
   let vu = false;
   try { vu = sessionStorage.getItem('gc-rideau') === '1'; } catch { /* navigation privée : il revient à chaque page */ }
   // Une fois par visite, jamais dans l'espace vendeuse, jamais si les animations sont réduites.
-  if (vu || /^\/(admin|ui)(\/|$)/.test(location.pathname) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (vu || horsBoutique || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   try { sessionStorage.setItem('gc-rideau', '1'); } catch { /* pareil */ }
 
   /** Le logo se dessine, puis le rideau monte : 1,8 seconde en tout. */
