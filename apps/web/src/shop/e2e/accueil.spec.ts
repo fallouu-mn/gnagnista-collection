@@ -217,6 +217,8 @@ test('le bouton Musique ne cache jamais le nom d’une cliente', async ({ page }
   const musique = page.getByRole('button', { name: 'Musique' });
   await rangeeAvis(page).scrollIntoViewIfNeeded();
   await expect(musique).toBeInViewport();
+  // Au téléphone, il reste dans l'en-tête : aucun texte de la page ne s'y lit.
+  if (surTelephone(page)) { const b = (await musique.boundingBox())!; expect(b.y + b.height).toBeLessThanOrEqual(56); return; }
   for (const n of [0, 1]) {
     await rangeeAvis(page).evaluate((r, i) => { r.style.scrollBehavior = 'auto'; r.scrollLeft = i * r.clientWidth; }, n);
     // Le nom passe à la hauteur du bouton, un peu plus haut, puis un peu plus bas.
@@ -242,7 +244,6 @@ test('le bouton Musique ne cache jamais le nom d’une cliente', async ({ page }
   // Il reprend son coin en dehors de la section.
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await expect.poll(async () => (await musique.boundingBox())!.x).toBeLessThan(30);
-  if (surTelephone(page)) return;
   // À côté de WhatsApp, sans le toucher.
   await rangeeAvis(page).evaluate((r) => { r.scrollIntoView({ block: 'center', behavior: 'instant' }); });
   await page.waitForTimeout(900);

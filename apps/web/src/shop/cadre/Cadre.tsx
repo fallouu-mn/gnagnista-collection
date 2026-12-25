@@ -36,6 +36,7 @@ export function Cadre() {
   useEffect(() => fermerPanier, [pathname]);
   return (
     <div className="pb-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] tablette:pb-0">
+      {parties > 2 && <Musique />}
       <Entete />
       {/* Avant la transition : la nouvelle page est déjà à la bonne hauteur quand l'animation commence. */}
       <ScrollRestoration getKey={cleDefilement} />
@@ -44,7 +45,7 @@ export function Cadre() {
         {parties > 1 && <Pied />}
       </TransitionPages>
       {parties > 0 && <Barre />}
-      {parties > 2 && <><WhatsAppFlottant /><Musique /><Panier /><PanneauCommande /></>}
+      {parties > 2 && <><WhatsAppFlottant /><Panier /><PanneauCommande /></>}
     </div>
   );
 }

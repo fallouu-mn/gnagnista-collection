@@ -59,7 +59,7 @@ function Section({ avis }: { avis: UnAvis[] }) {
           {avis.map((a) => (
             <figure key={a.id} className="flex min-h-[clamp(210px,24vw,330px)] flex-[0_0_100%] snap-start flex-col justify-between gap-[26px] pr-[4vw]">
               <blockquote className="max-w-[38ch] font-titre text-[clamp(28px,calc(20px+2vw),44px)] leading-[1.2] text-pretty wrap-anywhere">{a.message}</blockquote>
-              <figcaption className="pr-14 tablette:max-w-[380px] tablette:pr-0"><b className="block text-[19px]">{a.nom}</b><span className="text-note text-doux">Cliente de Gnagnista Collection</span></figcaption>
+              <figcaption className="tablette:max-w-[380px]"><b className="block text-[19px]">{a.nom}</b><span className="text-note text-doux">Cliente de Gnagnista Collection</span></figcaption>
             </figure>
           ))}
         </div>

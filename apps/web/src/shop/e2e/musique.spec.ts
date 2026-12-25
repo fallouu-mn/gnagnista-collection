@@ -86,6 +86,28 @@ test('la carte se range quand on fait défiler, ou avec Échap', async ({ page }
   await expect(carte(page)).toHaveCount(0);
 });
 
+test('au téléphone, le bouton Musique est dans l’en-tête de chaque page, et la carte s’ouvre dessous', async ({ page }) => {
+  test.skip(!surTelephone(page), 'Au téléphone seulement');
+  for (const chemin of ['/', '/boutique', '/promos', '/produit/robe-awa-leopard', '/a-propos', '/conditions']) {
+    await page.evaluate(() => localStorage.setItem('gc-son', 'non')).catch(() => {});
+    await page.goto(chemin);
+    await expect(bouton(page)).toBeInViewport(OUVERTURE);
+    await expect.poll(async () => { const b = (await bouton(page).boundingBox())!; return [b.x < 20, b.y >= 0 && b.y + b.height <= 56, b.width >= 44 && b.height >= 44]; }).toEqual([true, true, true]);
+  }
+  await page.evaluate(() => localStorage.removeItem('gc-son'));
+  await page.goto('/boutique');
+  await expect(carte(page)).toBeVisible(OUVERTURE);
+  await page.waitForTimeout(600);
+  const c = (await carte(page).boundingBox())!;
+  expect(c.y).toBeGreaterThanOrEqual(56);
+  expect(c.y).toBeLessThan(80);
+  for (const nom of ['Écouter', 'Plus tard', 'Non merci']) {
+    const b = (await carte(page).getByRole('button', { name: nom }).boundingBox())!;
+    expect(b.x + b.width).toBeLessThanOrEqual(c.x + c.width);
+  }
+  await sansDebordement(page);
+});
+
 test('sur une fiche, le bouton Musique ne couvre pas le bouton d’achat', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('gc-son', 'non'));
   await page.goto('/produit/robe-awa-leopard');
@@ -98,9 +120,9 @@ test('sur une fiche, le bouton Musique ne couvre pas le bouton d’achat', async
   else expect(son.x + son.width < achat.x || son.y > achat.y + achat.height || son.y + son.height < achat.y).toBe(true);
 });
 
-for (const couche of [false, true]) test(`le bouton Musique passe à droite sur une fiche seulement, et ne cache ni prix, ni taille, ni achat${couche ? ', tablette couchée' : ''}`, async ({ page }) => {
+for (const couche of [false, true]) test(`sur tablette, le bouton Musique passe à droite sur une fiche seulement, et ne cache ni prix, ni taille, ni achat${couche ? ', tablette couchée' : ''}`, async ({ page }) => {
   const largeur = couche ? 1180 : page.viewportSize()!.width;
-  test.skip(page.viewportSize()!.width > 1000 || (couche && surTelephone(page)), 'Au téléphone et sur tablette seulement');
+  test.skip(page.viewportSize()!.width > 1000 || surTelephone(page), 'Sur tablette seulement');
   if (couche) await page.setViewportSize({ width: largeur, height: 820 });
   await page.addInitScript(() => localStorage.setItem('gc-son', 'non'));
   // Beaucoup de tailles et de couleurs, et un prix barré : le cas le plus large.

@@ -74,7 +74,7 @@ test('le pied de page montre les deux logos de paiement, et le bouton Musique ne
   await page.waitForTimeout(600);
   const son = (await musique.boundingBox())!;
   const signature = (await pied.getByText('Fait avec').boundingBox())!;
-  expect(signature.y + signature.height <= son.y || signature.x >= son.x + son.width).toBe(true);
+  expect(signature.y + signature.height <= son.y || signature.y >= son.y + son.height || signature.x >= son.x + son.width).toBe(true);
   await sansDebordement(page);
 });
 
