@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
@@ -27,6 +28,13 @@ beforeAll(async () => {
   await mkdir(join(dossier, 'assets'));
   await writeFile(join(dossier, 'index.html'), '<!doctype html><div id="racine"></div>');
   await writeFile(join(dossier, 'assets', 'a-123.js'), 'export {}');
+  // Comme Vite : la page, un morceau partagé, et le fichier de départ, déjà dans la page.
+  await mkdir(join(dossier, '.vite'));
+  await writeFile(join(dossier, '.vite', 'manifest.json'), JSON.stringify({
+    'index.html': { file: 'assets/index-1.js', isEntry: true }, '_carte.js': { file: 'assets/carte-1.js', imports: ['index.html'] },
+    'src/shop/catalogue/Catalogue.tsx': { file: 'assets/Catalogue-1.js', imports: ['index.html', '_carte.js'] },
+    'src/shop/produit/Produit.tsx': { file: 'assets/Produit-1.js', imports: ['_carte.js'] },
+  }));
   serveur = await ecouter(creerApp({ config: { siteUrl: 'http://localhost:3000', essai: false, relais: 1 }, journal, dossierSite: dossier }));
   url = adresse(serveur);
 });
@@ -62,6 +70,18 @@ describe('serveur', () => {
     expect(await lien('/boutique')).toMatch(/<\/marque\/l-crown\.webp>; rel=preload; as=image.*<\/api\/settings>; rel=preload; as=fetch; crossorigin/);
     expect(await lien('/admin')).toBeNull();
     expect(await lien('/admin/produits')).toBeNull();
+  });
+  it('annonce le code de la page demandée, avec ce qu’il partage, sans le fichier de départ', async () => {
+    const code = async (page: string) => [...((await fetch(url + page)).headers.get('link') ?? '').matchAll(/<\/(assets\/[^>]+)>; rel=modulepreload/g)].map((m) => m[1]);
+    expect(await code('/boutique')).toEqual(['assets/Catalogue-1.js', 'assets/carte-1.js']);
+    expect(await code('/produit/robe-awa')).toEqual(['assets/Produit-1.js', 'assets/carte-1.js']);
+    expect(await code('/nimporte')).toEqual([]);
+    expect((await fetch(`${url}/.vite/manifest.json`)).status).toBe(404);
+  });
+  it('connaît les vrais fichiers des pages de la boutique', () => {
+    for (const page of ['accueil/Accueil', 'catalogue/Catalogue', 'produit/Produit', 'apropos/APropos', 'conditions/Conditions']) {
+      expect(existsSync(new URL(`../../web/src/shop/${page}.tsx`, import.meta.url)), page).toBe(true);
+    }
   });
   it('compresse le code du site, sauf pour un navigateur qui ne sait pas le lire', async () => {
     const lire = async (codage: string, chemin = '/assets/a-123.js') => {

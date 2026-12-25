@@ -1,10 +1,11 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { type ReactNode, useEffect, useEffectEvent, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { BoutonIcone } from './Bouton';
 import { classes } from './classes';
 import { DOUX, DUREE, FONDU } from './mouvement';
 import { empiler } from './pile';
+import { useReduit } from './useReduit';
 
 interface Props {
   ouvert: boolean;
@@ -26,11 +27,11 @@ const FORMES = {
 
 /** Le reste de la page devient inactif, Échap ferme, et le focus revient où il était. Les toasts restent accessibles. */
 export function Panneau({ ouvert, ...reste }: Props) {
-  return createPortal(<AnimatePresence>{ouvert && <Contenu key="panneau" {...reste} />}</AnimatePresence>, document.body);
+  return createPortal(<MotionConfig reducedMotion="user"><AnimatePresence>{ouvert && <Contenu key="panneau" {...reste} />}</AnimatePresence></MotionConfig>, document.body);
 }
 
 function Contenu({ fermer, titre, titreCache, forme = 'tiroir', pied, children }: Omit<Props, 'ouvert'>) {
-  const reduit = useReducedMotion();
+  const reduit = useReduit();
   const idTitre = useId();
   const cadre = useRef<HTMLDivElement>(null);
   const boite = useRef<HTMLDivElement>(null);

@@ -116,6 +116,13 @@ test('page introuvable : un dessin, une phrase et un bouton pour continuer', asy
   await expect(page).toHaveURL('/boutique');
 });
 
+test('le panier touché avant l’arrivée de son code s’ouvre dès qu’il est là', async ({ page }) => {
+  await page.route('**/assets/Panier-*.js', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
+  await page.goto('/');
+  await page.getByRole('button', { name: surTelephone(page) ? 'Panier' : 'Ouvrir le panier' }).click();
+  await expect(page.getByRole('dialog', { name: 'Votre panier' })).toBeVisible();
+});
+
 test('le panier s’ouvre depuis le bouton visible', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: surTelephone(page) ? 'Panier' : 'Ouvrir le panier' }).click();

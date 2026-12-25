@@ -1,15 +1,15 @@
 import type { Reglages } from '@gnagnista/shared';
-import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { minuscule } from '../apropos/textesApropos';
 import { useRideau } from '../cadre/etatRideau';
 import { useAlEcran } from '../outils';
+import { useReduit } from '../../ui';
 
 const VAGUE = 'M-60 78C240 8 420 150 720 84S1220 10 1500 88';
 const SEPARE = '   ✦   ';
 const TEINTES = [['0', '#fbc4d6'], ['.2', '#fff'], ['.38', '#f9a9c4'], ['.6', '#ffe9f0'], ['.8', '#f7a0be'], ['1', '#fbd3e0']] as const;
-/** La vague mesure 1 575 ; une lettre, au moins 10. Juste assez de copies pour la couvrir : chaque lettre est replacée à chaque image. */
-const copies = (motif: string) => Math.ceil(1600 / (motif.length * 10)) + 1;
+/** La vague mesure 1 575 ; une lettre, en moyenne plus de 12 (11 par prudence). Juste assez de copies pour la couvrir : chaque lettre est replacée à chaque image. */
+const copies = (motif: string) => Math.ceil(1600 / (motif.length * 11)) + 1;
 /** Pixels du dessin par milliseconde. */
 const VITESSE = 0.055;
 
@@ -17,7 +17,7 @@ const VITESSE = 0.055;
 export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Reglages }) {
   const cadre = useRef<HTMLDivElement>(null);
   const texte = useRef<SVGTextPathElement>(null);
-  const reduit = useReducedMotion();
+  const reduit = useReduit();
   const alEcran = useAlEcran(cadre);
   // Le satin d'abord, le texte ensuite : placer ses lettres prend du temps, et sous le rideau personne ne les voit.
   const cache = useRideau((r) => r.etat !== 'fini');

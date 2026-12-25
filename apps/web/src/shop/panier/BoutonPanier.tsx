@@ -1,6 +1,5 @@
-import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import { classes } from '../../ui';
+import { classes, useReduit } from '../../ui';
 import { IconeDouble } from '../composants/IconeDouble';
 import { pluriel } from '../composants/textes';
 import { nombreArticles, ouvrirPanier, usePanier, useSac } from './store';
@@ -20,7 +19,7 @@ export function BoutonPanier({ ou, className }: { ou: 'entete' | 'barre'; classN
 function Nombre({ valeur, className }: { valeur: number; className: string }) {
   const pastille = useRef<HTMLSpanElement>(null);
   const avant = useRef(valeur);
-  const reduit = useReducedMotion();
+  const reduit = useReduit();
   useEffect(() => {
     if (avant.current !== valeur && !reduit) pastille.current?.animate([{ transform: 'none' }, { transform: 'scale(1.5) translateY(-5px)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
     avant.current = valeur;

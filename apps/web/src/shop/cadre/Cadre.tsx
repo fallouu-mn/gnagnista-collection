@@ -1,32 +1,31 @@
-import { useReducedMotion } from 'motion/react';
 import { useEffect } from 'react';
 import { ScrollRestoration, useLocation, useOutlet } from 'react-router';
-import { PanneauCommande } from '../commande/PanneauCommande';
+import { useVue } from '../commande/store';
 import { useDevoilement } from '../composants/useDevoilement';
 import { useProfondeur } from '../composants/useProfondeur';
 import { Musique } from '../musique/Musique';
-import { Panier } from '../panier/Panier';
-import { fermerPanier, suivreAutresOnglets } from '../panier/store';
-import { cleDefilement } from '../../ui';
+import { fermerPanier, suivreAutresOnglets, useTiroir } from '../panier/store';
+import { cleDefilement, useCharge, useReduit } from '../../ui';
 import '../shop.css';
 import { useVisites } from '../visites/useVisites';
 import { useParties } from './arrivee';
 import { Barre } from './Barre';
 import { Entete } from './Entete';
+import { chargerCommande, chargerPanier, preparerLaSuite } from './pages';
 import { Pied } from './Pied';
 import { TransitionPages } from './TransitionPages';
 import { useReseau } from './useReseau';
 import { WhatsAppFlottant } from './WhatsAppFlottant';
-const evitement = (visible: boolean) => { document.getElementById('evitement')!.hidden = !visible; };
 
+const evitement = (visible: boolean) => { document.getElementById('evitement')!.hidden = !visible; };
 
 /** Ce qui entoure toutes les pages de la boutique, et ne bouge pas quand on passe de l'une à l'autre. */
 export function Cadre() {
   useDevoilement();
   useReseau();
+  useEffect(suivreAutresOnglets, []);
   // « Aller au contenu » est déjà dans index.html. L'espace vendeuse n'en a pas.
   useEffect(() => { evitement(true); return () => evitement(false); }, []);
-  useEffect(suivreAutresOnglets, []);
   const page = useOutlet();
   const { pathname } = useLocation();
   useProfondeur(pathname);
@@ -36,16 +35,24 @@ export function Cadre() {
   useEffect(() => fermerPanier, [pathname]);
   return (
     <div className="pb-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] tablette:pb-0">
-      {parties > 2 && <Musique />}
       <Entete />
+      {parties > 2 && <Musique />}
       {/* Avant la transition : la nouvelle page est déjà à la bonne hauteur quand l'animation commence. */}
       <ScrollRestoration getKey={cleDefilement} />
-      <TransitionPages cle={pathname} reduit={useReducedMotion() ?? false}>
+      <TransitionPages cle={pathname} reduit={useReduit()}>
         <main id="contenu" tabIndex={-1} className="outline-none">{page}</main>
         {parties > 1 && <Pied />}
       </TransitionPages>
       {parties > 0 && <Barre />}
-      {parties > 2 && <><WhatsAppFlottant /><Panier /><PanneauCommande /></>}
+      {parties > 2 && <><WhatsAppFlottant /><Tiroirs /></>}
     </div>
   );
+}
+
+/** Le panier et la commande arrivent après la page, avec les animations des panneaux. Touchés avant, ils s'ouvrent dès leur arrivée. */
+function Tiroirs() {
+  const Panier = useCharge(chargerPanier, useTiroir((s) => s.ouvert))?.Panier;
+  const PanneauCommande = useCharge(chargerCommande, useVue((s) => s.panneau))?.PanneauCommande;
+  useEffect(preparerLaSuite, []);
+  return <>{Panier && <Panier />}{PanneauCommande && <PanneauCommande />}</>;
 }

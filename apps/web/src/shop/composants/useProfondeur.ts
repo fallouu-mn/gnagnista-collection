@@ -1,9 +1,9 @@
-import { useReducedMotion } from 'motion/react';
 import { useEffect } from 'react';
+import { useReduit } from '../../ui';
 
 /** Les images `data-profondeur` bougent un peu moins vite que la page. `page` change quand on change de page. */
 export function useProfondeur(page: string): void {
-  const reduit = useReducedMotion();
+  const reduit = useReduit();
   useEffect(() => {
     if (reduit) return;
     let image = 0;

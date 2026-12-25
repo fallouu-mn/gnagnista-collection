@@ -1,8 +1,7 @@
 import type { Accueil } from '@gnagnista/shared';
-import { useReducedMotion } from 'motion/react';
 import { type MouseEvent, type TouchEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { BoutonLien, classes } from '../../ui';
+import { BoutonLien, classes, useReduit } from '../../ui';
 import { useRideau } from '../cadre/etatRideau';
 import { BoutonPause } from '../composants/BoutonPause';
 import { VideoDouce } from '../composants/VideoDouce';
@@ -25,7 +24,7 @@ export function Ouverture({ accueil, texte }: { accueil?: Accueil; /** À la pre
   const seule = useMedia('(max-width: 63.99rem)');
   // Une tablette couchée a la place pour trois volets, mais une seule vidéo joue : trois divisent la fluidité par deux.
   const uneJoue = useMedia('(max-width: 63.99rem), (hover: none)');
-  const reduit = useReducedMotion() ?? false;
+  const reduit = useReduit();
   const [pause, setPause] = useState(reduit);
   const [active, setActive] = useState(0);
   // L'image principale passe avant tout le reste : les autres affiches et les vidéos se chargent ensuite.

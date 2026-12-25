@@ -1,9 +1,8 @@
 import type { Avis as UnAvis } from '@gnagnista/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { requetes } from '../../donnees/requetes';
-import { classes } from '../../ui';
+import { classes, useReduit } from '../../ui';
 import { BoutonPause } from '../composants/BoutonPause';
 import { tirer } from '../composants/tirer';
 import { Titre } from '../composants/Titre';
@@ -19,7 +18,7 @@ export function Avis() {
 }
 
 function Section({ avis }: { avis: UnAvis[] }) {
-  const [pause, setPause] = useState(useReducedMotion() ?? false);
+  const [pause, setPause] = useState(useReduit());
   const [vu, setVu] = useState(0);
   const cadre = useRef<HTMLElement>(null);
   const rangee = useRef<HTMLDivElement>(null);

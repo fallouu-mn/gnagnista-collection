@@ -1,14 +1,14 @@
-import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { auRepos } from '../outils';
 import { hauteursDe, partDessinee, tracer } from './trace';
+import { useReduit } from '../../ui';
 
 const POINTS = 80;
 
 /** Le ruban du logo se dessine pendant le défilement et finit en nœud. À placer dans un parent `relative` qui contient les sections. */
 export function Ruban() {
   const dessin = useRef<SVGSVGElement>(null);
-  const reduit = useReducedMotion();
+  const reduit = useReduit();
   useEffect(() => {
     const svg = dessin.current!;
     const chemin = svg.querySelector('path')!;

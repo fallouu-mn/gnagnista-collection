@@ -1,6 +1,6 @@
-import { useReducedMotion } from 'motion/react';
 import { useEffect } from 'react';
 import { useMedia } from '../outils';
+import { useReduit } from '../../ui';
 
 const PAS = 2200;
 
@@ -14,7 +14,7 @@ function regarde(carte: Element): boolean {
 /** Sans souris, la deuxième photo se dévoile toute seule, un article à la fois. */
 export function useDevoilement(): void {
   const doigt = useMedia('(hover: none)');
-  const reduit = useReducedMotion();
+  const reduit = useReduit();
   useEffect(() => {
     if (!doigt || reduit) return;
     let actuelle: Element | undefined;

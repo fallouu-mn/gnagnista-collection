@@ -1,11 +1,11 @@
 import { NOM_MOYEN } from '@gnagnista/shared';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { EtapeInfos } from '../commande/EtapeInfos';
 import { EtapePaiement } from '../commande/EtapePaiement';
 import { allerA, type Etape, ouvrirPanneau, useCommande, useVue } from '../commande/store';
 import { useCommander } from '../commande/useCommander';
-import { Bouton, BoutonLien, DOUX, EcranErreur, Panneau } from '../../ui';
+import { Bouton, BoutonLien, DOUX, EcranErreur, Panneau, useReduit } from '../../ui';
 import { DessinPanier, PageVide } from '../dessins/Dessins';
 import { useLignes } from './lignes';
 import { ListeArticles } from './ListeArticles';
@@ -34,7 +34,7 @@ export function Panier() {
 /** Chaque étape arrive de son côté, et le clavier la suit. */
 function Glisse({ etape, children }: { etape: Etape; children: ReactNode }) {
   const sens = useVue((s) => s.sens);
-  const reduit = useReducedMotion();
+  const reduit = useReduit();
   const boite = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // À l'ouverture, le tiroir a déjà le focus. Ensuite, le bouton touché a disparu : on le reprend ici.

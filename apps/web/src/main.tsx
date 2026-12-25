@@ -1,5 +1,4 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { MotionConfig } from 'motion/react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
@@ -12,10 +11,8 @@ const racine = createRoot(document.getElementById('racine')!);
 const demarrer = () => racine.render(
   <StrictMode>
     <QueryClientProvider client={creerCache()}>
-      <MotionConfig reducedMotion="user">
-        <RouterProvider router={routeur} />
-        <Toasts />
-      </MotionConfig>
+      <RouterProvider router={routeur} />
+      <Toasts />
     </QueryClientProvider>
   </StrictMode>,
 );

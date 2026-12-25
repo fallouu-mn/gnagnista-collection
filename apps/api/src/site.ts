@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import express, { Router } from 'express';
@@ -28,6 +28,26 @@ function enAvance(dossier: string): string {
   ].join(', ');
 }
 
+type Fichiers = Record<string, { file: string; imports?: string[]; isEntry?: boolean }>;
+
+/** Chaque page de la boutique est un fichier à part (apps/web/src/shop/cadre/pages.ts). Annoncé avec l'adresse demandée, il n'attend pas que le reste du site l'appelle. */
+function codeDesPages(dossier: string): (chemin: string) => string {
+  const liste = join(dossier, '.vite', 'manifest.json');
+  const fichiers = existsSync(liste) ? JSON.parse(readFileSync(liste, 'utf8')) as Fichiers : {};
+  const avec = (cle: string, vus: Set<string>): Set<string> => {
+    const f = fichiers[cle];
+    // Le fichier de départ est déjà dans la page.
+    if (!f || f.isEntry || vus.has(f.file)) return vus;
+    vus.add(f.file);
+    f.imports?.forEach((i) => avec(i, vus));
+    return vus;
+  };
+  const annonce = (page: string) => [...avec(`src/shop/${page}.tsx`, new Set())].map((f) => `</${f}>; rel=modulepreload, `).join('');
+  const [accueil, catalogue, produit, apropos, conditions] = ['accueil/Accueil', 'catalogue/Catalogue', 'produit/Produit', 'apropos/APropos', 'conditions/Conditions'].map(annonce);
+  const pages: Record<string, string | undefined> = { '/': accueil, '/boutique': catalogue, '/promos': catalogue, '/a-propos': apropos, '/conditions': conditions };
+  return (chemin) => (chemin.startsWith('/produit/') ? produit : pages[chemin]) ?? '';
+}
+
 /** L'image principale passe devant tout le reste. Une adresse étrange reste hors de l'en-tête. */
 const annonceImage = (adresse: string | undefined) => (adresse && /^[\w\-./:%,~@+=&?]+$/.test(adresse) ? `<${adresse}>; rel=preload; as=image; fetchpriority=high, ` : '');
 
@@ -35,6 +55,7 @@ const annonceImage = (adresse: string | undefined) => (adresse && /^[\w\-./:%,~@
 export function servirSite(dossier: string, contexte?: Contexte): Router {
   const site = Router();
   const avance = enAvance(dossier);
+  const code = codeDesPages(dossier);
   // Les fichiers de /assets portent une empreinte dans leur nom : ils ne changent jamais.
   site.use('/assets', assetsCompresses(join(dossier, 'assets')), express.static(join(dossier, 'assets'), { immutable: true, maxAge: '1y', index: false }));
   // Le trafic de l'hébergeur est compté : ces fichiers lourds partent de Cloudinary. « ?secours » redemande celui du site.
@@ -53,14 +74,14 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
     // L'accueil part avec l'affiche de la première vidéo : elle se voit avant l'arrivée du JavaScript.
     // Gardée en mémoire, relue en arrière-plan : la page n'attend jamais la base.
     let affiche = '';
-    let avanceAccueil = avance;
+    let avanceAccueil = code('/') + avance;
     let relue = 0;
     const relireAffiche = async (): Promise<void> => {
       if (Date.now() - relue < 60_000) return;
       relue = Date.now();
       const adresse = (await reglagesPublics(contexte)).accueil.videos[0]?.affiche;
       affiche = adresse ? `<div class="brume affiche-avance"><img src="${echapper(adresse)}" alt="" fetchpriority="high" /></div>` : '';
-      avanceAccueil = annonceImage(adresse) + avance;
+      avanceAccueil = annonceImage(adresse) + code('/') + avance;
     };
     site.get('/', async (_req, res) => {
       relireAffiche().catch((erreur: unknown) => { contexte.journal.error(resumeErreur(erreur), 'affiche de l’accueil illisible'); });
@@ -80,7 +101,7 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
       // L'article n'est plus en vente : la page le dit à la cliente, et le code 404 le dit à Google.
       if (!apercu) return res.set({ 'Cache-Control': 'no-cache', Link: avance }).status(404).sendFile(join(dossier, 'index.html'));
       // La photo et l'article partent avec la page : sinon la photo attend le code du site, puis l'article.
-      res.set({ 'Cache-Control': 'no-cache', Link: `${annonceImage(apercu.photo)}</api/products/${encodeURIComponent(req.params.slug)}>; rel=preload; as=fetch; crossorigin, ${avance}` });
+      res.set({ 'Cache-Control': 'no-cache', Link: `${annonceImage(apercu.photo)}${code(req.path)}</api/products/${encodeURIComponent(req.params.slug)}>; rel=preload; as=fetch; crossorigin, ${avance}` });
       res.type('html').send(habillerPage(await lirePage(), apercu));
     });
   }
@@ -88,7 +109,7 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
   site.get('/{*chemin}', (req, res) => {
     if (extname(req.path)) throw introuvable('Ce fichier n’existe pas.');
     // L'espace vendeuse n'a ni rideau ni réglages de la boutique.
-    if (!/^\/admin(\/|$)/.test(req.path)) res.set('Link', avance);
+    if (!/^\/admin(\/|$)/.test(req.path)) res.set('Link', code(req.path) + avance);
     res.set('Cache-Control', 'no-cache').sendFile(join(dossier, 'index.html'));
   });
   return site;

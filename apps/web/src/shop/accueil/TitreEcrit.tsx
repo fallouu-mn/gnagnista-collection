@@ -1,6 +1,6 @@
-import { useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { DEBUT, deuxLignes, lettreSuivante } from './titre';
+import { useReduit } from '../../ui';
 
 interface Props {
   phrases: string[];
@@ -12,7 +12,7 @@ interface Props {
 
 /** Le titre s'écrit lettre par lettre et passe d'une phrase à l'autre. La place des lettres est prise d'avance. */
 export function TitreEcrit({ phrases, pause, attend }: Props) {
-  const reduit = useReducedMotion() ?? false;
+  const reduit = useReduit();
   const [ecriture, setEcriture] = useState(DEBUT);
   const fixe = pause || reduit;
   useEffect(() => {
