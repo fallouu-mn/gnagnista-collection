@@ -10,7 +10,7 @@ import { lireAlertes, listerAlertes } from '../services/alertes';
 import { creerAvis, listerAvis, modifierAvis, supprimerAvis } from '../services/avis';
 import { creerCategorie, listerCategories, modifierCategorie, ordonnerCategories, supprimerCategorie } from '../services/categories';
 import { signerEnvoi } from '../services/cloudinary';
-import { changerStatut, lireCommande, listerCommandes } from '../services/commandes-admin';
+import { changerStatut, effacerCliente, lireCommande, listerCommandes } from '../services/commandes-admin';
 import { fermerSession, ouvrirSession } from '../services/connexion';
 import {
   creerProduit, dupliquerProduit, lireProduitAdmin, listerProduits, mettreEnPromo, modifierProduit, restaurerProduit, supprimerProduit,
@@ -73,6 +73,7 @@ export function routesAdmin(ctx: Contexte): Router {
   r.get('/orders', async (req, res) => { res.json({ commandes: await listerCommandes(ctx, RechercheSchema.parse(req.query)) }); });
   r.get('/orders/:id', async (req, res) => { res.json(await lireCommande(ctx, req.params.id)); });
   r.post('/orders/:id/statut', async (req, res) => { res.json(await changerStatut(ctx, req.params.id, StatutSchema.parse(req.body).statut)); });
+  r.post('/orders/:id/effacer-cliente', async (req, res) => { res.json(await effacerCliente(ctx, req.params.id)); });
 
   r.get('/settings', async (_req, res) => { res.json(await reglagesAdmin(ctx)); });
   r.patch('/settings', async (req, res) => { res.json(await modifierReglages(ctx, vendeuse(res), ModifReglagesSchema.parse(req.body))); });

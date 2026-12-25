@@ -68,11 +68,12 @@ export async function passerStatut(
   tx: Tx, id: string, vers: Statut, maintenant: Date, { siDeja = false, refus = 'Ce changement n’est pas possible.' } = {},
 ): Promise<{ dejaFait: boolean; manques: Manque[] }> {
   // Un deuxième appel attend ici la fin du premier, puis voit le nouveau statut.
-  const [commande] = await tx.$queryRaw<{ statut: Statut; modifieLe: Date; confirmeeLe: Date | null }[]>`
-    SELECT "statut"::text AS "statut", "modifie_le" AS "modifieLe", "confirmee_le" AS "confirmeeLe" FROM "orders" WHERE "id" = ${id} FOR UPDATE`;
+  const [commande] = await tx.$queryRaw<{ statut: Statut; effacee: boolean; modifieLe: Date; confirmeeLe: Date | null }[]>`
+    SELECT "statut"::text AS "statut", "prenom" IS NULL AS "effacee", "modifie_le" AS "modifieLe", "confirmee_le" AS "confirmeeLe" FROM "orders" WHERE "id" = ${id} FOR UPDATE`;
   if (!commande) throw introuvable('Cette commande n’existe pas.');
   if (siDeja && commande.statut === vers) return { dejaFait: true, manques: [] };
   const effet = PASSAGES[commande.statut][vers];
+  if (commande.effacee) throw new ErreurApi(409, 'PASSAGE_REFUSE', 'Les informations de cette cliente sont effacées : la commande reste fermée.');
   if (effet === undefined) throw new ErreurApi(409, 'PASSAGE_REFUSE', refus);
 
   const lignes = effet === 0 ? [] : await tx.orderItem.findMany({ where: { commandeId: id }, orderBy: { id: 'asc' } });

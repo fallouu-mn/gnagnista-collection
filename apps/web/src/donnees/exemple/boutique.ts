@@ -33,7 +33,7 @@ function verifierPanier(e: Readonly<Etat>, lignes: { varianteId: string; quantit
 
 function lienCommande(e: Readonly<Etat>, c: CommandeGardee, paye: boolean): string {
   return lienWhatsApp(e.reglages.numeroWhatsapp, messageCommande({
-    reference: c.reference, prenom: c.prenom, telephone: c.telephone, payePar: paye ? c.paiement : null,
+    reference: c.reference, prenom: c.prenom ?? '', telephone: c.telephone, payePar: paye ? c.paiement : null,
     livraison: c.mode === 'RETRAIT' ? { mode: 'RETRAIT', ville: e.reglages.apropos.ville } : { mode: 'LIVRAISON', quartier: c.quartier ?? '' },
     lignes: c.lignes.map((l) => ({ ...l, url: `${location.origin}/produit/${trouverVariante(e, l.varianteId)?.produit.slug ?? ''}` })),
   }));

@@ -50,11 +50,11 @@ export async function recevoirEvenements({ base, maintenant }: Contexte, { visit
 
   const demandes = [...new Set(evenements.flatMap((e) => e.produitId ?? []))];
   const produits = new Set((await base.product.findMany({ where: { id: { in: demandes } }, select: { id: true } })).map((p) => p.id));
-  const commandes = await rattacherCommandes(base, id, evenements, t);
+  const { commandes, effacees } = await rattacherCommandes(base, id, evenements, t);
   const dates = recaler(evenements.map((e) => new Date(e.date)), t);
   await base.visitorEvent.createMany({
     data: evenements.map(({ action, produitId, detail }, i) => ({
-      visiteuseId: id, action, detail: detail || null, date: dates[i]!,
+      visiteuseId: id, action, detail: !detail || effacees.has(detail) ? null : detail, date: dates[i]!,
       produitId: produitId && produits.has(produitId) ? produitId : null, commandeId: commandes.get(detail ?? '') ?? null,
     })),
   });
@@ -63,20 +63,23 @@ export async function recevoirEvenements({ base, maintenant }: Contexte, { visit
 /**
  * Quand la cliente ouvre WhatsApp ou un paiement, `detail` porte la référence de sa commande.
  * Une commande déjà rattachée à une autre visiteuse, ou ancienne, ne change pas de main.
+ * Une cliente effacée le reste : ni lien, ni référence dans le journal, même si son téléphone envoie ses actions en retard.
  */
-async function rattacherCommandes(base: Base, visiteuseId: string, evenements: EnvoiEvenements['evenements'], maintenant: Date): Promise<Map<string, string>> {
+async function rattacherCommandes(base: Base, visiteuseId: string, evenements: EnvoiEvenements['evenements'], maintenant: Date): Promise<{ commandes: Map<string, string>; effacees: Set<string> }> {
   const refs = new Set(evenements.filter((e) => e.action === 'WHATSAPP_OUVERT' || e.action === 'PAIEMENT_OUVERT').map((e) => e.detail ?? ''));
-  const trouvees = new Map<string, string>();
+  const commandes = new Map<string, string>();
+  const effacees = new Set<string>();
   for (const ref of refs) {
     const numero = numeroDe(ref);
     if (!numero) continue;
     // En SQL pour ne pas toucher à modifie_le, qui sert au rappel des paiements.
     await base.$executeRaw`UPDATE "orders" SET "visiteuse_id" = ${visiteuseId}
-      WHERE "numero" = ${numero} AND "visiteuse_id" IS NULL AND "cree_le" >= ${sqlDate(ilYA(maintenant, RETARD_MAX))}::text::timestamp`;
-    const c = await base.order.findFirst({ where: { numero, visiteuseId }, select: { id: true } });
-    if (c) trouvees.set(ref, c.id);
+      WHERE "numero" = ${numero} AND "visiteuse_id" IS NULL AND "prenom" IS NOT NULL AND "cree_le" >= ${sqlDate(ilYA(maintenant, RETARD_MAX))}::text::timestamp`;
+    const c = await base.order.findUnique({ where: { numero }, select: { id: true, prenom: true, visiteuseId: true } });
+    if (c?.prenom === null) effacees.add(ref);
+    else if (c?.visiteuseId === visiteuseId) commandes.set(ref, c.id);
   }
-  return trouvees;
+  return { commandes, effacees };
 }
 
 interface TotalJour { jour: string; provenance: string; visiteuses: number; produitsVus: number; ajoutsPanier: number; whatsapp: number }

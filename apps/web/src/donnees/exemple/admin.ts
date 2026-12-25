@@ -1,6 +1,6 @@
 import {
   type Alerte, avisPubliable, bornesVentes, type CategorieAdmin, compterVentes, ConnexionSchema, detailTaille, finDeJournee, type ModifProduit, NouveauProduitSchema, PASSAGES,
-  prixActif, prixReduit, type ProduitAdmin, promoActive, REGLAGES_PROTEGES, STATUTS_VENDUS, type VisiteuseDetail,
+  prixActif, prixReduit, type ProduitAdmin, promoActive, REGLAGES_PROTEGES, STATUTS_TERMINES, STATUTS_VENDUS, type VisiteuseDetail,
 } from '@gnagnista/shared';
 import type { ApiAdmin } from '../admin';
 import { ErreurAffichable } from '../transport';
@@ -93,10 +93,12 @@ function alertesDe(e: Readonly<Etat>): Alerte[] {
 /** Chiffres de visite inventés, repris de la maquette. */
 const VISITES = [31, 44, 38, 52, 47, 63, 58];
 
-function visiteusesExemple(): VisiteuseDetail[] {
+function visiteusesExemple(e: Readonly<Etat>): VisiteuseDetail[] {
   const ilYA = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
   const robe = { nom: 'Robe Awa léopard', slug: 'robe-awa-leopard' };
-  const ev = (action: string, minutes: number, detail: string | null = null, produit: typeof robe | null = null, commande: { id: string; reference: string } | null = null) => ({ action, date: ilYA(minutes), detail, produit, commande });
+  const ev = (action: string, minutes: number, detail: string | null = null, produit: typeof robe | null = null, commande: { id: string; reference: string } | null = null) => ({
+    action, date: ilYA(minutes), detail, produit, commande: e.commandes.some((c) => c.id === commande?.id && c.prenom === null) ? null : commande,
+  });
   return [
     { id: 'vis-128', numero: 128, provenance: 'TikTok', appareil: 'telephone', derniere: ilYA(115), panierSansCommande: false, evenements: [
       ev('PAGE', 121, 'Accueil'), ev('RECHERCHE', 120, 'robe'), ev('PRODUIT_VU', 119, null, robe), ev('PANIER_AJOUT', 118, 'Taille M', robe),
@@ -219,18 +221,26 @@ export const adminExemple: ApiAdmin = {
   commandes: ({ statut, q } = {}) => voir((e) => {
     const mot = q?.trim().toLowerCase() ?? '';
     return e.commandes
-      .filter((c) => (statut ? c.statut === statut : c.statut !== 'PAIEMENT_ATTENDU') && (!mot || `${c.reference} ${c.prenom}`.toLowerCase().includes(mot)))
+      .filter((c) => (statut ? c.statut === statut : c.statut !== 'PAIEMENT_ATTENDU') && (!mot || `${c.reference} ${c.prenom ?? ''}`.toLowerCase().includes(mot)))
       .map(publique);
   }),
   commande: (id) => voir((e) => publique(commandeDe(e, id))),
   changerStatut: (id, statut) => changer((e) => {
     const c = commandeDe(e, id);
     const effet = PASSAGES[c.statut][statut];
+    if (c.prenom === null) throw new ErreurAffichable('Les informations de cette cliente sont effacées : la commande reste fermée.', 'PASSAGE_REFUSE', 409);
     if (effet === undefined) throw new ErreurAffichable('Ce changement n’est pas possible.', 'PASSAGE_REFUSE', 409);
     if (effet === -1) retirerStock(e, c, false);
     if (effet === 1) rendreStock(e, c);
     if (statut === 'CONFIRMEE') c.confirmeeLe = new Date().toISOString();
     c.statut = statut;
+    return publique(c);
+  }),
+  effacerCliente: (id) => changer((e) => {
+    const c = commandeDe(e, id);
+    if (!STATUTS_TERMINES.includes(c.statut)) throw new ErreurAffichable('Attendez que la commande soit livrée ou annulée : vous avez encore besoin de ces informations.', 'PASSAGE_REFUSE', 409);
+    Object.assign(c, { prenom: null, telephone: null, quartier: null });
+    for (const a of e.avis) if (a.commandeId === id) a.commandeId = null;
     return publique(c);
   }),
 
@@ -279,8 +289,8 @@ export const adminExemple: ApiAdmin = {
       })),
     };
   }),
-  visiteuses: (f = {}) => voir(() => visiteusesExemple()
+  visiteuses: (f = {}) => voir((e) => visiteusesExemple(e)
     .filter((v) => (!f.provenance || v.provenance === f.provenance) && (!f.panierSansCommande || v.panierSansCommande) && (!f.jour || v.derniere.startsWith(f.jour)))
     .map(({ evenements: _evenements, ...v }) => v)),
-  visiteuse: (id) => voir(() => trouver(visiteusesExemple(), id, 'Cette visite a été effacée.')),
+  visiteuse: (id) => voir((e) => trouver(visiteusesExemple(e), id, 'Cette visite a été effacée.')),
 };

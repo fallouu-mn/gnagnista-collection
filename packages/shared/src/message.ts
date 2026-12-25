@@ -62,7 +62,7 @@ export function messageVendeuse(c: Pick<CommandeAdmin, 'reference' | 'prenom' | 
     : !envoiIncertain(c) ? `Je vous écris au sujet de votre ${commande}.`
     : c.statut === 'A_VERIFIER' ? `Vous avez indiqué avoir payé${par} votre ${commande}. Pouvez-vous m’envoyer la capture ici ?`
     : `J’ai bien reçu votre ${commande}, sur le site, mais pas votre message WhatsApp. Voulez-vous toujours ces articles ?`;
-  return `Bonjour ${net(c.prenom)}, ${vendeuse ? `c’est ${net(vendeuse)}, de` : 'ici'} Gnagnista Collection.\n\n${suite}`;
+  return `Bonjour ${net(c.prenom ?? '')}, ${vendeuse ? `c’est ${net(vendeuse)}, de` : 'ici'} Gnagnista Collection.\n\n${suite}`;
 }
 
 /** Numéro au format international, chiffres seulement : 221783655983. */

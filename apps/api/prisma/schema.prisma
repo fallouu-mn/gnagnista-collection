@@ -173,7 +173,8 @@ model Order {
   numero      Int            @unique @default(autoincrement())
   /// Empreinte du jeton secret donné à la cliente pour suivre son paiement.
   jeton       String         @unique
-  prenom      String
+  /// Vide : la vendeuse a effacé les informations de cette cliente. La commande reste alors fermée.
+  prenom      String?
   /// Au format international : +221771234567. Vide pour une commande passée avant qu'il soit demandé.
   telephone   String?
   mode        ModeLivraison

@@ -34,6 +34,9 @@ export type NouvelleCommande = z.infer<typeof NouvelleCommandeSchema>;
 export const STATUTS = ['NOUVELLE', 'PAIEMENT_ATTENDU', 'A_VERIFIER', 'CONFIRMEE', 'LIVREE', 'ANNULEE'] as const;
 export type Statut = (typeof STATUTS)[number];
 
+/** Une commande terminée : les informations de la cliente ne servent plus à la suivre, et peuvent être effacées. */
+export const STATUTS_TERMINES: readonly Statut[] = ['LIVREE', 'ANNULEE'];
+
 /** Passages permis, et leur effet sur le stock : -1 retire, +1 rend, 0 ne change rien. */
 export const PASSAGES: Record<Statut, Partial<Record<Statut, -1 | 0 | 1>>> = {
   NOUVELLE: { CONFIRMEE: -1, ANNULEE: 0 },

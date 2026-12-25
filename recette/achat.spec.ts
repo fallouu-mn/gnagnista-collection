@@ -1,4 +1,4 @@
-import type { CommandeAdmin } from '@gnagnista/shared';
+import { type CommandeAdmin, fcfa, type Ventes } from '@gnagnista/shared';
 import { chromium } from '@playwright/test';
 import { ajouter, commanderWhatsApp, expect, jusquAuPaiement, messageOuvert, ouvrirPanier, preparer, test, tiroir, toast, unique } from './outils';
 
@@ -52,6 +52,39 @@ test('au retour de WhatsApp, elle dit si le message est parti, et la vendeuse le
   await v.reload();
   await expect(v.getByRole('link', { name: 'Écrire à la cliente' })).toBeVisible();
   await expect(v.getByText('Envoi non confirmé', { exact: true })).toHaveCount(0);
+});
+
+test('« Vendu », commande livrée, ventes du jour, puis cliente effacée', async ({ page, vendeuse }) => {
+  const robe = await vendeuse.article({ nom: unique('Robe'), prix: 15000 });
+  const { page: v, bouton } = vendeuse;
+  const lire = () => vendeuse.api<Ventes>('GET', '/ventes?periode=jour');
+  const avant = await lire();
+  const prenom = unique('Fatou');
+  await ajouter(page, robe);
+  await jusquAuPaiement(page, prenom);
+  await commanderWhatsApp(page);
+  await page.waitForURL('https://wa.me/**');
+  const [{ id }] = await vendeuse.commandes(prenom) as [CommandeAdmin];
+  expect((await lire()).total).toBe(avant.total);
+  await v.goto(`/admin/commandes/${id}`);
+  await bouton('Confirmer').click();
+  await vendeuse.toast('le stock a baissé');
+  await v.goto(`/admin/produits/${robe.id}`);
+  await v.getByRole('button', { name: 'Vendu : une pièce en moins, taille S' }).click();
+  await vendeuse.toast('Vendu à 15 000 FCFA');
+  const apres = await lire();
+  expect([apres.total - avant.total, apres.site.commandes - avant.site.commandes, apres.horsSite.total - avant.horsSite.total]).toEqual([30000, 1, 15000]);
+  await v.goto('/admin/ventes');
+  await expect(v.getByRole('region', { name: 'Total des ventes' })).toContainText(fcfa(apres.total));
+
+  await v.goto(`/admin/commandes/${id}`);
+  await bouton('Livrée').click();
+  await v.getByRole('button', { name: 'Effacer ses informations' }).click();
+  await v.getByRole('button', { name: 'Effacer pour toujours' }).click();
+  await vendeuse.toast('informations effacées');
+  expect(await vendeuse.commandes(prenom)).toHaveLength(0);
+  expect(await vendeuse.api<CommandeAdmin>('GET', `/orders/${id}`)).toMatchObject({ prenom: null, telephone: null, quartier: null, statut: 'LIVREE', total: 15000 });
+  expect((await lire()).total).toBe(apres.total);
 });
 
 test('un prix change pendant que le panier est ouvert : la cliente est prévenue avant de commander', async ({ page, vendeuse }) => {

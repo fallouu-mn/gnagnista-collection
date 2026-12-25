@@ -1,4 +1,4 @@
-import { type CommandeAdmin, detailTaille, envoiIncertain, fcfa, lienWhatsApp, messageVendeuse, NOM_MOYEN, numeroAffiche, type Statut } from '@gnagnista/shared';
+import { type CommandeAdmin, detailTaille, envoiIncertain, fcfa, lienWhatsApp, messageVendeuse, NOM_MOYEN, numeroAffiche, type Statut, STATUTS_TERMINES } from '@gnagnista/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
@@ -10,7 +10,8 @@ import { LIEN, Page } from '../composants/Page';
 import { type Domaine, requetes, useAction, useAnnulation } from '../donnees';
 import { majuscule, quand } from '../outils';
 import { EtiquetteStatut } from './LigneCommande';
-import { lieu, retour } from './statuts';
+import { EffacerCliente } from './EffacerCliente';
+import { lieu, nomCliente, retour } from './statuts';
 
 const CHANGE: Domaine[] = ['commandes', 'ventes', 'produits', 'alertes'];
 
@@ -26,7 +27,7 @@ function Detail({ c }: { c: CommandeAdmin }) {
   const cache = useQueryClient();
   const annulation = useAnnulation();
   const { data: vendeuse = '' } = useQuery({ ...requetes.reglages(), select: (r) => r.apropos.nom.split(' ')[0] });
-  const { data: avis } = useQuery({ ...requetes.avis(), enabled: c.statut === 'LIVREE', select: (l) => l.find((a) => a.commandeId === c.id) });
+  const { data: avis } = useQuery({ ...requetes.avis(), enabled: STATUTS_TERMINES.includes(c.statut), select: (l) => l.find((a) => a.commandeId === c.id) });
   const { lancer, enCours } = useAction(({ vers }: { vers: Statut; dit: string }) => admin.changerStatut(c.id, vers), {
     change: CHANGE,
     succes: (apres, { vers, dit }) => {
@@ -41,7 +42,7 @@ function Detail({ c }: { c: CommandeAdmin }) {
   });
   const bouton = (texte: string, vers: Statut, dit: string, variante?: 'contour' | 'noir') => <Bouton variante={variante} enCours={enCours} onClick={() => lancer({ vers, dit: `${c.reference} : ${dit}` })}>{texte}</Bouton>;
 
-  const { note, actions } = ({
+  const { note, actions } = c.prenom === null ? { note: 'Vous avez effacé les informations de cette cliente. Les articles, le total et la date restent. Cette commande ne change plus.', actions: undefined } : ({
     A_VERIFIER: {
       note: <>Une capture d’écran peut être fausse : ne confirmez que si l’argent est arrivé. Les articles sont réservés en attendant.</>,
       actions: <>{bouton('Pas reçu', 'ANNULEE', 'annulée, les articles reviennent en stock', 'contour')}{bouton('Argent reçu', 'CONFIRMEE', 'argent reçu, commande confirmée')}</>,
@@ -69,8 +70,8 @@ function Detail({ c }: { c: CommandeAdmin }) {
   return (
     <Page titre={c.reference} parent="/admin/commandes" actions={actions}>
       <p className="mt-1.5 mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-2"><EtiquetteStatut c={c} />{incertain && <Etiquette ton="noir">Envoi non confirmé</Etiquette>}<span>{quand(c.creeLe)}</span></p>
-      <p className="text-[20px]"><b>{c.prenom}</b>, {lieu(c)}</p>
-      {c.telephone && <p><a href={`tel:${c.telephone}`} aria-label={`Appeler ${c.prenom} au ${numeroAffiche(c.telephone)}`} className={LIEN}>{numeroAffiche(c.telephone)}</a></p>}
+      <p className="text-[20px]"><b>{nomCliente(c)}</b>, {lieu(c)}</p>
+      {c.telephone && <p><a href={`tel:${c.telephone}`} aria-label={`Appeler ${nomCliente(c)} au ${numeroAffiche(c.telephone)}`} className={LIEN}>{numeroAffiche(c.telephone)}</a></p>}
       {c.telephone && (
         <>
           {incertain && <p className="mt-1 text-note text-doux">La cliente n’a pas encore dit si son message WhatsApp est parti. Si vous ne l’avez pas reçu, écrivez-lui.</p>}
@@ -91,6 +92,7 @@ function Detail({ c }: { c: CommandeAdmin }) {
       </div>
       <p className="flex flex-wrap items-baseline justify-between gap-x-3 py-[18px]"><span>Total, hors livraison</span><b className="font-titre text-[33px] leading-tight font-normal tablette:text-[38px]">{fcfa(c.total)}</b></p>
       <p className="text-note text-doux">{note}</p>
+      {c.prenom !== null && STATUTS_TERMINES.includes(c.statut) && <EffacerCliente c={c} avecAvis={!!avis} />}
     </Page>
   );
 }

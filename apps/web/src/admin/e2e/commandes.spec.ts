@@ -147,3 +147,39 @@ test('refus et liste vide', async ({ page }) => {
   await page.goto('/admin/commandes/inconnue');
   await expect(page.getByText('Cette commande n’existe pas.')).toBeVisible();
 });
+
+test('effacer les informations d’une cliente : après la livraison seulement, avec une confirmation', async ({ page }) => {
+  await ouvrir(page, '/admin/commandes/cmd-GNA-0050', (e) => {
+    e.commandes = [commande({ statut: 'CONFIRMEE', confirmeeLe: new Date().toISOString() })];
+    e.avis = [{ id: 'a1', nom: 'Fatou', message: 'Texte de test', commandeId: 'cmd-GNA-0050', accord: true, publie: true }];
+  });
+  const main = page.getByRole('main');
+  const effacer = page.getByRole('button', { name: 'Effacer ses informations' });
+  await expect(bouton(page, 'Livrée')).toBeVisible();
+  await expect(effacer).toHaveCount(0);
+  await bouton(page, 'Livrée').click();
+  await effacer.click();
+  const question = page.getByRole('dialog', { name: 'Effacer ses informations ?' });
+  await expect(question).toContainText('Pour Fatou, commande GNA-0050, vous effacez le prénom, le téléphone et le quartier');
+  await expect(question).toContainText('Son avis reste dans Témoignages');
+  await capture(page, '05-effacer-question');
+  await question.getByRole('button', { name: 'Garder' }).click();
+  await expect(main).toContainText('Fatou, Mermoz');
+  await effacer.click();
+  await question.getByRole('button', { name: 'Effacer pour toujours' }).click();
+  await toastDit(page, 'GNA-0050 : informations effacées');
+  await expect(question).toHaveCount(0);
+  await expect(main).toContainText('Cliente effacée, livraison');
+  await expect(main).not.toContainText(/Fatou|Mermoz|\+221/);
+  await expect(main).toContainText('Ensemble Sira rouge');
+  await expect(main).toContainText('20 000 FCFA');
+  await expect(main.getByRole('link', { name: /Écrire|avis/ })).toHaveCount(0);
+  await expect(main.getByRole('button')).toHaveCount(0);
+  await verifierEcran(page);
+  await capture(page, '05-cliente-effacee');
+  expect(await page.evaluate(() => JSON.stringify((JSON.parse(localStorage.getItem('gc-exemple')!) as { commandes: unknown }).commandes))).not.toMatch(/Fatou|Mermoz|771234567/);
+  await page.goto('/admin/commandes');
+  await expect(liste(page)).toHaveText([/Cliente effacée, livraison/]);
+  await page.goto('/admin/ventes');
+  await expect(main).toContainText('20 000 FCFA');
+});

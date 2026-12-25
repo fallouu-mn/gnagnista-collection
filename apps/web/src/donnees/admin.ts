@@ -39,6 +39,8 @@ export interface ApiAdmin {
   commandes(filtres?: { statut?: Statut; q?: string }): Promise<CommandeAdmin[]>;
   commande(id: string): Promise<CommandeAdmin>;
   changerStatut(id: string, statut: Statut): Promise<CommandeAdmin>;
+  /** Pour toujours. Erreur 409 tant que la commande n'est ni livrée ni annulée. */
+  effacerCliente(id: string): Promise<CommandeAdmin>;
 
   reglages(): Promise<ReglagesAdmin>;
   modifierReglages(r: ModifReglages): Promise<ReglagesAdmin>;
@@ -87,6 +89,7 @@ const adminServeur: ApiAdmin = {
   commandes: async (filtres = {}) => (await lire<{ commandes: CommandeAdmin[] }>(`/orders${parametres(filtres)}`)).commandes,
   commande: (id) => lire(`/orders/${e(id)}`),
   changerStatut: (id, statut) => poster(`/orders/${e(id)}/statut`, { statut }),
+  effacerCliente: (id) => poster(`/orders/${e(id)}/effacer-cliente`),
 
   reglages: () => lire('/settings'),
   modifierReglages: (r) => corriger('/settings', r),

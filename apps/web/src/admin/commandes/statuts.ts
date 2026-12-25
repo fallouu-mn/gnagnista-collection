@@ -18,6 +18,9 @@ export function trierCommandes(l: CommandeAdmin[]): CommandeAdmin[] {
   return [...l].sort((a, b) => rang(a) - rang(b));
 }
 
+/** Ce qui remplace le prénom, une fois les informations effacées. */
+export const nomCliente = (c: Pick<CommandeAdmin, 'prenom'>): string => c.prenom ?? 'Cliente effacée';
+
 export const lieu = (c: Pick<CommandeAdmin, 'mode' | 'quartier'>): string => (c.mode === 'RETRAIT' ? 'retrait sur place' : (c.quartier ?? 'livraison'));
 
 const RETOURS: Partial<Record<Statut, Partial<Record<Statut, Statut[]>>>> = {

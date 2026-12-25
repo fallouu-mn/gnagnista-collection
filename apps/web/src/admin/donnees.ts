@@ -33,7 +33,7 @@ export const requetes = {
   visiteuse: (id: string) => queryOptions({ ...direct, queryKey: ['admin', 'visiteuses', 'une', id], queryFn: () => admin.visiteuse(id) }),
 };
 
-export type Domaine = 'produits' | 'categories' | 'commandes' | 'ventes' | 'reglages' | 'avis' | 'alertes';
+export type Domaine = 'produits' | 'categories' | 'commandes' | 'ventes' | 'reglages' | 'avis' | 'alertes' | 'visiteuses';
 
 /** Relit ce qui a pu changer, ici et dans la boutique ouverte sur le même appareil. */
 export async function rafraichir(cache: QueryClient, domaines: Domaine[]): Promise<void> {

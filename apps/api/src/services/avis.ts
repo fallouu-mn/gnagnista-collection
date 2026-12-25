@@ -9,7 +9,11 @@ export const listerAvis = ({ base }: Contexte): Promise<AvisAdmin[]> => base.tes
 
 async function verifier(tx: Tx, a: { message: string; accord: boolean; publie: boolean; commandeId: string | null }): Promise<void> {
   if (a.publie && !avisPubliable(a)) throw champInvalide('publie', 'Pour publier, il faut le texte de l’avis et l’accord de la cliente.');
-  if (a.commandeId && !(await tx.order.findUnique({ where: { id: a.commandeId }, select: { id: true } }))) throw champInvalide('commandeId', 'Cette commande n’existe pas.');
+  if (!a.commandeId) return;
+  const commande = await tx.order.findUnique({ where: { id: a.commandeId }, select: { prenom: true } });
+  if (!commande) throw champInvalide('commandeId', 'Cette commande n’existe pas.');
+  // Un avis porte un nom : le relier referait ce qui a été effacé.
+  if (commande.prenom === null) throw champInvalide('commandeId', 'Les informations de cette cliente sont effacées.');
 }
 
 export async function creerAvis({ base, maintenant }: Contexte, a: NouvelAvis): Promise<AvisAdmin> {

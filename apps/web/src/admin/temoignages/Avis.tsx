@@ -23,7 +23,7 @@ export function NouvelAvisClient() {
   const id = adresse.get('commande');
   const commande = useQuery({ ...requetes.commande(id ?? ''), enabled: id !== null });
   if (id !== null && !commande.data) return attente(<Attente requete={commande}>{() => null}</Attente>);
-  return <Formulaire depart={{ nom: commande.data?.prenom ?? '', message: '', commandeId: commande.data?.id ?? null, accord: false, publie: false }} />;
+  return <Formulaire depart={{ nom: commande.data?.prenom ?? '', message: '', commandeId: commande.data?.prenom ? commande.data.id : null, accord: false, publie: false }} />;
 }
 
 export function ModifierAvis() {

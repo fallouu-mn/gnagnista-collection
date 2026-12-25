@@ -99,7 +99,7 @@ type CommandeLue = Prisma.OrderGetPayload<{ include: typeof AVEC_LIGNES }>;
 
 function lienCommande({ config }: Contexte, r: ReglagesLus, c: CommandeLue, paye: boolean): string {
   return lienWhatsApp(r.numeroWhatsapp, messageCommande({
-    reference: reference(c.numero), prenom: c.prenom, telephone: c.telephone, payePar: paye ? c.paiement : null,
+    reference: reference(c.numero), prenom: c.prenom ?? '', telephone: c.telephone, payePar: paye ? c.paiement : null,
     livraison: c.mode === 'RETRAIT' ? { mode: 'RETRAIT', ville: r.apropos.ville } : { mode: 'LIVRAISON', quartier: c.quartier ?? '' },
     // Un article effacé depuis n'a plus de page : le lien mène à la boutique.
     lignes: c.lignes.map((l) => ({ ...l, url: config.siteUrl + (l.variante ? `/produit/${l.variante.produit.slug}` : '/boutique') })),

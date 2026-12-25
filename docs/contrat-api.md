@@ -146,6 +146,7 @@ Session obligatoire, sinon `401`.
 | `GET`, `POST /api/admin/categories`, `PATCH`, `DELETE …/:id`, `POST …/ordre` | Renommer garde l'ancien `slug`, pour ne casser aucun lien. `DELETE` accepte `?vers=:id` : les produits y sont déplacés dans la même transaction. Sans `vers`, une catégorie pleine répond `409` avec `nombre`. La dernière catégorie ne se supprime pas |
 | `GET /api/admin/orders?statut=&q=` | Recherche par référence ou prénom. `PAIEMENT_ATTENDU` n'apparaît que si on le demande |
 | `GET /api/admin/orders/:id`, `POST …/:id/statut` | Passages permis : `PASSAGES` de `packages/shared` |
+| `POST /api/admin/orders/:id/effacer-cliente` | Efface pour toujours prénom, téléphone, quartier et lien avec la visite. `409 PASSAGE_REFUSE` tant que la commande n'est ni livrée ni annulée. Une commande effacée ne change plus de statut |
 | `GET`, `PATCH /api/admin/settings` | Changer `numeroWhatsapp`, `numeroPaiement`, `beneficiaire` ou `lienWave` exige aussi `motDePasse` |
 | `GET`, `POST`, `PATCH`, `DELETE /api/admin/testimonials` | Publier exige `accord: true` |
 | `POST /api/admin/uploads/sign` | Signature d'envoi vers Cloudinary, valable 10 minutes |
@@ -168,7 +169,7 @@ Les types exacts sont dans `packages/shared/src/contrat.ts`, les corps acceptés
 | `GET categories` | `{ categories: CategorieAdmin[] }` |
 | `POST categories`, `PATCH categories/:id` | `CategorieAdmin` |
 | `GET orders` | `{ commandes: CommandeAdmin[] }` |
-| `GET orders/:id`, `POST orders/:id/statut` | `CommandeAdmin` |
+| `GET orders/:id`, `POST orders/:id/statut`, `POST orders/:id/effacer-cliente` | `CommandeAdmin` |
 | `GET`, `PATCH settings` | `ReglagesAdmin` |
 | `GET testimonials` | `{ avis: AvisAdmin[] }` |
 | `POST testimonials`, `PATCH testimonials/:id` | `AvisAdmin` |
@@ -192,8 +193,8 @@ ProduitAdmin = {
 }
 CategorieAdmin = { id, nom, slug, image, visible, guideTailles, nombre }   // nombre : hors corbeille
 CommandeAdmin = {
-  id, reference, prenom, telephone: string | null, mode: "LIVRAISON" | "RETRAIT", quartier: string | null,
-  paiement: Moyen | null, statut, total, creeLe,
+  id, reference, prenom: string | null, telephone: string | null, mode: "LIVRAISON" | "RETRAIT", quartier: string | null,
+  paiement: Moyen | null, statut, total, creeLe,       // prenom null : informations de la cliente effacées
   envoiConfirme: boolean,              // la cliente a dit que son message WhatsApp est parti
   lignes: { id, varianteId: string | null, nom, taille, couleur, promo, prixUnitaire, quantite, photo }[],
 }

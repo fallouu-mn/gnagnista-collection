@@ -161,8 +161,9 @@ export interface CategorieAdmin {
 export interface CommandeAdmin {
   id: string;
   reference: string;
-  prenom: string;
-  /** « +221771234567 ». null : commande passée avant qu'il soit demandé. */
+  /** null : la vendeuse a effacé les informations de cette cliente. Téléphone et quartier sont alors vides aussi. */
+  prenom: string | null;
+  /** « +221771234567 ». null : commande passée avant qu'il soit demandé, ou cliente effacée. */
   telephone: string | null;
   mode: ModeLivraison;
   quartier: string | null;

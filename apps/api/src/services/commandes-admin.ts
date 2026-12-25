@@ -1,6 +1,6 @@
-import { type CommandeAdmin, reference, type Statut } from '@gnagnista/shared';
+import { type CommandeAdmin, reference, type Statut, STATUTS_TERMINES } from '@gnagnista/shared';
 import type { Contexte } from '../contexte';
-import { introuvable } from '../erreurs';
+import { ErreurApi, introuvable } from '../erreurs';
 import type { Prisma } from '../generated/prisma/client';
 import { adresseMedia } from '../medias';
 import { sansAccent } from '../texte';
@@ -31,7 +31,7 @@ export async function listerCommandes(ctx: Contexte, { statut, q }: { statut?: S
   if (q) {
     const mot = sansAccent(q);
     const toutes = await ctx.base.order.findMany({ where, select: { id: true, numero: true, prenom: true }, orderBy: { numero: 'desc' } });
-    where.id = { in: toutes.filter((c) => sansAccent(`${reference(c.numero)} ${c.prenom}`).includes(mot)).slice(0, MAX).map((c) => c.id) };
+    where.id = { in: toutes.filter((c) => sansAccent(`${reference(c.numero)} ${c.prenom ?? ''}`).includes(mot)).slice(0, MAX).map((c) => c.id) };
   }
   return (await ctx.base.order.findMany({ where, include: AVEC, orderBy: { numero: 'desc' }, take: MAX })).map((c) => versAdmin(ctx, c));
 }
@@ -44,5 +44,22 @@ export async function lireCommande(ctx: Contexte, id: string): Promise<CommandeA
 
 export async function changerStatut(ctx: Contexte, id: string, statut: Statut): Promise<CommandeAdmin> {
   await ctx.base.$transaction((tx) => passerStatut(tx, id, statut, ctx.maintenant()));
+  return lireCommande(ctx, id);
+}
+
+/**
+ * Efface pour toujours prénom, téléphone, quartier et lien avec la visite. Les articles, le total et les dates restent : c'est la trace des ventes.
+ * Un avis déjà recueilli reste, mais ne mène plus à la commande. Répéter ne change rien.
+ */
+export async function effacerCliente(ctx: Contexte, id: string): Promise<CommandeAdmin> {
+  await ctx.base.$transaction(async (tx) => {
+    const [c] = await tx.$queryRaw<{ statut: Statut; numero: number }[]>`SELECT "statut"::text AS "statut", "numero" FROM "orders" WHERE "id" = ${id} FOR UPDATE`;
+    if (!c) throw introuvable('Cette commande n’existe pas.');
+    if (!STATUTS_TERMINES.includes(c.statut)) throw new ErreurApi(409, 'PASSAGE_REFUSE', 'Attendez que la commande soit livrée ou annulée : vous avez encore besoin de ces informations.');
+    await tx.order.update({ where: { id }, data: { prenom: null, telephone: null, quartier: null, visiteuseId: null } });
+    // La référence écrite dans le journal suffirait à refaire le lien.
+    await tx.visitorEvent.updateMany({ where: { OR: [{ commandeId: id }, { detail: reference(c.numero) }] }, data: { commandeId: null, detail: null } });
+    await tx.testimonial.updateMany({ where: { commandeId: id }, data: { commandeId: null } });
+  });
   return lireCommande(ctx, id);
 }
