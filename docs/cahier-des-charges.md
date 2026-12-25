@@ -75,7 +75,7 @@ Le logo, la phrase et le bouton « Voir la collection » restent en place pendan
 
 ### La navigation sur téléphone
 
-Le téléphone est la version principale du site. Une barre reste fixée en bas, sous le pouce : Accueil, Boutique, Promos, WhatsApp et Panier avec son compteur. Le logo est centré en haut.
+Le téléphone est la version principale du site. Une barre reste fixée en bas, sous le pouce : Accueil, Boutique, Promos, WhatsApp et Panier avec son compteur. Le logo est centré en haut. Le bouton Musique est à sa gauche, sur toutes les pages de la boutique ; la carte « Un peu de musique ? » s’ouvre sous lui et s’y range.
 
 Sur ordinateur, le menu est en haut et un bouton WhatsApp flottant apparaît après l’ouverture.
 
@@ -97,6 +97,7 @@ Sur ordinateur, le menu est en haut et un bouton WhatsApp flottant apparaît apr
 - Les filtres s’inscrivent dans l’adresse : une sélection se partage par un simple lien.
 - Le bouton « Ajouter au panier » reste fixé en bas de l’écran sur mobile.
 - Chaque écran a un état de chargement, un état vide et un état d’erreur rédigés en français simple.
+- Panier vide, aucun résultat et page introuvable : un petit dessin au ruban ou à la couronne, joué une fois, une phrase courte et un bouton pour continuer.
 
 ### Quand il reste peu de pièces
 
@@ -223,6 +224,9 @@ On garde deux des sept transitions : le rideau avec le logo et la pile de couleu
 - Survol d’un produit sur ordinateur : la deuxième photo apparaît.
 - Total du panier : les chiffres défilent jusqu’au nouveau montant.
 - Filtres : les produits se réorganisent en glissant au lieu de disparaître.
+- Tailles et filtres : le bouton s’enfonce sous le doigt, puis revient avec un petit rebond.
+- Chargement : un reflet de satin passe sur la place des photos.
+- Ventes, dans l’admin : le total défile comme celui du panier.
 
 **Sur téléphone et tablette**, il n’y a pas de survol. La deuxième photo se dévoile donc toute seule quand un article est à l’écran, un article à la fois, toutes les 2 secondes environ.
 
@@ -293,7 +297,8 @@ Le site enregistre la commande avant d’ouvrir WhatsApp. La cliente peut en eff
 3. Si un prix ou un stock a changé, le panier l’affiche et demande une nouvelle validation.
 4. Le serveur crée la commande et renvoie sa référence avec le lien WhatsApp.
 5. WhatsApp s’ouvre dans le même onglet avec le message prêt. La cliente appuie sur Envoyer.
-6. Le site ne peut pas savoir si le message est parti. Quand elle revient, il demande « Avez-vous envoyé votre message ? » : « Oui, c’est envoyé », ou « Renvoyer le message », qui rouvre la même commande. La question revient pendant une semaine, tant qu’elle n’a pas répondu.
+6. Le site ne peut pas savoir si le message est parti. Quand elle revient, il demande « Avez-vous envoyé votre message ? » : « Envoyer le message », l’action principale, qui rouvre la même commande, ou « Oui, c’est envoyé ». La question revient pendant une semaine, tant qu’elle n’a pas répondu.
+   Après « Oui, c’est envoyé », et jamais avant : le ruban se noue, la couronne se pose en moins de 1,5 seconde, puis « Merci » avec son prénom, la référence et la suite en trois étapes. Pour un retrait, la troisième dit où venir.
 7. Dans l’admin, la commande porte « Envoi non confirmé » jusqu’à sa réponse. « Écrire à la cliente » ouvre WhatsApp avec un message prêt et la référence, aussi pour un paiement attendu.
 
 Le lien suit le [format officiel de WhatsApp](https://faq.whatsapp.com/5913398998672934/) : `https://wa.me/<numéro>?text=<message encodé>`, avec le numéro au format international, sans « + » ni espace. L’ouverture dans le même onglet évite le blocage des fenêtres surgissantes sur iPhone.

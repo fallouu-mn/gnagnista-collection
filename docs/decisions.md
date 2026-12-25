@@ -59,10 +59,10 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Bouton « Partager »** sur la fiche : partage du téléphone, sinon copie du lien `/produit/:slug`, avec un toast.
 - **Icône** : couronne blanche sur rose, fichiers dans `docs/icones`, et `manifest.webmanifest`.
 - **Mot de passe oublié** : plus tard, après l'ouverture. **Taille portée sur la photo** : abandonné.
-- **Bouton Musique** : à droite sur la fiche produit, au téléphone et sur tablette, pour ne cacher ni le prix, ni les tailles, ni le bouton d'achat. Partout ailleurs, en bas à gauche. Le pied de page lui laisse la place, pour que la signature reste lisible.
+- **Bouton Musique** : au téléphone, en haut à gauche, dans l'en-tête, sur toutes les pages. Sur tablette et ordinateur, en bas à gauche ; sur tablette, il passe à droite sur la fiche, pour ne cacher ni le prix, ni les tailles, ni le bouton d'achat. Le pied de page lui laisse la place, pour que la signature reste lisible.
 - **Logos Wave et Orange Money** : `apps/web/public/paiement/pay-wave.webp` et `pay-om.webp`, utilisés tels quels, sans filtre ni autre couleur. Un seul composant, `LogoPaiement`, sert au choix du paiement, au panneau, au pied de page et aux commandes de l'admin.
 - **« Elles en parlent »** : les avis font une trentaine de mots, avec des emojis. Texte de 28 px au téléphone à 44 px au plus sur ordinateur, jamais coupé. Un avis reste 7 secondes, ce qui remplace les 3 secondes du cahier des charges. Le compte s'arrête sous le doigt ou la souris, et repart de zéro ensuite. L'admin et le serveur acceptent 600 caractères.
-- **Bouton Musique sur les avis** : il glisse à droite pendant que le bas de la section passe à sa hauteur, pour ne jamais cacher le nom de la cliente. À partir de la tablette, il s'arrête à côté du bouton WhatsApp.
+- **Bouton Musique sur les avis**, sur tablette et ordinateur : il glisse à droite pendant que le bas de la section passe à sa hauteur, pour ne jamais cacher le nom de la cliente. Il s'arrête à côté du bouton WhatsApp.
 
 ## Mise en ligne, préparée le 24 décembre 2026
 
@@ -93,3 +93,13 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Ventes hors du site** : dans leur propre table, `direct_sales`, au prix du moment. « Corriger le stock » n'y écrit rien. Les « Vendu » touchés avant cette mise à jour n'ont pas été notés, et ne se retrouvent pas.
 - **Part des paiements** : le choix fait par la cliente sur le site. Si elle change d'avis sur WhatsApp, le site ne le sait pas.
 - **Cliente effacée** : `prenom` vaut `null`, et la commande ne change plus de statut. Son avis reste, avec son nom, mais ne mène plus à la commande : il se supprime à part.
+
+## Design et vitesse, décidé le 25 décembre 2026
+
+- **Fiche, au téléphone et sur tablette** : la photo garde sa forme 3/4, entière, et la suivante dépasse. Sa hauteur est ce que laissent le nom, le prix, les couleurs et les tailles (`--photo` dans `shop.css`). La description et « Partager » passent après les tailles, à toutes les largeurs.
+- **Boutique, au téléphone** : les catégories tiennent sur une ligne qui glisse. « Filtrer et trier » s'écrit « Filtrer ».
+- **La photo de la fiche arrive avec la page**, comme l'affiche de l'accueil : le serveur l'écrit dans la page (`.photo-avance`), au téléphone et sur tablette, à la place exacte de la galerie. Si la galerie change de place ou de taille, change les deux ; un essai de la recette compare les deux cadres. Tant qu'elle sert, le fond de la page est transparent (`data-page`).
+- **« Merci »** : rien n'en est gardé. Recharger la page ne le remontre pas.
+- **Une page, un fichier** : `apps/web/src/shop/cadre/pages.ts`. La première visite ne charge que la page demandée ; les autres suivent deux secondes après, pour rester ouvertes sans réseau. Le serveur annonce le fichier de la page grâce à la liste de Vite (`dist/.vite/manifest.json`). Une nouvelle page s'ajoute aux deux endroits.
+- **Motion** : seulement pour les panneaux, le panier, les messages et l'admin. Le reste de la boutique s'anime en CSS, ou avec `animate()` du navigateur. Ne l'importe pas ailleurs dans la boutique : il reviendrait dans le premier fichier. `useReduit()` remplace son `useReducedMotion()`.
+- **« Aller au contenu »** est dans `index.html`, pas dans la boutique : un appui sur Tab avant l'arrivée du JavaScript était perdu.

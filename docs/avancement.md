@@ -248,6 +248,37 @@ Préparée le 24 décembre 2026. **Rien n’est déployé, aucun compte n’est 
 
 **À faire sur le PC avant `npm run dev`** : `npm run db:deploy`, car la base de développement n’a pas encore les 5 nouvelles migrations.
 
+## Design et vitesse, 25 décembre 2026
+
+**Fait** (le détail des choix est dans `docs/decisions.md`)
+- Bouton Musique : au téléphone, en haut à gauche, dans l’en-tête. La carte s’ouvre dessous et s’y range.
+- Fiche : photo entière, tailles visibles sans défiler. Boutique : catégories sur une ligne, articles plus haut. Panier : « Total, hors livraison » et le montant ne se touchent plus.
+- « Merci » avec le prénom, la référence et la suite, seulement après « Oui, c’est envoyé ». La troisième étape change pour un retrait.
+- Panier vide, aucun résultat, page introuvable : un dessin, une phrase, un bouton.
+- Rebond des tailles et des filtres, reflet de satin au chargement, total des ventes qui défile.
+- `/conditions` : la visite est reliée à la commande pendant 30 jours.
+- Une page, un fichier : le premier fichier passe de 198 à 126 ko compressés.
+- Deux défauts trouvés et corrigés : l’image d’accueil disparaissait sous un fond blanc quand les réglages tardaient, et les tailles passaient sous le bouton d’achat sur tablette.
+- Parcours au clavier qui échouait parfois : un vrai défaut du site. « Aller au contenu » n’arrivait qu’avec le JavaScript ; un appui sur Tab avant lui était perdu. Le lien est maintenant dans la page dès le départ.
+
+**Vitesse** : Lighthouse mobile, vrai serveur local, 4 essais par version, à tour de rôle. Médiane, puis le plus bas et le plus haut.
+
+| Page | Avant | Après | Objectif |
+| --- | --- | --- | --- |
+| Accueil | 80 (79 à 84) | 83 (78 à 87) | 80 |
+| Boutique | 88 (88 à 92) | 91 (91 à 92) | 85 |
+| Fiche | 83 (80 à 83) | 90 (89 à 93) | 85 |
+
+L’accueil reste le plus juste : un essai sur quatre à 78. Aucun ajout n’a dû être simplifié ; seul le ruban qui défile, déjà là, a perdu un tiers de ses lettres, sans différence visible.
+
+**Essais**
+- `npm run check` : types, lint et 257 tests, tout passe.
+- `npm run recette` : 31 sur 31.
+- `npm run e2e` : 474 réussis, 10 sautés (sans objet à cette taille), aucun échec. Un premier passage avait 28 échecs : 27 car le PC manquait de mémoire et le serveur d’essai était tombé, 1 pour les tailles sur tablette, corrigé depuis.
+- Captures à 390 et 1280 px dans `D:\captures-site`, avec 09-merci et 14 à 17 (pages vides, carte de la musique).
+
+**Pas vérifié** : un vrai téléphone, un vrai lecteur d’écran, et la vitesse depuis Render.
+
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock
