@@ -103,7 +103,7 @@ Terminé le 24 décembre 2026, sur la branche `serveur`. Les 9 étapes du prompt
 - Listes limitées : 500 commandes, 200 visiteuses, 100 alertes, les plus récentes. La recherche porte sur toutes les commandes.
 
 **Pas vérifié**
-- Le vrai Cloudinary (envoi et effacement) : essayé seulement avec de fausses réponses.
+- Le vrai Cloudinary (envoi et effacement) : essayé le 25 décembre, voir « Mise en ligne ».
 - L'aperçu dans WhatsApp, sur un vrai téléphone et avec le vrai domaine.
 - PostgreSQL 14 pour les tests ; la version de Neon peut être différente.
 
@@ -136,7 +136,7 @@ Commencée le 24 décembre 2026, branche `admin`.
 - Avec les données d'exemple, une photo ajoutée vit le temps de la page : elle disparaît après un rechargement.
 
 **Pas encore vérifié**
-- Un vrai envoi vers Cloudinary : essayé seulement avec un faux Cloudinary, qui contrôle les champs et la signature.
+- Un vrai envoi vers Cloudinary : essayé le 25 décembre, voir « Mise en ligne ».
 - L’emplacement et la forme du lien dans l’app Wave Business : aucune page officielle ne les décrit. L’encadré reste donc général, à préciser avec l’app sous les yeux.
 - L’admin sur un vrai téléphone.
 
@@ -198,13 +198,11 @@ Résultat : 28 essais sur 28. Avec les données d’exemple (`npm run e2e`) : 42
 
 **Sécurité** : routes admin, jetons, limites, textes échappés et historique du dépôt relus, sans problème relevé. `npm audit --omit=dev` signale 4 alertes « high » dans `effect` et `mysql2`, dépendances de l’outil `prisma` 7.10.1, version imposée. Le serveur en marche ne les charge pas (vérifié). On reste en 7.10.1, à revoir après l’ouverture.
 
-**Reste à faire**
-- Envoyer une vraie photo sur Cloudinary puis l’effacer : les clés ne sont toujours pas dans `.env`. Revérifié le 24 décembre, le serveur répond « envoi pas encore réglé ».
-
 ## Mise en ligne
 Préparée le 24 décembre 2026. **Rien n’est déployé, aucun compte n’est créé.**
 
 **Fait**
+- Vrai Cloudinary, essayé le 25 décembre sur le PC : une photo et une vidéo envoyées par l’admin s’affichent dans la boutique, puis la tâche « corbeille » du serveur les efface (adresses en 404). Pas encore essayé depuis Render. Une vidéo d’accueil ou une image de catégorie remplacée reste sur Cloudinary : seule la corbeille des articles efface.
 - `render.yaml`, valide selon le schéma officiel de Render. `docs/exploitation.md` : déployer, revenir en arrière, sauvegarder, restaurer, mot de passe. `docs/jour-j.md` : la liste de contrôle.
 - Node 22.24.0, sans toucher au Node du PC : types, lint, 224 tests, `npm run build`, `npm run e2e` (432 parcours réussis, aucun échec, 4 sautés car ils visent une autre taille d’écran) et `npm run recette` (28 sur 28).
 - Répétition du déploiement dans une copie propre du dépôt, sans `.env` : `npm ci`, construction, migrations, remplissage, démarrage, `/api/sante`.
@@ -216,6 +214,9 @@ Préparée le 24 décembre 2026. **Rien n’est déployé, aucun compte n’est 
 **Pas vérifié**
 - Render et Neon eux-mêmes : tout a été répété sous Windows, avec PostgreSQL 14.
 - L’adresse vue par le serveur derrière Render. La règle dit `trust proxy` à 1, mais Render ne documente pas le nombre de relais. S’il est faux, toutes les visiteuses partagent la même limite. Essai prévu dans `docs/jour-j.md`, partie 7.
+
+**À faire après l’ouverture**
+- Effacer de Cloudinary les photos et vidéos remplacées : photo retirée d’un article, vidéo d’accueil et son image d’attente, image de catégorie. Garder un délai pour que « Annuler » marche, et ne jamais effacer un fichier utilisé ailleurs (copie d’article, catégorie, accueil, À propos).
 
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
