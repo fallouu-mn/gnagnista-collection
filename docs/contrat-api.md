@@ -82,6 +82,25 @@ ProduitCarte = {
 
 Un champ vide d'`apropos` ne s'affiche pas. Les réglages de paiement ne sortent jamais par cette route.
 
+### `GET /api/duos`
+
+« À porter à deux », sur l'accueil.
+
+```ts
+{
+  titre: string, phrase: string,       // phrase vide : cachée
+  duos: {                              // 2 au plus
+    nom: string,                       // « Rouge et marine »
+    photo: string | null,              // null : les photos des deux articles, côte à côte
+    points: [Point, Point] | null,     // place des boutons « + » ; null : la place de départ
+    produits: [ProduitCarte, ProduitCarte],
+  }[],
+}
+Point = { x: number, y: number }       // en pour cent de la photo entière, depuis le coin en haut à gauche
+```
+
+Le serveur retire un duo dès qu'un de ses articles n'est plus en ligne ou n'a plus de stock, et le remet tout seul. `duos` vide : la section reste cachée. L'interrupteur éteint donne aussi une liste vide.
+
 ### `GET /api/testimonials`
 
 `{ avis: { id, nom, message }[] }`, publiés seulement.
@@ -201,7 +220,12 @@ CommandeAdmin = {
 ReglagesAdmin = {
   numeroWhatsapp, numeroPaiement, beneficiaire, lienWave: string | null,
   orangeActif: boolean,                // les accès Sonatel existent côté serveur
-  seuilStock, tiktok, snapchat, accueil, apropos,
+  seuilStock, tiktok, snapchat, apropos,
+  accueil,                             // comme dans la boutique, plus aDeux
+}
+accueil.aDeux = {                      // absent d'un PATCH : ne change pas
+  visible: boolean, titre, phrase,
+  duos: { nom, photo: string | null, points: [Point, Point] | null, produits: [string, string] }[],
 }
 AvisAdmin = { id, nom, message, commandeId: string | null, accord, publie }
 Alerte = {

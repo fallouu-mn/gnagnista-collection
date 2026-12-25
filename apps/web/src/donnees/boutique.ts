@@ -1,5 +1,5 @@
 import type {
-  Avis, Categorie, CommandeCreee, CommandeSuivie, EnvoiEvenements, FiltresProduits, NouvelleCommande, PageProduits, ProduitDetail, Reglages,
+  ADeux, Avis, Categorie, CommandeCreee, CommandeSuivie, EnvoiEvenements, FiltresProduits, NouvelleCommande, PageProduits, ProduitDetail, Reglages,
 } from '@gnagnista/shared';
 import { boutiqueExemple } from './exemple/boutique';
 import { parametres, requete } from './transport';
@@ -10,6 +10,7 @@ export interface ApiBoutique {
   produit(slug: string, signal?: AbortSignal): Promise<ProduitDetail>;
   categories(signal?: AbortSignal): Promise<Categorie[]>;
   reglages(signal?: AbortSignal): Promise<Reglages>;
+  aDeux(signal?: AbortSignal): Promise<ADeux>;
   avis(signal?: AbortSignal): Promise<Avis[]>;
   /** Une erreur 409 porte `panier`, la version corrigée à afficher. */
   creerCommande(commande: NouvelleCommande): Promise<CommandeCreee>;
@@ -29,6 +30,7 @@ const boutiqueServeur: ApiBoutique = {
   produit: (slug, signal) => requete(`/products/${e(slug)}`, { signal }),
   categories: async (signal) => (await requete<{ categories: Categorie[] }>('/categories', { signal })).categories,
   reglages: (signal) => requete('/settings', { signal }),
+  aDeux: (signal) => requete('/duos', { signal }),
   avis: async (signal) => (await requete<{ avis: Avis[] }>('/testimonials', { signal })).avis,
   creerCommande: (corps) => requete('/orders', { methode: 'POST', corps }),
   commande: (reference, jeton) => requete(`/orders/${e(reference)}`, { jeton }),

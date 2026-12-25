@@ -3,6 +3,7 @@
  * En production, ou avec « -- --sans-exemples » : seulement les catégories et les réglages, et une seule fois.
  * Relancer ne change rien à ce qui existe déjà : l'hébergeur le fait à chaque mise en ligne.
  */
+import { A_DEUX_DEPART } from '@gnagnista/shared';
 import { APROPOS, CATEGORIES_EXEMPLE, CLIENTES_A_CONTACTER, produitsExemple, REGLAGES_EXEMPLE } from '@gnagnista/shared/exemples';
 import { ouvrirBase } from '../src/base';
 import { chargerEnv, lireConfig } from '../src/config';
@@ -37,8 +38,8 @@ try {
       create: {
         id: 1, numeroWhatsapp: r.numeroWhatsapp, numeroPaiement: r.numeroPaiement, beneficiaire: r.beneficiaire, seuilStock: r.seuilStock,
         tiktok: r.tiktok, snapchat: r.snapchat, apropos: json(APROPOS),
-        // Les liens des vidéos mènent aux produits d'exemple.
-        accueil: json({ ...r.accueil, videos: r.accueil.videos.map((v) => ({ ...v, lien: avecExemples ? v.lien : null })) }),
+        // Les liens des vidéos et les duos mènent aux produits d'exemple.
+        accueil: json({ ...r.accueil, aDeux: avecExemples ? r.accueil.aDeux : A_DEUX_DEPART, videos: r.accueil.videos.map((v) => ({ ...v, lien: avecExemples ? v.lien : null })) }),
       },
     });
     if (!avecExemples) return;

@@ -1,5 +1,5 @@
 import {
-  type Avis, type Categorie, type LigneGuide, type PageProduits, pourcentage, prixActif, type ProduitCarte, type ProduitDetail, type Tri, TRIS,
+  type ADeux, type Avis, type Categorie, type LigneGuide, montrerADeux, type PageProduits, pourcentage, prixActif, type ProduitCarte, type ProduitDetail, type Tri, TRIS,
 } from '@gnagnista/shared';
 import { z } from 'zod';
 import type { Contexte } from '../contexte';
@@ -107,6 +107,15 @@ export async function lireProduit(ctx: Contexte, slug: string): Promise<ProduitD
     tenue: dansLOrdre(p.lies.map((l) => l.cibleId), tenue).sort(finiEnDernier),
     proches: dansLOrdre(idsProches, proches),
   };
+}
+
+/** « À porter à deux » : lu à chaque fois, un duo disparaît et revient donc tout seul avec le stock. */
+export async function lireADeux(ctx: Contexte): Promise<ADeux> {
+  const { accueil: { aDeux }, seuilStock } = await lireReglages(ctx.base);
+  const produits = await lireEnLigne(ctx, { id: { in: aDeux.duos.flatMap((d) => d.produits) } });
+  const maintenant = ctx.maintenant();
+  const duos = aDeux.duos.map((d) => ({ ...d, photo: d.photo && adresseMedia(ctx.config, d.photo) }));
+  return montrerADeux({ ...aDeux, duos }, produits.map((p) => versCarte(ctx, p, seuilStock, maintenant)));
 }
 
 export async function lireCategories({ base, config }: Contexte): Promise<Categorie[]> {

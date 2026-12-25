@@ -28,7 +28,7 @@ export function commande(plus: Partial<CommandeGardee> = {}): CommandeGardee {
 }
 
 const depart = () => ({
-  v: 2, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [] as CommandeGardee[], ventes: [] as VenteGardee[],
+  v: 3, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [] as CommandeGardee[], ventes: [] as VenteGardee[],
   avis: [] as AvisAdmin[], alertesLues: [] as string[], connectee: 'gnagna@exemple.test' as string | null, prochainNumero: 60,
 });
 

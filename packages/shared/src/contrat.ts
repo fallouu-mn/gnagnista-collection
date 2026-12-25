@@ -64,6 +64,27 @@ export interface Categorie { id: string; nom: string; slug: string; image: strin
 
 export interface Accueil { videos: { id: string; affiche: string; lien: string | null }[]; phrases: string[] }
 
+/** En pour cent de la photo entière, depuis son coin en haut à gauche. */
+export interface Point { x: number; y: number }
+
+/** « À porter à deux » : un duo choisi par la vendeuse. */
+export interface DuoChoisi {
+  /** Un nom court : « Rouge et marine ». */
+  nom: string;
+  /** Les deux tenues ensemble. null : les photos des deux articles, côte à côte. */
+  photo: string | null;
+  /** Où mettre les boutons « + » sur cette photo. null : à leur place de départ. */
+  points: [Point, Point] | null;
+  produits: [string, string];
+}
+export interface ADeuxReglage { visible: boolean; titre: string; phrase: string; duos: DuoChoisi[] }
+/** L'accueil vu de l'admin : la boutique reçoit les duos à part, déjà triés. */
+export interface AccueilAdmin extends Accueil { aDeux: ADeuxReglage }
+
+export interface Duo extends Omit<DuoChoisi, 'produits'> { produits: [ProduitCarte, ProduitCarte] }
+/** Seulement les duos dont les deux articles sont en ligne et en stock. Vide : la section reste cachée. */
+export interface ADeux { titre: string; phrase: string; duos: Duo[] }
+
 /** Un champ vide ne s'affiche pas. */
 export interface Apropos {
   photo: string | null;
@@ -223,7 +244,7 @@ export interface ReglagesAdmin {
   seuilStock: number;
   tiktok: string | null;
   snapchat: string | null;
-  accueil: Accueil;
+  accueil: AccueilAdmin;
   apropos: Apropos;
 }
 

@@ -41,6 +41,7 @@ it('contient seulement les catégories et les réglages, et ne revient jamais su
   // Aucun lien vers un produit d'exemple.
   const { accueil } = await base.siteSettings.findUniqueOrThrow({ where: { id: 1 } });
   expect(JSON.stringify(accueil)).not.toContain('/produit/');
+  expect(accueil).toMatchObject({ aDeux: { visible: true, titre: 'À porter à deux', duos: [] } });
 
   await base.category.delete({ where: { slug: 'jupes' } });
   await base.siteSettings.update({ where: { id: 1 }, data: { seuilStock: 5 } });

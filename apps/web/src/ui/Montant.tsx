@@ -11,7 +11,9 @@ export function Montant({ montant, ou, testId }: { montant: number; /** Nom de l
   const chiffres = useRef<HTMLSpanElement>(null);
   const reduit = useReduit();
   useEffect(() => {
-    const ecrire = (n: number) => { montres.set(ou, n); chiffres.current!.textContent = fcfa(n); };
+    // Gardé ici : si on quitte l'écran pendant le défilement, une dernière image peut encore passer après son départ.
+    const place = chiffres.current!;
+    const ecrire = (n: number) => { montres.set(ou, n); place.textContent = fcfa(n); };
     const de = montres.get(ou) ?? 0;
     if (reduit || de === montant) { ecrire(montant); return; }
     let debut = 0;

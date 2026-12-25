@@ -144,7 +144,7 @@ Commencée le 24 décembre 2026, branche `admin`.
 
 **Fait le 24 décembre 2026**
 - `admin` et `boutique` sont dans `main`. Le site marche avec le vrai serveur (`npm run recette`), sans données d’exemple.
-- « À porter à deux » montre deux articles reliés par « Compléter la tenue », en stock et avec photo. Sans lien, la section disparaît.
+- « À porter à deux » montrait deux articles reliés par « Compléter la tenue ». Depuis le 25 décembre, la vendeuse choisit les duos : voir plus bas.
 - Le serveur envoie bien une adresse lisible pour les vidéos d’accueil, vérifié avec un faux Cloudinary.
 - Neon : zones « Partout dans le monde », délai « En moins de 24 h au Sénégal », prix « Fixé par le livreur, selon l’endroit », horaires, et la première vidéo mène à la robe Awa léopard. Le reste des réglages est identique, vérifié dans la même transaction.
 - Logos de Wave et d’Orange Money : choix du paiement, panneau, pied de page, liste et détail des commandes de l’admin.

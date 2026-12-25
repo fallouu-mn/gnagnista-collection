@@ -10,6 +10,7 @@ export { LogoPaiement } from './LogoPaiement';
 export { Montant } from './Montant';
 export * from './mouvement';
 export { Panneau } from './Panneau';
+export { PHOTO_CADREE, placer, relever } from './pointSurPhoto';
 export { GroupePuces, Puce } from './Puce';
 export { fermerToast, type MessageToast, toast } from './toast';
 export { Toasts } from './Toasts';

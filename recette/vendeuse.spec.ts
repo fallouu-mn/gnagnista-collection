@@ -1,4 +1,4 @@
-import type { CategorieAdmin, Reglages } from '@gnagnista/shared';
+import type { ADeux, CategorieAdmin, Reglages, ReglagesAdmin } from '@gnagnista/shared';
 import { commandeDirecte, enBase, expect, PHOTOS, test, unique } from './outils';
 
 test('publier un produit depuis un téléphone : moins de 2 minutes, et la boutique le montre tout de suite', async ({ page, vendeuse }) => {
@@ -191,22 +191,67 @@ test('corbeille, copie, catégorie renommée puis supprimée : le serveur suit c
   await expect(page.getByRole('button', { name: nouveau })).toHaveCount(0);
 });
 
-test('une vidéo d’accueil envoyée se lit dans la boutique', async ({ page, vendeuse }) => {
-  const { page: v } = vendeuse;
-  await v.goto('/admin/reglages');
-  await v.getByRole('link', { name: /Vidéos et textes de l’accueil/ }).click();
-  const cartes = v.getByRole('listitem', { name: /^Vidéo/ });
-  await expect(cartes).toHaveCount(3);
-  await v.getByRole('button', { name: 'Retirer la vidéo 1' }).click();
-  await v.getByLabel('Ajouter une vidéo').setInputFiles('apps/web/public/videos/v1.mp4');
-  await expect(cartes).toHaveCount(3);
-  await v.getByRole('button', { name: 'Monter la vidéo 3' }).click();
-  await v.getByRole('button', { name: 'Monter la vidéo 2' }).click();
-  await v.getByRole('button', { name: 'Enregistrer' }).click();
-  await vendeuse.toast('L’accueil est à jour');
-  const { accueil } = await (await page.request.get('/api/settings')).json() as Reglages;
-  expect(accueil.videos[0]!.id).toMatch(/^https:\/\/res\.cloudinary\.com\/essai-recette\/video\/upload\//);
-  expect(accueil.videos[0]!.affiche).toMatch(/^https:\/\/res\.cloudinary\.com\/essai-recette\/image\/upload\//);
-  await page.goto('/');
-  await expect.poll(() => page.locator('video').first().evaluate((e: HTMLVideoElement) => e.currentTime), { timeout: 15_000 }).toBeGreaterThan(0);
+// Les deux enregistrent l'accueil : l'un après l'autre.
+test.describe.serial('accueil du site', () => {
+  test('une vidéo d’accueil envoyée se lit dans la boutique', async ({ page, vendeuse }) => {
+    const { page: v } = vendeuse;
+    await v.goto('/admin/reglages');
+    await v.getByRole('link', { name: /Vidéos, duos et textes de l’accueil/ }).click();
+    const cartes = v.getByRole('listitem', { name: /^Vidéo/ });
+    await expect(cartes).toHaveCount(3);
+    await v.getByRole('button', { name: 'Retirer la vidéo 1' }).click();
+    await v.getByLabel('Ajouter une vidéo').setInputFiles('apps/web/public/videos/v1.mp4');
+    await expect(cartes).toHaveCount(3);
+    await v.getByRole('button', { name: 'Monter la vidéo 3' }).click();
+    await v.getByRole('button', { name: 'Monter la vidéo 2' }).click();
+    await v.getByRole('button', { name: 'Enregistrer' }).click();
+    await vendeuse.toast('L’accueil est à jour');
+    const { accueil } = await (await page.request.get('/api/settings')).json() as Reglages;
+    expect(accueil.videos[0]!.id).toMatch(/^https:\/\/res\.cloudinary\.com\/essai-recette\/video\/upload\//);
+    expect(accueil.videos[0]!.affiche).toMatch(/^https:\/\/res\.cloudinary\.com\/essai-recette\/image\/upload\//);
+    await page.goto('/');
+    await expect.poll(() => page.locator('video').first().evaluate((e: HTMLVideoElement) => e.currentTime), { timeout: 15_000 }).toBeGreaterThan(0);
+  });
+
+  test('un duo choisi par la vendeuse se montre, disparaît avec le stock, puis revient tout seul', async ({ page, vendeuse }) => {
+    const { page: v } = vendeuse;
+    const [rouge, marine] = [await vendeuse.article({ nom: unique('Robe Duo rouge'), prix: 9000, stocks: { M: 1 } }), await vendeuse.article({ nom: unique('Robe Duo marine'), prix: 8000 })];
+    const { accueil } = await vendeuse.api<ReglagesAdmin>('GET', '/settings');
+    await vendeuse.api('PATCH', '/settings', { accueil: { ...accueil, aDeux: { ...accueil.aDeux, visible: true, duos: [] } } });
+    await v.goto('/admin/reglages/accueil');
+    await v.getByRole('button', { name: 'Ajouter un duo' }).click();
+    await v.getByLabel('Nom du duo 1').fill('Entre sœurs');
+    await v.getByLabel('Article 1').selectOption(rouge.id);
+    await v.getByLabel('Article 2').selectOption(marine.id);
+    await v.getByRole('listitem', { name: 'Duo 1' }).getByLabel('Choisir une photo').setInputFiles(PHOTOS[0]!);
+    const place = v.getByRole('button', { name: /^Placer le bouton 2/ });
+    await place.focus();
+    await v.keyboard.press('ArrowDown');
+    await v.getByRole('button', { name: 'Enregistrer' }).click();
+    await vendeuse.toast('L’accueil est à jour');
+    const lire = async () => (await page.request.get('/api/duos')).json() as Promise<ADeux>;
+    const { duos } = await lire();
+    expect(duos).toMatchObject([{ nom: 'Entre sœurs', photo: expect.stringMatching(/^https:\/\/res\.cloudinary\.com\/essai-recette\/image\/upload\/f_auto,q_auto\//), produits: [{ id: rouge.id, prixActif: 9000 }, { id: marine.id }] }]);
+    expect(duos[0]!.points).toHaveLength(2);
+
+    const bouton = page.getByRole('link', { name: `Voir ${marine.nom}` });
+    await page.goto('/');
+    await bouton.scrollIntoViewIfNeeded();
+    await bouton.click();
+    await expect(page).toHaveURL(`/produit/${marine.slug}`);
+
+    // La dernière pièce part : le duo disparaît, et l'admin dit pourquoi.
+    await vendeuse.api('POST', `/variants/${rouge.variantes[0]!.id}/vendu`);
+    expect((await lire()).duos).toEqual([]);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Derrière la collection' })).toBeAttached();
+    await expect(bouton).toHaveCount(0);
+    await v.goto('/admin/reglages/accueil');
+    await expect(v.getByRole('listitem', { name: 'Duo 1' }).getByRole('status')).toContainText(/Robe Duo rouge.*Sold out/);
+
+    const { id, taille, couleur, codeCouleur } = rouge.variantes[0]!;
+    await vendeuse.api('PATCH', `/products/${rouge.id}`, { variantes: [{ id, taille, couleur, codeCouleur, changement: 2 }] });
+    await page.goto('/');
+    await expect(bouton).toBeAttached();
+  });
 });

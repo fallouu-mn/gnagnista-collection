@@ -1,4 +1,4 @@
-import { type Accueil, AccueilSchema, type CategorieAdmin, type ProduitAdmin, type ReglagesAdmin } from '@gnagnista/shared';
+import { type AccueilAdmin, AccueilSchema, type CategorieAdmin, type ProduitAdmin, type ReglagesAdmin } from '@gnagnista/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { admin } from '../../donnees/admin';
@@ -9,6 +9,8 @@ import { MessageErreur } from '../composants/MessageErreur';
 import { LIEN, Page, Sous } from '../composants/Page';
 import { useVoirErreur } from '../composants/useVoirErreur';
 import { requetes, useAction, useAnnulation } from '../donnees';
+import { SectionADeux } from './SectionADeux';
+import { useDuos } from './useDuos';
 import { type EnvoiVideo, useVideos, type VideoSaisie, VIDEOS_MAX } from './useVideos';
 
 const PHRASES_MAX = 4;
@@ -26,28 +28,39 @@ function Formulaire({ r, remettre }: { r: ReglagesAdmin; remettre: () => void })
   const annulation = useAnnulation();
   const v = useVideos(r.accueil.videos);
   const [phrases, setPhrases] = useState(r.accueil.phrases.length ? r.accueil.phrases : ['']);
+  const d = useDuos(r.accueil.aDeux);
   const [erreur, setErreur] = useState<string>();
-  useVoirErreur(erreur);
+  const [erreursDuos, setErreursDuos] = useState<Record<string, string>>({});
+  useVoirErreur(erreur ?? erreursDuos);
   const { data: categories = [] } = useQuery(requetes.categories());
-  const { data: produits = [] } = useQuery(requetes.produits());
+  const { data: produits } = useQuery(requetes.produits());
 
-  const envoyer = async (accueil: Accueil) => { cache.setQueryData(requetes.reglages().queryKey, await admin.modifierReglages({ accueil })); };
-  const { lancer, enCours } = useAction(({ accueil }: { accueil: Accueil; avant: Accueil }) => envoyer(accueil), {
+  const envoyer = async (accueil: AccueilAdmin) => { cache.setQueryData(requetes.reglages().queryKey, await admin.modifierReglages({ accueil })); };
+  const { lancer, enCours } = useAction(({ accueil }: { accueil: AccueilAdmin; avant: AccueilAdmin }) => envoyer(accueil), {
     change: ['reglages'],
     succes: (_, { avant }) => toast({ texte: 'L’accueil est à jour', detail: 'Vos clientes le voient déjà', annuler: annulation(['reglages'], async () => { await envoyer(avant); remettre(); }) }),
   });
   const enregistrer = () => {
+    setErreur(undefined);
+    setErreursDuos({});
     if (v.enErreur) return setErreur('Une vidéo n’est pas partie. Renvoyez-la ou retirez-la.');
+    if (d.enErreur) return setErreur('La photo d’un duo n’est pas partie. Renvoyez-la ou retirez-la.');
+    const aDeux = d.valeur();
     const lu = AccueilSchema.safeParse({
       videos: v.videos.map(({ id, affiche, lien }) => ({ id, affiche, lien })),
       phrases: phrases.map((p) => p.trim()).filter(Boolean),
+      aDeux,
     });
-    if (lu.success) lancer({ accueil: lu.data, avant: r.accueil });
+    if (lu.success) return lancer({ accueil: { ...lu.data, aDeux: lu.data.aDeux ?? aDeux }, avant: r.accueil });
+    // Chaque champ d'un duo dit ce qui lui manque : « duos.0.nom », ou « duos.0.produits » pour l'un des deux articles.
+    const fautifs: Record<string, string> = {};
+    for (const { path, message } of lu.error.issues) if (path[0] === 'aDeux') fautifs[path.slice(1, 4).join('.')] ??= message;
+    if (Object.keys(fautifs).length) setErreursDuos(fautifs);
     else setErreur('Vérifiez les phrases et les vidéos, puis réessayez.');
   };
 
   return (
-    <Page titre="Accueil du site" parent="/admin/reglages" actions={<Bouton enCours={enCours || v.enEnvoi} onClick={enregistrer}>{v.enEnvoi ? 'Envoi de la vidéo…' : 'Enregistrer'}</Bouton>}>
+    <Page titre="Accueil du site" parent="/admin/reglages" actions={<Bouton enCours={enCours || v.enEnvoi || d.enEnvoi} onClick={enregistrer}>{v.enEnvoi ? 'Envoi de la vidéo…' : d.enEnvoi ? 'Envoi de la photo…' : 'Enregistrer'}</Bouton>}>
       <Sous>Les phrases</Sous>
       <p>Elles s’écrivent l’une après l’autre sur les vidéos.</p>
       <ul className="mt-3 grid gap-3">
@@ -64,7 +77,7 @@ function Formulaire({ r, remettre }: { r: ReglagesAdmin; remettre: () => void })
       <p>Trois au plus, de 6 à 8 secondes, tenues en hauteur. Le son est coupé.</p>
       <ul className="mt-2 tablette:grid tablette:grid-cols-2 tablette:gap-x-8">
         {v.videos.map((x, i) => (
-          <CarteVideo key={x.cle} v={x} rang={i + 1} envoi={v.envois[x.cle]} categories={categories} produits={produits} lier={(lien) => v.lier(x.cle, lien)} monter={i > 0 ? () => v.monter(i) : undefined} retirer={() => v.retirer(x.cle)} reessayer={() => { setErreur(undefined); v.reessayer(x.cle); }} />
+          <CarteVideo key={x.cle} v={x} rang={i + 1} envoi={v.envois[x.cle]} categories={categories} produits={produits ?? []} lier={(lien) => v.lier(x.cle, lien)} monter={i > 0 ? () => v.monter(i) : undefined} retirer={() => v.retirer(x.cle)} reessayer={() => { setErreur(undefined); v.reessayer(x.cle); }} />
         ))}
       </ul>
       {v.videos.length < VIDEOS_MAX && (
@@ -73,6 +86,7 @@ function Formulaire({ r, remettre }: { r: ReglagesAdmin; remettre: () => void })
           <input type="file" accept="video/*" aria-label="Ajouter une vidéo" disabled={v.ouvre} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void v.ajouter(f); }} />
         </label>
       )}
+      <SectionADeux d={d} produits={produits} erreurs={erreursDuos} touche={() => setErreursDuos({})} />
       <MessageErreur>{erreur}</MessageErreur>
     </Page>
   );

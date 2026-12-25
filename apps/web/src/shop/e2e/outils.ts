@@ -35,7 +35,7 @@ export const vider = (e: ReturnType<typeof etatDepart>, id: string) => e.produit
 
 function etatDepart() {
   return {
-    v: 2, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [], ventes: [],
+    v: 3, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [], ventes: [],
     avis: [] as { id: string; nom: string; message: string; commandeId: null; accord: boolean; publie: boolean }[], alertesLues: [], connectee: null, prochainNumero: 42,
   };
 }

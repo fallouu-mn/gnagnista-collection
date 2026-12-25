@@ -1,5 +1,6 @@
 /** Corps des écritures de l'admin. Le serveur les vérifie, les formulaires affichent les mêmes messages. */
 import { z } from 'zod';
+import { DUOS_MAX } from './duos';
 import { lienWaveValide } from './paiement';
 
 const texte = (max: number) => z.string().trim().max(max);
@@ -69,9 +70,25 @@ export const ModifCategorieSchema = z.object({
 export type ModifCategorie = z.infer<typeof ModifCategorieSchema>;
 export const OrdreSchema = z.object({ ids: z.array(z.string()).min(1).max(100) });
 
+const pourCent = z.number().min(0).max(100);
+const PointSchema = z.object({ x: pourCent, y: pourCent });
+const article = z.string().min(1, 'Choisissez les deux articles.').max(100);
+export const ADeuxSchema = z.object({
+  visible: z.boolean(),
+  titre: texte(40).min(1, 'Écrivez le titre de la section.'),
+  phrase: texte(200),
+  duos: z.array(z.object({
+    nom: texte(30).min(1, 'Donnez un nom court au duo.'),
+    photo: vide(300),
+    points: z.tuple([PointSchema, PointSchema]).nullable(),
+    produits: z.tuple([article, article]).refine(([a, b]) => a !== b, 'Choisissez deux articles différents.'),
+  })).max(DUOS_MAX),
+});
 export const AccueilSchema = z.object({
   videos: z.array(z.object({ id: texte(200).min(1), affiche: texte(300), lien: vide(200) })).max(3),
   phrases: z.array(texte(60).min(1)).max(4),
+  /** Absent : la section « À porter à deux » ne change pas. */
+  aDeux: ADeuxSchema.optional(),
 });
 export const AproposSchema = z.object({
   photo: vide(300), nom: texte(60), titre: texte(80), activite: texte(160), diplome: texte(160), histoire: texte(4000),

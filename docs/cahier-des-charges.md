@@ -52,10 +52,20 @@ Dans l’ordre de défilement :
 1. Ouverture en 3 vidéos des collections, avec le logo, une phrase et un bouton « Voir la collection »
 2. Promos en cours, en carrousel à faire glisser ; la section disparaît s’il n’y en a aucune
 3. Nouveautés : les 8 derniers produits publiés
-4. Catégories, en grandes images
-5. L’histoire de Gnagnista Collection, avec une grande photo
-6. Comment commander, en 3 étapes : choisir, envoyer, recevoir
-7. Pied de page : WhatsApp, TikTok, Snapchat, zones de livraison, conditions d’échange
+4. « À porter à deux » : un ou deux duos choisis par la vendeuse ; la section disparaît s’il n’y en a aucun à vendre
+5. Catégories, en grandes images
+6. L’histoire de Gnagnista Collection, avec une grande photo
+7. Comment commander, en 3 étapes : choisir, envoyer, recevoir
+8. Pied de page : WhatsApp, TikTok, Snapchat, zones de livraison, conditions d’échange
+
+### À porter à deux
+
+- La vendeuse compose un ou deux duos dans Réglages, « Vidéos, duos et textes de l’accueil ». Pour chacun : deux articles, un nom court comme « Rouge et marine », et une photo facultative des deux tenues ensemble.
+- Sans cette photo, celles des deux articles se montrent entières, côte à côte : aucune tête n’est coupée.
+- Un bouton + sur chaque tenue mène à l’article. Sur sa photo, la vendeuse le place en le faisant glisser ; il a une bonne place dès le départ.
+- Le titre et la phrase se changent. Un interrupteur cache la section.
+- Si un des deux articles est « Sold out », masqué ou supprimé, le duo quitte l’accueil et l’admin dit pourquoi. Il revient tout seul avec le stock.
+- « Compléter la tenue » est à part : elle reste sur la fiche, et ne sert pas ici.
 
 ### L’ouverture en 3 vidéos
 
@@ -385,7 +395,7 @@ L’espace vendeuse existe dans [la maquette](https://claude.ai/artifact/DEKvGPD
 | Commandes | Retrouver une commande par sa référence ou le prénom, voir le quartier, changer son statut. Une fois la commande livrée ou annulée, effacer pour toujours les informations de la cliente : prénom, téléphone, quartier et lien avec sa visite. |
 | Ventes | Aujourd’hui, 7 jours, ce mois ou le mois précédent : total en FCFA, nombre de commandes et de pièces, articles les plus vendus, part de Wave, d’Orange Money et du reste. Seules les commandes confirmées ou livrées comptent, à la date de confirmation, sans la livraison. Les ventes hors du site sont montrées à part dans le total. |
 | Catégories | Créer, renommer, ordonner, supprimer, ajouter une image. Si elle contient des produits, la vendeuse choisit où les ranger. |
-| Contenu | Changer les vidéos et textes de l’accueil, le numéro WhatsApp, les réseaux et la livraison. |
+| Contenu | Changer les vidéos, les duos et les textes de l’accueil, le numéro WhatsApp, les réseaux et la livraison. |
 | Visites | Voir le nombre de visiteuses, leur provenance et les produits les plus regardés. |
 | Journal | Suivre les actions de chaque visiteuse, dans l’ordre. |
 | Témoignages | Ajouter, publier ou masquer l’avis d’une vraie cliente, avec son accord. |
@@ -515,7 +525,7 @@ Le calcul des prix et le message WhatsApp n’existent qu’à un seul endroit, 
 | `orders` | référence, prénom, téléphone, livraison ou retrait, quartier, moyen de paiement, statut, total, date |
 | `order_items` | commande, variante, nom, taille, couleur, prix unitaire et quantité au moment de l’achat |
 | `direct_sales` | vente hors du site : article, taille, couleur et prix au moment de la vente, date |
-| `site_settings` | numéro WhatsApp, textes et vidéos de l’accueil, réseaux, lien Wave, accès Orange Money, seuil de stock bas, et À propos : photo, prénom, histoire, année de début, ville, zones, délai et prix de livraison, échanges, horaires |
+| `site_settings` | numéro WhatsApp, textes, vidéos et duos de l’accueil, réseaux, lien Wave, accès Orange Money, seuil de stock bas, et À propos : photo, prénom, histoire, année de début, ville, zones, délai et prix de livraison, échanges, horaires |
 | `product_links` | produit, produit associé, ordre (« Compléter la tenue ») |
 | `notifications` | type, commande ou produit concerné, message, lue, date |
 | `visitors` | identifiant aléatoire, numéro affiché, provenance, type d’appareil, première et dernière visite |
@@ -539,6 +549,7 @@ Les prix sont des nombres entiers en FCFA. `order_items` recopie le nom et le pr
 | `GET /api/admin/notifications`, `POST /api/admin/notifications/read` | Liste des alertes et marquage comme lues |
 | `POST /api/events` | Reçoit les actions de visite par petits groupes, sans ralentir la page |
 | `GET /api/admin/stats`, `GET /api/admin/visitors` | Chiffres de visite et journal, réservés à l’admin connecté |
+| `GET /api/duos` | Les duos de l’accueil encore en vente |
 | `GET /api/testimonials`, `/api/admin/testimonials` | Avis publiés pour l’accueil, et leur gestion dans l’admin |
 
 ### Hébergement

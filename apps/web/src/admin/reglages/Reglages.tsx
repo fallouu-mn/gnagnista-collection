@@ -69,7 +69,7 @@ function Formulaire({ r, remettre }: { r: ReglagesAdmin; remettre: () => void })
   const numeros = 'Un numéro étranger s’écrit avec son indicatif.';
   return (
     <Page titre="Réglages" parent="/admin/plus" actions={<Bouton enCours={enCours} onClick={enregistrer}>Enregistrer</Bouton>}>
-      <Ligne vers="/admin/reglages/accueil" titre="Vidéos et textes de l’accueil" details={[`${pluriel(r.accueil.videos.length, 'vidéo')}, ${pluriel(r.accueil.phrases.length, 'phrase')}`]} />
+      <Ligne vers="/admin/reglages/accueil" titre="Vidéos, duos et textes de l’accueil" details={[`${pluriel(r.accueil.videos.length, 'vidéo')}, ${pluriel(r.accueil.aDeux.duos.length, 'duo')}, ${pluriel(r.accueil.phrases.length, 'phrase')}`]} />
 
       <Sous>Commandes</Sous>
       {champ('numeroWhatsapp', 'Numéro WhatsApp', { inputMode: 'tel', maxLength: 24, aide: `Vos clientes vous écrivent ici${complet(s.numeroWhatsapp) && ` : ${complet(s.numeroWhatsapp)}`}. ${numeros}` })}

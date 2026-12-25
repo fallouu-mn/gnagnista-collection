@@ -3,7 +3,8 @@
  * Sert au site sans serveur (VITE_MOCK=1) et à « npm run db:seed ».
  * Un média dont l'identifiant commence par « / » est un fichier du site (apps/web/public), pas une image Cloudinary.
  */
-import type { Accueil, Apropos, CategorieAdmin, LigneGuide, ProduitAdmin, ProduitCarte, ProduitDetail, ReglagesAdmin } from './contrat';
+import type { AccueilAdmin, Apropos, CategorieAdmin, LigneGuide, ProduitAdmin, ProduitCarte, ProduitDetail, ReglagesAdmin } from './contrat';
+import { A_DEUX_DEPART } from './duos';
 import { finDeJournee, pourcentage, prixActif } from './prix';
 
 export const GUIDE_EXEMPLE: LigneGuide[] = [
@@ -64,13 +65,20 @@ export function produitsExemple(maintenant = new Date()): ProduitAdmin[] {
   }));
 }
 
-export const ACCUEIL_EXEMPLE: Accueil = {
+export const ACCUEIL_EXEMPLE: AccueilAdmin = {
   videos: [
     { id: '/videos/v1.mp4', affiche: '/photos/p1.jpg', lien: '/produit/robe-awa-leopard' },
     { id: '/videos/v2.mp4', affiche: '/photos/p2.jpg', lien: '/produit/ensemble-sira-rouge' },
     { id: '/videos/v3.mp4', affiche: '/photos/p3.jpg', lien: '/produit/ensemble-mame-jaune' },
   ],
   phrases: ['Gnagnista Collection', 'Entrez, on vous habille'],
+  aDeux: {
+    ...A_DEUX_DEPART,
+    duos: [
+      { nom: 'Rouge et marine', photo: '/photos/duo1.jpg', points: [{ x: 25, y: 42 }, { x: 70, y: 40 }], produits: ['ex-rouge', 'ex-marine'] },
+      { nom: 'Jaune et cacao', photo: '/photos/duo2.jpg', points: [{ x: 24, y: 44 }, { x: 76, y: 44 }], produits: ['ex-jaune', 'ex-marron'] },
+    ],
+  },
 };
 
 /** Vraies informations du cahier des charges. Zones, délai, prix de la livraison et horaires confirmés le 24 décembre 2026. Les échanges attendent Gnagna : vides, donc cachés. */

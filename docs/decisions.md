@@ -103,3 +103,12 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Une page, un fichier** : `apps/web/src/shop/cadre/pages.ts`. La première visite ne charge que la page demandée ; les autres suivent deux secondes après, pour rester ouvertes sans réseau. Le serveur annonce le fichier de la page grâce à la liste de Vite (`dist/.vite/manifest.json`). Une nouvelle page s'ajoute aux deux endroits.
 - **Motion** : seulement pour les panneaux, le panier, les messages et l'admin. Le reste de la boutique s'anime en CSS, ou avec `animate()` du navigateur. Ne l'importe pas ailleurs dans la boutique : il reviendrait dans le premier fichier. `useReduit()` remplace son `useReducedMotion()`.
 - **« Aller au contenu »** est dans `index.html`, pas dans la boutique : un appui sur Tab avant l'arrivée du JavaScript était perdu.
+
+## À porter à deux, décidé le 25 décembre 2026
+
+- **Rangement** : les duos sont dans `site_settings.accueil.aDeux`, donc sans migration. Une base d'avant n'a aucun duo : la section reste cachée jusqu'à ce que la vendeuse en ajoute un.
+- **La règle** qui montre ou cache un duo est dans `packages/shared/src/duos.ts`, et nulle part ailleurs. Le serveur, l'admin et les données d'exemple s'en servent.
+- **La place d'un bouton +** est en pour cent de la photo entière, pas du cadre : il reste sur la tenue à toutes les largeurs. `apps/web/src/ui/pointSurPhoto.ts` fait le calcul dans les deux sens. Changer le cadrage de la photo se fait là.
+- **Une autre photo** remet les boutons à leur place de départ. L'admin montre la photo cadrée comme au téléphone.
+- **Un seul duo visible** : son nom s'écrit en titre, sans bouton à toucher.
+- **Réglages publics** : `GET /api/settings` ne donne pas les duos, pour ne pas dévoiler ceux qui sont cachés.

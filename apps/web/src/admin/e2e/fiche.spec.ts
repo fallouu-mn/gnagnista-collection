@@ -239,3 +239,18 @@ test('des changements non enregistrés reviennent, et peuvent s’oublier', asyn
   await bouton(page, 'Infos').click();
   await expect(page.getByLabel('Prix (FCFA)')).toHaveValue('15000');
 });
+
+test('« Compléter la tenue » : la vendeuse choisit les articles, et la fiche les montre', async ({ page }) => {
+  await ouvrir(page, '/admin/produits/ex-awa/modifier?etape=infos', (e) => { e.produits.find((p) => p.id === 'ex-awa')!.lies = []; });
+  await page.getByText('Matière et tenue complète').click();
+  const choix = page.getByRole('group', { name: 'Compléter la tenue' });
+  await choix.getByRole('button', { name: 'Ensemble Mame cacao' }).click();
+  await choix.getByRole('button', { name: 'Ensemble Mame jaune' }).click();
+  await expect(choix.getByRole('button', { name: 'Robe Awa léopard' })).toHaveCount(0);
+  await verifierEcran(page);
+  await bouton(page, 'Enregistrer').click();
+  await toastDit(page, 'Robe Awa léopard est à jour');
+  expect((await produitGarde(page, 'Robe Awa léopard')).lies).toEqual(['ex-marron', 'ex-jaune']);
+  await page.goto('/produit/robe-awa-leopard');
+  await expect(page.getByRole('heading', { name: 'Compléter la tenue' }).locator('..').getByRole('link')).toContainText(['Ensemble Mame cacao', 'Ensemble Mame jaune']);
+});

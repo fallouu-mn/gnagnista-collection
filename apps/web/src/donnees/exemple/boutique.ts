@@ -1,5 +1,5 @@
 import {
-  detailTaille, lienWhatsApp, messageCommande, NouvelleCommandeSchema, optionPaiement, type PanierCorrige, prixActif, type ProduitAdmin, type ProduitCarte, promoActive,
+  detailTaille, lienWhatsApp, messageCommande, montrerADeux, NouvelleCommandeSchema, optionPaiement, type PanierCorrige, prixActif, type ProduitAdmin, type ProduitCarte, promoActive,
   reference, total,
 } from '@gnagnista/shared';
 import { versCarte, versDetail } from '@gnagnista/shared/exemples';
@@ -99,10 +99,16 @@ export const boutiqueExemple: ApiBoutique = {
 
   reglages: () => attendre(() => {
     const r = lire().reglages;
+    const { videos, phrases } = r.accueil;
     return {
       whatsapp: r.numeroWhatsapp, reseaux: { tiktok: r.tiktok, snapchat: r.snapchat },
-      retrait: r.apropos.retrait && r.apropos.ville ? { ville: r.apropos.ville } : null, accueil: r.accueil, apropos: r.apropos,
+      retrait: r.apropos.retrait && r.apropos.ville ? { ville: r.apropos.ville } : null, accueil: { videos, phrases }, apropos: r.apropos,
     };
+  }),
+
+  aDeux: () => attendre(() => {
+    const e = lire();
+    return montrerADeux(e.reglages.accueil.aDeux, enLigne(e).map((p) => versCarte(p, e.categories, e.reglages.seuilStock)));
   }),
 
   avis: () => attendre(() => lire().avis.filter((a) => a.publie).map(({ id, nom, message }) => ({ id, nom, message }))),

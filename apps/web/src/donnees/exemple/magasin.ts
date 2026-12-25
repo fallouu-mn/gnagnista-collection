@@ -16,7 +16,7 @@ export interface CommandeGardee extends CommandeAdmin {
 export interface VenteGardee { id: string; produitId: string; varianteId: string; nom: string; taille: string; couleur: string; promo: boolean; prixUnitaire: number; creeLe: string }
 
 export interface Etat {
-  v: 2;
+  v: 3;
   produits: ProduitAdmin[];
   categories: Omit<CategorieAdmin, 'nombre'>[];
   reglages: ReglagesAdmin;
@@ -59,7 +59,7 @@ function commandesDepart(produits: ProduitAdmin[]): CommandeGardee[] {
 function depart(): Etat {
   const produits = produitsExemple();
   return {
-    v: 2, produits, categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: commandesDepart(produits),
+    v: 3, produits, categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: commandesDepart(produits),
     avis: CLIENTES_A_CONTACTER.map((nom, i) => ({ id: `avis-${i + 1}`, nom, message: '', commandeId: null, accord: false, publie: false })),
     ventes: [], alertesLues: [], connectee: null, prochainNumero: 42,
   };
@@ -76,7 +76,7 @@ export function lire(): Readonly<Etat> {
   if (etat) return etat;
   try {
     const lu = JSON.parse(localStorage.getItem(CLE) ?? 'null') as Etat | null;
-    if (lu?.v === 2) return (etat = lu);
+    if (lu?.v === 3) return (etat = lu);
   } catch { /* illisible : on repart du début */ }
   return (etat = depart());
 }

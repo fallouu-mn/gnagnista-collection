@@ -245,9 +245,10 @@ export const adminExemple: ApiAdmin = {
   }),
 
   reglages: () => voir((e) => e.reglages),
-  modifierReglages: ({ motDePasse, ...r }) => changer((e) => {
+  modifierReglages: ({ motDePasse, accueil, ...r }) => changer((e) => {
     if (REGLAGES_PROTEGES.some((c) => r[c] !== undefined) && motDePasseFaux(motDePasse)) throw refus('Mot de passe incorrect.', { motDePasse: 'Mot de passe incorrect.' });
     Object.assign(e.reglages, Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)));
+    if (accueil) e.reglages.accueil = { ...accueil, aDeux: accueil.aDeux ?? e.reglages.accueil.aDeux };
     return e.reglages;
   }),
 

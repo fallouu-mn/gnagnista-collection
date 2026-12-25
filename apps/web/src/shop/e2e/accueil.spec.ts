@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { avecEtat, expect, sansDebordement, surTelephone, test } from './outils';
+import { avecEtat, expect, sansDebordement, surTelephone, test, vider } from './outils';
 
 /** Le rideau dure 1,8 s. Un PC occupé peut le ralentir. */
 const LEVEE = { timeout: 10_000 };
@@ -127,21 +127,64 @@ test('les vidéos s’enchaînent : au doigt sur téléphone, au clic ensuite', 
   }
 });
 
+const section = (page: Page) => page.locator('section', { has: page.getByRole('heading', { name: 'À porter à deux' }) });
+
 test('le duo change, et ses points mènent aux fiches', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Ensemble Mame jaune' }).click();
+  await page.getByRole('button', { name: 'Jaune et cacao' }).click();
   await expect(page.getByRole('link', { name: 'Voir Ensemble Sira rouge' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Voir Ensemble Mame cacao' }).click();
   await expect(page).toHaveURL('/produit/ensemble-mame-cacao');
 });
 
-test('« À porter à deux » suit « Compléter la tenue » : sans articles reliés, ou s’ils sont épuisés, la section n’existe pas', async ({ page }) => {
-  await avecEtat(page, (e) => { e.produits.forEach((p) => { p.lies = p.id === 'ex-awa' ? ['ex-marron'] : []; }); e.produits.find((p) => p.id === 'ex-marron')!.variantes.forEach((v) => { v.stock = 0; }); });
+test('avec la photo des deux tenues, chaque bouton reste à la place choisie sur la photo', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Derrière la collection' })).toBeAttached();
-  await page.waitForLoadState('networkidle');
-  await expect(page.getByRole('heading', { name: 'À porter à deux' })).toHaveCount(0);
+  const bouton = section(page).getByRole('link', { name: 'Voir Ensemble Sira marine' });
+  await bouton.scrollIntoViewIfNeeded();
+  await expect(bouton).toBeVisible();
+  // La place du bouton, relue sur l'image telle qu'elle est coupée à l'écran : 70 % et 40 % de la photo entière.
+  await expect.poll(() => bouton.evaluate((e) => {
+    const i = e.parentElement!.querySelector('img')!;
+    const [b, c] = [e.getBoundingClientRect(), i.getBoundingClientRect()];
+    const k = Math.max(c.width / i.naturalWidth, c.height / i.naturalHeight);
+    const [l, h] = [i.naturalWidth * k, i.naturalHeight * k];
+    return [Math.round(((b.left + b.width / 2 - c.left - (c.width - l) / 2) / l) * 100), Math.round(((b.top + b.height / 2 - c.top - (c.height - h) * 0.2) / h) * 100)];
+  })).toEqual([70, 40]);
+  await sansDebordement(page);
 });
+
+test('sans photo du duo, les deux photos sont entières et côte à côte', async ({ page }) => {
+  await avecEtat(page, (e) => { const a = e.reglages.accueil.aDeux; a.titre = 'Deux belles tenues pour deux grandes amies'; a.phrase = ''; a.duos = [{ ...a.duos[0]!, photo: null, points: null }]; });
+  await page.goto('/');
+  const partie = page.locator('section', { has: page.getByRole('heading', { name: 'Deux belles tenues pour deux grandes amies' }) });
+  await expect(partie.getByText('Rouge et marine')).toBeVisible();
+  const cadre = (await partie.boundingBox())!;
+  const [rouge, marine] = [(await partie.getByRole('img', { name: 'Ensemble Sira rouge' }).boundingBox())!, (await partie.getByRole('img', { name: 'Ensemble Sira marine' }).boundingBox())!];
+  for (const r of [rouge, marine]) {
+    expect(r.width / r.height).toBeCloseTo(0.75, 1);
+    expect(r.x).toBeGreaterThanOrEqual(cadre.x);
+    expect(r.y).toBeGreaterThanOrEqual(cadre.y);
+  }
+  expect(marine.x).toBeGreaterThan(rouge.x + rouge.width);
+  expect(marine.x + marine.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await sansDebordement(page);
+  await partie.getByRole('link', { name: 'Voir Ensemble Sira marine' }).click();
+  await expect(page).toHaveURL('/produit/ensemble-sira-marine');
+});
+
+for (const [cas, changer] of [
+  ['si l’interrupteur est éteint', (e) => { e.reglages.accueil.aDeux.visible = false; }],
+  ['sans duo, même avec « Compléter la tenue »', (e) => { e.reglages.accueil.aDeux.duos = []; }],
+  ['si un article de chaque duo est vendu ou masqué', (e) => { vider(e, 'ex-marine'); e.produits.find((p) => p.id === 'ex-jaune')!.statut = 'MASQUE'; }],
+] as [string, Parameters<typeof avecEtat>[1]][]) {
+  test(`« À porter à deux » n’existe pas ${cas}`, async ({ page }) => {
+    await avecEtat(page, changer);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Derrière la collection' })).toBeAttached();
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('heading', { name: 'À porter à deux' })).toHaveCount(0);
+  });
+}
 
 test('une nouveauté s’ouvre, et au retour sa photo n’est plus derrière un rideau', async ({ page }) => {
   await page.goto('/');
