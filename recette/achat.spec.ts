@@ -70,7 +70,7 @@ test('« Vendu », commande livrée, ventes du jour, puis cliente effacée', asy
   await bouton('Confirmer').click();
   await vendeuse.toast('le stock a baissé');
   await v.goto(`/admin/produits/${robe.id}`);
-  await v.getByRole('button', { name: 'Vendu : une pièce en moins, taille S' }).click();
+  await v.getByRole('button', { name: 'Vendu : une pièce en moins, taille M' }).click();
   await vendeuse.toast('Vendu à 15 000 FCFA');
   const apres = await lire();
   expect([apres.total - avant.total, apres.site.commandes - avant.site.commandes, apres.horsSite.total - avant.horsSite.total]).toEqual([30000, 1, 15000]);

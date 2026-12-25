@@ -5,7 +5,7 @@ const enMois = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', month: 'long'
 /** À lire après « 3 pièces vendues ». */
 export function nomPeriode({ periode, debut }: Pick<Ventes, 'periode' | 'debut'>): string {
   if (periode === 'jour') return 'aujourd’hui';
-  if (periode === 'semaine') return 'sur 7 jours';
+  if (periode === 'semaine') return 'sur 7\u00a0jours';
   return `en ${enMois.format(new Date(`${debut}T12:00:00Z`))}`;
 }
 
