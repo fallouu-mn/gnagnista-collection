@@ -42,12 +42,12 @@ test('au retour de WhatsApp, elle dit si le message est parti, et la vendeuse le
   // Elle revient sans avoir envoyé : la même commande repart.
   await page.goBack();
   const question = page.getByRole('dialog', { name: 'Avez-vous envoyé votre message ?' });
-  await question.getByRole('link', { name: 'Renvoyer le message' }).click();
+  await question.getByRole('link', { name: 'Envoyer le message' }).click();
   await page.waitForURL('https://wa.me/**');
   expect(messageOuvert(page)).toContain(`*Commande ${reference}*`);
   await page.goBack();
   await question.getByRole('button', { name: 'Oui, c’est envoyé' }).click();
-  await expect(toast(page)).toContainText('C’est noté, merci !');
+  await expect(page.getByRole('dialog', { name: `Merci ${prenom} !` })).toContainText(reference);
   expect((await vendeuse.commandes(prenom)).map((c) => [c.reference, c.envoiConfirme])).toEqual([[reference, true]]);
   await v.reload();
   await expect(v.getByRole('link', { name: 'Écrire à la cliente' })).toBeVisible();

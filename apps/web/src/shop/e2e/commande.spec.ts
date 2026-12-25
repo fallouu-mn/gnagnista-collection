@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { avecEtat, expect, ouvrirPanier, sansDebordement, test } from './outils';
+import { avecEtat, expect, ouvrirPanier, sansDebordement, surTelephone, test } from './outils';
 
 const LIGNES = [{ slug: 'ensemble-sira-rouge', varianteId: 'ex-rouge-m', quantite: 2 }, { slug: 'robe-awa-leopard', varianteId: 'ex-awa-m', quantite: 1 }];
 
@@ -96,7 +96,7 @@ for (const { moyen, titre, aide } of [{ moyen: 'Wave', titre: 'Paiement par Wave
 
 const commandes = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('gc-exemple')!).commandes as { reference: string; statut: string; envoiConfirme: boolean }[]).filter((c) => c.reference >= 'GNA-0042').map((c) => [c.reference, c.statut, c.envoiConfirme]));
 
-test('au retour de WhatsApp : la question revient jusqu’à la réponse, et « Renvoyer » garde la même commande', async ({ page }) => {
+test('au retour de WhatsApp : la question revient jusqu’à la réponse, et « Envoyer le message » garde la même commande, puis vient le merci', async ({ page }) => {
   await page.goto('/boutique');
   await jusquAuPaiement(page);
   await tiroir(page).getByRole('button', { name: /Commander sur WhatsApp/ }).click();
@@ -104,9 +104,12 @@ test('au retour de WhatsApp : la question revient jusqu’à la réponse, et « 
   const premier = messageOuvert(page);
   await page.goBack();
   const question = page.getByRole('dialog', { name: 'Avez-vous envoyé votre message ?' });
-  for (const role of ['button', 'link'] as const) await expect(question.getByRole(role, { name: role === 'button' ? 'Oui, c’est envoyé' : 'Renvoyer le message' })).toBeInViewport({ ratio: 1 });
+  for (const role of ['button', 'link'] as const) await expect(question.getByRole(role, { name: role === 'button' ? 'Oui, c’est envoyé' : 'Envoyer le message' })).toBeInViewport({ ratio: 1 });
+  // L'action principale reste l'envoi, et rien ne remercie avant sa réponse.
+  await expect(question.getByRole('link', { name: 'Envoyer le message' })).toHaveCSS('background-color', 'rgb(216, 17, 89)');
+  await expect(page.getByText(/Merci/)).toHaveCount(0);
   await sansDebordement(page);
-  await question.getByRole('link', { name: 'Renvoyer le message' }).click();
+  await question.getByRole('link', { name: 'Envoyer le message' }).click();
   await page.waitForURL('https://wa.me/**');
   expect(messageOuvert(page)).toBe(premier);
   await page.goBack();
@@ -116,9 +119,18 @@ test('au retour de WhatsApp : la question revient jusqu’à la réponse, et « 
   await expect(question).toBeVisible();
   expect(await commandes(page)).toEqual([['GNA-0042', 'NOUVELLE', false]]);
   await question.getByRole('button', { name: 'Oui, c’est envoyé' }).click();
-  await expect(page.getByRole('status', { name: 'Messages' })).toContainText('Gnagna vous répond sur WhatsApp');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const merci = page.getByRole('dialog', { name: 'Merci Fatou !' });
+  await expect(merci).toContainText('Commande GNA-0042');
+  await expect(merci.getByRole('listitem')).toHaveText([/Gnagna vous répond/, /Elle prépare votre commande/, /Le livreur vous appelle/]);
+  await expect(merci.getByRole('group', { name: 'Merci Fatou !' })).toBeFocused();
+  // Le ruban et la couronne : une seule fois, en moins de 1,5 seconde.
+  const fin = await merci.locator('.dessin').evaluate((d) => Math.max(...d.getAnimations({ subtree: true }).map((a) => Number(a.effect!.getComputedTiming().endTime))));
+  expect(fin).toBeLessThan(1500);
+  if (surTelephone(page)) await expect(merci.getByRole('button', { name: 'Continuer' })).toBeInViewport({ ratio: 1 });
+  await sansDebordement(page);
   expect(await commandes(page)).toEqual([['GNA-0042', 'NOUVELLE', true]]);
+  await merci.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.waitForTimeout(600);
@@ -189,6 +201,11 @@ test('un champ oublié est signalé sous le champ, et rien ne part', async ({ pa
   await tiroir(page).getByRole('button', { name: /Commander sur WhatsApp/ }).click();
   await page.waitForURL('https://wa.me/**');
   expect(messageOuvert(page)).toContain('Prénom : Awa\nTéléphone : +33 6 12 34 56 78\nRetrait sur place, à Thiaroye');
+  await page.goBack();
+  await page.getByRole('button', { name: 'Oui, c’est envoyé' }).click();
+  const merci = page.getByRole('dialog', { name: 'Merci Awa !' });
+  await expect(merci.getByRole('listitem').last()).toHaveText(/Vous venez la chercher.*Sur place, à Thiaroye\./);
+  await expect(merci).not.toContainText('livreur');
 });
 
 test('le téléphone : clavier de chiffres, +221 par défaut, autres pays acceptés', async ({ page }) => {
@@ -265,6 +282,12 @@ test('tout le parcours se fait au clavier seul', async ({ page }) => {
   await touche(/^Commander sur WhatsApp/);
   await page.waitForURL('https://wa.me/**');
   expect(messageOuvert(page)).toContain('Robe Awa léopard, taille L');
+  await page.goBack();
+  await expect(page.getByRole('dialog', { name: 'Avez-vous envoyé votre message ?' })).toBeVisible();
+  await touche('Oui, c’est envoyé');
+  await expect(page.getByRole('dialog', { name: 'Merci Fatou !' })).toBeVisible();
+  await touche('Continuer');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('avec les animations réduites, la commande va jusqu’au bout', async ({ page }) => {
@@ -274,4 +297,11 @@ test('avec les animations réduites, la commande va jusqu’au bout', async ({ p
   await tiroir(page).getByRole('button', { name: 'Payer avec Wave' }).click();
   await page.getByRole('button', { name: 'J’ai payé, envoyer ma capture' }).click();
   await page.waitForURL('https://wa.me/**');
+  await page.goBack();
+  await page.getByRole('button', { name: 'Oui, c’est envoyé' }).click();
+  const merci = page.getByRole('dialog', { name: 'Merci Fatou !' });
+  await expect(merci).toContainText('après avoir vérifié votre paiement');
+  // Rien ne bouge, et tout est à sa place : ruban noué, couronne posée, texte lisible.
+  expect(await merci.locator('.dessin, .suit').evaluateAll((e) => e.flatMap((x) => x.getAnimations({ subtree: true })).length)).toBe(0);
+  await expect(merci.locator('.suit')).toHaveCSS('opacity', '1');
 });

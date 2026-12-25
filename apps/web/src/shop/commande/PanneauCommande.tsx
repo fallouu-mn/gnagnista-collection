@@ -3,13 +3,15 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tan
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { boutique } from '../../donnees/boutique';
 import { ErreurAffichable } from '../../donnees/transport';
-import { Bouton, BoutonExterne, cite, classes, LogoPaiement, Panneau, toast } from '../../ui';
+import { Bouton, BoutonExterne, cite, classes, LogoPaiement, Panneau } from '../../ui';
 import { useRideau } from '../cadre/etatRideau';
-import { useReglages } from '../outils';
 import { ouvrirPanier, retirerCommandees } from '../panier/store';
 import { noter } from '../visites/visites';
-import { messageDuLien, morceaux } from './changements';
-import { allerA, aRappeler, type CommandeEnCours, fermerPanneau, garderCommande, ouvrirPanneau, useCommande, useVue } from './store';
+import { Bulle } from './Bulle';
+import { messageDuLien } from './changements';
+import { Merci, titreMerci } from './Merci';
+import { Pas } from './Pas';
+import { allerA, aRappeler, type CommandeEnCours, fermerPanneau, garderCommande, ouvrirPanneau, useCommande, useVendeuse, useVue } from './store';
 import { cleCommande } from './useCommander';
 
 /** Payer, faire la capture, l'envoyer, puis dire si le message est parti. Le panneau revient tout seul après un rechargement. */
@@ -17,6 +19,7 @@ export function PanneauCommande() {
   const rideau = useRideau((s) => s.etat);
   const commande = useCommande((s) => s.commande);
   const ouvert = useVue((s) => s.panneau);
+  const merci = useVue((s) => s.merci);
   useEffect(() => {
     if (rideau !== 'fini') return;
     const { commande: gardee } = useCommande.getState();
@@ -31,15 +34,13 @@ export function PanneauCommande() {
   const issue = issueDe(suivi);
   const prete = commande?.etape === 'PRETE';
   const question = prete && !issue;
-  const titre = !commande ? 'Commande' : question ? 'Avez-vous envoyé votre message ?' : issue && prete ? FINI[issue] : `Paiement par ${commande.moyen ? NOM_MOYEN[commande.moyen] : 'téléphone'}`;
+  const titre = merci ? titreMerci(merci) : !commande ? 'Commande' : question ? 'Avez-vous envoyé votre message ?' : issue && prete ? FINI[issue] : `Paiement par ${commande.moyen ? NOM_MOYEN[commande.moyen] : 'téléphone'}`;
   return (
-    <Panneau ouvert={ouvert && !!commande} fermer={fermerPanneau} titre={titre} titreCache={!question} forme="feuille">
-      {commande && (issue ? <Issue commande={commande} issue={issue} /> : prete ? <Prete commande={commande} /> : <APayer key={commande.reference} commande={commande} suivi={suivi} />)}
+    <Panneau ouvert={ouvert && (!!commande || !!merci)} fermer={fermerPanneau} titre={titre} titreCache={!question} forme="feuille">
+      {merci ? <Merci commande={merci} fermer={fermerPanneau} /> : commande && (issue ? <Issue commande={commande} issue={issue} /> : prete ? <Prete commande={commande} /> : <APayer key={commande.reference} commande={commande} suivi={suivi} />)}
     </Panneau>
   );
 }
-
-const usePrenom = () => useReglages()?.apropos.nom.split(' ')[0] || 'La vendeuse';
 
 type Suivi = UseQueryResult<CommandeSuivie>;
 type Fin = 'ANNULEE' | 'CONFIRMEE';
@@ -52,7 +53,7 @@ function issueDe({ data, error }: Suivi): Fin | null {
 }
 
 function Issue({ commande: c, issue }: { commande: CommandeEnCours; issue: Fin }) {
-  const prenom = usePrenom();
+  const prenom = useVendeuse();
   const oublier = () => { fermerPanneau(); garderCommande(null); };
   if (issue === 'CONFIRMEE') {
     return <Finie titre={FINI.CONFIRMEE} bouton="Fermer" faire={() => { if (c.etape === 'A_PAYER') retirerCommandees(c.lignes); oublier(); }}>{c.moyen ? `Le paiement de la commande ${c.reference} est bien arrivé. Merci !` : `${prenom} a confirmé votre commande ${c.reference}. Merci !`}</Finie>;
@@ -62,17 +63,16 @@ function Issue({ commande: c, issue }: { commande: CommandeEnCours; issue: Fin }
   return <Finie titre={FINI.ANNULEE} bouton="Voir mon panier" faire={() => { oublier(); allerA('panier'); ouvrirPanier(); }}>La commande {c.reference} n’attend plus de paiement. Votre panier est toujours là.</Finie>;
 }
 
-/** WhatsApp ne dit pas au site si le message est parti : on le demande. « Renvoyer » rouvre la même commande. */
+/** WhatsApp ne dit pas au site si le message est parti : on le demande. « Envoyer le message » reste l'action principale, et rouvre la même commande. */
 function Prete({ commande: c }: { commande: CommandeEnCours }) {
-  const prenom = usePrenom();
+  const prenom = useVendeuse();
   const envoye = useMutation({
     mutationFn: () => boutique.confirmerEnvoi(c.reference, c.jeton),
     // Sans réseau, on le dit tout de suite au lieu d'attendre en silence.
     networkMode: 'always',
     onSuccess: () => {
-      fermerPanneau();
+      useVue.setState({ merci: c });
       garderCommande(null);
-      toast({ texte: 'C’est noté, merci !', detail: `${prenom} vous répond sur WhatsApp` });
     },
   });
   return (
@@ -83,20 +83,11 @@ function Prete({ commande: c }: { commande: CommandeEnCours }) {
           : `Votre commande ${c.reference} est prête dans WhatsApp. Rien ne part tant que vous n’appuyez pas sur Envoyer.`}
       </p>
       {envoye.error && <p role="alert" className="font-semibold text-erreur">{envoye.error.message}</p>}
-      <Bouton large enCours={envoye.isPending} onClick={() => envoye.mutate()}>Oui, c’est envoyé</Bouton>
-      {c.whatsappUrl && (
-        <>
-          <BoutonExterne href={c.whatsappUrl} variante="contour" large>Renvoyer le message</BoutonExterne>
-          <Bulle message={messageDuLien(c.whatsappUrl)} className="mt-3" />
-        </>
-      )}
+      {c.whatsappUrl && <BoutonExterne href={c.whatsappUrl} large>Envoyer le message</BoutonExterne>}
+      <Bouton variante="contour" large enCours={envoye.isPending} onClick={() => envoye.mutate()}>Oui, c’est envoyé</Bouton>
+      {c.whatsappUrl && <Bulle message={messageDuLien(c.whatsappUrl)} className="mt-3" />}
     </div>
   );
-}
-
-/** Le message tel que WhatsApp l'affichera. */
-export function Bulle({ message, className }: { message: string; className?: string }) {
-  return <div className={classes('rounded-[18px_4px_18px_18px] bg-bulle px-[22px] py-5 text-[15.5px] leading-normal wrap-anywhere whitespace-pre-line', className)}>{morceaux(message).map((m, i) => (m.gras ? <b key={i}>{m.texte}</b> : m.texte))}</div>;
 }
 
 function APayer({ commande: c, suivi: { data, error, refetch } }: { commande: CommandeEnCours; suivi: Suivi }) {
@@ -171,16 +162,6 @@ function ACopier({ nom, valeur, copie }: { nom: string; valeur: string; copie: s
       <span>{nom}</span><b className="select-all">{valeur}</b>
       <button type="button" onClick={copier} aria-label={`${etat} : ${nom.toLowerCase()}`} aria-live="polite" className="min-h-touche px-2 font-bold text-vif">{etat}</button>
     </div>
-  );
-}
-
-function Pas({ numero, titre, dernier, children }: { numero: number; titre: string; dernier?: boolean; children: ReactNode }) {
-  return (
-    <li className={classes('relative pb-[18px] pl-12', !dernier && 'after:absolute after:top-[34px] after:bottom-1 after:left-[15px] after:w-0.5 after:bg-tendre')}>
-      <span aria-hidden="true" className="absolute -top-0.5 left-0 grid size-8 place-items-center rounded-full bg-noir font-bold text-blanc">{numero}</span>
-      <b className="block text-lg">{titre}</b>
-      <div className="text-doux">{children}</div>
-    </li>
   );
 }
 

@@ -1,6 +1,6 @@
 import { messageCommande, type Reglages } from '@gnagnista/shared';
 import { minuscule } from '../apropos/textesApropos';
-import { Bulle } from '../commande/PanneauCommande';
+import { Bulle } from '../commande/Bulle';
 import { Titre } from '../composants/Titre';
 import { Noeud } from '../ruban/Ruban';
 import { useNouveautes } from './Nouveautes';

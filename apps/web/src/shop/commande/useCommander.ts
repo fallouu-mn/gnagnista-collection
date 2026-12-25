@@ -24,8 +24,8 @@ export function useCommander() {
       const corps: NouvelleCommande = infos.mode === 'RETRAIT' ? { ...base, mode: 'RETRAIT' } : { ...base, mode: 'LIVRAISON', quartier: infos.quartier.trim() };
       return { lignes, creee: await boutique.creerCommande(corps) };
     },
-    onSuccess: ({ lignes, creee: c }, { moyen }) => {
-      const commande: CommandeEnCours = { reference: c.reference, jeton: c.jeton, moyen, etape: c.paiement ? 'A_PAYER' : 'PRETE', whatsappUrl: c.whatsappUrl, lignes, creeLe: Date.now() };
+    onSuccess: ({ lignes, creee: c }, { moyen, infos }) => {
+      const commande: CommandeEnCours = { reference: c.reference, jeton: c.jeton, moyen, etape: c.paiement ? 'A_PAYER' : 'PRETE', whatsappUrl: c.whatsappUrl, lignes, creeLe: Date.now(), prenom: infos.prenom.trim(), mode: infos.mode };
       if (c.paiement) cache.setQueryData(cleCommande(c.reference), { reference: c.reference, statut: 'PAIEMENT_ATTENDU', total: c.total, paiement: c.paiement });
       else retirerCommandees(lignes);
       garderCommande(commande);
