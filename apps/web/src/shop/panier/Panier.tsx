@@ -65,7 +65,7 @@ function Pied() {
   const suivant = () => { useVue.setState({ avertissement: null, notes: {} }); allerA('infos'); };
   return (
     <div className="grid gap-3.5">
-      <div className="flex items-baseline justify-between"><span>Total, hors livraison</span><Total montant={total} /></div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4"><span>Total, hors livraison</span><Total montant={total} /></div>
       <Bouton large disabled={total === 0} onClick={suivant}>Commander sur WhatsApp</Bouton>
     </div>
   );

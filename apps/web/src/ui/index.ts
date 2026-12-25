@@ -13,4 +13,5 @@ export { Panneau } from './Panneau';
 export { GroupePuces, Puce } from './Puce';
 export { fermerToast, type MessageToast, toast } from './toast';
 export { Toasts } from './Toasts';
+export { useCharge } from './useCharge';
 export { useReduit } from './useReduit';

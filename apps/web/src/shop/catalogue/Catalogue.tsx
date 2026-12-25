@@ -1,17 +1,16 @@
 import type { PageProduits } from '@gnagnista/shared';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { requetes } from '../../donnees/requetes';
-import { Bouton, BoutonLien, DOUX, EcranErreur, GroupePuces, Puce } from '../../ui';
+import { Bouton, BoutonLien, EcranErreur, GroupePuces, Puce, classes, useCharge } from '../../ui';
 import { CarteProduit } from '../composants/CarteProduit';
-import { DessinPanier, DessinRecherche, PageVide } from '../dessins/Dessins';
 import { Titre } from '../composants/Titre';
+import { DessinPanier, DessinRecherche, PageVide } from '../dessins/Dessins';
 import { noter, noterRecherche } from '../visites/visites';
 import { avecFiltre, type CleFiltre, lireFiltres, NOM_FILTRE, nombreActifs } from './filtres';
-import { PanneauFiltres } from './PanneauFiltres';
 import { Recherche } from './Recherche';
+import { useGlisse } from './useGlisse';
 
 const GRILLE = 'grid grid-cols-2 gap-x-2.5 gap-y-[26px] min-[861px]:grid-cols-3 min-[861px]:gap-x-4 min-[861px]:gap-y-[34px]';
 
@@ -26,11 +25,13 @@ const assembler = (pages: UseQueryResult<PageProduits>[]) => {
   };
 };
 
+const chargerFiltres = () => import('./PanneauFiltres');
+
 /** /boutique et /promos : la même page, avec ou sans les seuls articles en promo. */
-export function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
+function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
   const [adresse, setAdresse] = useSearchParams();
   const [panneau, setPanneau] = useState(false);
-  const reduit = useReducedMotion();
+  const Filtres = useCharge(chargerFiltres, panneau)?.PanneauFiltres;
   const filtres = lireFiltres(adresse);
   const { pages, ...criteres } = filtres;
   const base = { ...criteres, ...(promo && { promo: true }) };
@@ -53,16 +54,27 @@ export function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
   const actifs = nombreActifs(filtres);
   const categorie = categories?.find((c) => c.slug === filtres.categorie);
   const { produits, total, premiere } = liste;
+  const grille = useRef<HTMLUListElement>(null);
+  useGlisse(grille, produits.map((p) => p.id).join());
+
+  // Au téléphone, une catégorie choisie par l'adresse se voit dans la ligne.
+  const choix = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const active = choix.current?.querySelector('[aria-pressed=true]');
+    const ligne = active?.parentElement;
+    if (ligne) ligne.scrollLeft += active.getBoundingClientRect().left - ligne.getBoundingClientRect().left - 24;
+  }, [filtres.categorie, categories]);
 
   return (
-    <section className="page min-h-svh pt-[calc(12px+clamp(34px,5vw,70px))] pb-[90px] tablette:pt-[clamp(34px,5vw,70px)]">
+    <section className="page min-h-svh pt-7 pb-[90px] tablette:pt-[clamp(34px,5vw,70px)]">
       <title>{`${categorie ? categorie.nom : titre} | Gnagnista Collection`}</title>
       <Titre niveau="h1" lignes={[titre]} className="text-geant" />
-      <div className="mt-[30px] mb-[34px] flex flex-wrap items-center gap-x-7 gap-y-3">
+      <div className="mt-4 mb-5 flex flex-wrap items-center gap-x-7 gap-y-3 tablette:mt-[30px] tablette:mb-[34px]">
         <Recherche valeur={filtres.q ?? ''} chercher={(t) => changer('q', t || null)} />
-        <div className="flex flex-wrap gap-2.5">
+        {/* Au téléphone, une seule ligne : les catégories glissent, « Filtrer » reste au bout. */}
+        <div ref={choix} className="flex min-w-0 items-center gap-3.5 max-tablette:w-full tablette:flex-wrap tablette:gap-2.5">
           {!promo && categories && (
-            <GroupePuces nom="Catégories">
+            <GroupePuces nom="Catégories" className="une-ligne min-w-0 max-tablette:flex-1">
               <Puce active={!filtres.categorie} onClick={() => changer('categorie', null)}>Tout</Puce>
               {categories.map((c) => (
                 <Puce key={c.id} active={c.slug === filtres.categorie} onClick={() => changer('categorie', c.slug)}>{c.nom}{c.nombre === 0 && <small className="ml-1.5 text-[13px] font-normal">Bientôt</small>}</Puce>
@@ -71,11 +83,11 @@ export function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
           )}
           {/* La place des boutons est prise dès le départ : la grille ne descend pas quand ils arrivent. */}
           {!promo && categoriesEnAttente && (
-            <div aria-hidden="true" className="flex flex-wrap gap-2.5">
-              {['w-[68px]', 'w-[118px]', 'w-[88px]', 'w-[136px]'].map((largeur) => <span key={largeur} className={`h-touche rounded-full bg-voile ${largeur}`} />)}
+            <div aria-hidden="true" className="flex min-w-0 gap-2.5 max-tablette:flex-1 max-tablette:overflow-clip tablette:flex-wrap">
+              {['w-[68px]', 'w-[118px]', 'w-[88px]', 'w-[136px]'].map((largeur) => <span key={largeur} className={`h-touche flex-none rounded-full bg-voile ${largeur}`} />)}
             </div>
           )}
-          <button type="button" onClick={() => setPanneau(true)} className="min-h-touche px-1 font-semibold underline decoration-ruban decoration-3 underline-offset-7">Filtrer et trier{actifs > 0 && ` (${actifs})`}</button>
+          <button type="button" onClick={() => setPanneau(true)} className="min-h-touche flex-none px-1 font-semibold underline decoration-ruban decoration-3 underline-offset-7">Filtrer<span className="max-tablette:sr-only"> et trier</span>{actifs > 0 && ` (${actifs})`}</button>
         </div>
       </div>
 
@@ -84,14 +96,8 @@ export function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
         : premiere.isError ? <EcranErreur message={premiere.error.message} reessayer={() => void premiere.refetch()} />
           : produits.length === 0 ? <Vide promo={promo} filtre={adresse.size > 0} categorie={categorie?.nombre === 0 ? categorie.nom : undefined} effacer={effacer} />
             : (
-              <ul className={GRILLE}>
-                <AnimatePresence initial={false}>
-                  {produits.map((p, i) => (
-                    <motion.li key={p.id} layout="position" initial={reduit ? false : { y: 60, clipPath: 'inset(100% 0 0)' }} animate={{ y: 0, clipPath: 'inset(0% 0 0)' }} transition={{ duration: 0.45, ease: DOUX }}>
-                      <CarteProduit produit={p} tot={i < 4} />
-                    </motion.li>
-                  ))}
-                </AnimatePresence>
+              <ul ref={grille} className={classes('relative', GRILLE)}>
+                {produits.map((p, i) => <li key={p.id} data-cle={p.id}><CarteProduit produit={p} tot={i < 4} /></li>)}
               </ul>
             )}
       {(liste.pages > pages || liste.suiteEnCours || liste.suiteRatee) && (
@@ -100,10 +106,13 @@ export function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
           <Bouton variante="contour" enCours={liste.suiteEnCours} onClick={() => (liste.suiteRatee ? void liste.suiteRatee.refetch() : changer('page', String(pages + 1)))}>{liste.suiteRatee ? 'Réessayer' : 'Voir plus d’articles'}</Bouton>
         </div>
       )}
-      <PanneauFiltres ouvert={panneau} fermer={() => setPanneau(false)} filtres={filtres} changer={changer} effacer={effacer} total={total} />
+      {Filtres && <Filtres ouvert={panneau} fermer={() => setPanneau(false)} filtres={filtres} changer={changer} effacer={effacer} total={total} />}
     </section>
   );
 }
+
+export const Boutique = () => <Catalogue key="boutique" titre="Boutique" promo={false} />;
+export const Promos = () => <Catalogue key="promos" titre="Promos" promo />;
 
 /** La forme des cartes, le temps que les articles arrivent. */
 export function Attente({ nombre = 6 }: { nombre?: number }) {

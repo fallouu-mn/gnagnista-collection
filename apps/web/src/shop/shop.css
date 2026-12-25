@@ -109,6 +109,13 @@
 @media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
 
 /* En attendant les photos, un reflet de satin passe sur leur place. */
+/* Une seule ligne au téléphone : elle glisse sous le doigt. La marge laisse voir le contour au clavier. */
+@media (max-width: 47.49rem) {
+  .une-ligne { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: -6px; padding: 6px; scroll-padding-inline: 24px; padding-right: 20px; mask-image: linear-gradient(90deg, #000 calc(100% - 20px), #0000); }
+  .une-ligne::-webkit-scrollbar { display: none; }
+  .une-ligne > * { flex: none; padding-inline: 15px; }
+}
+
 .satin { position: relative; overflow: clip; }
 .satin::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, #fff0 25%, #ffffffb3 50%, #fff0 75%); animation: satin 1.6s ease-in-out infinite; }
 @keyframes satin { 60%, 100% { transform: translateX(100%); } }

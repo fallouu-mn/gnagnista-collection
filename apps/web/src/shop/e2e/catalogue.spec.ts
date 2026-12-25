@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { avecEtat, expect, sansDebordement, test } from './outils';
+import { avecEtat, expect, sansDebordement, surTelephone, test } from './outils';
 
 const noms = (page: Page) => page.locator('main [data-carte] b');
 
@@ -31,6 +31,21 @@ test('la recherche et la catégorie vont dans l’adresse, qui se partage', asyn
   await expect(page.getByRole('button', { name: 'Robes' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('au téléphone, les catégories tiennent sur une ligne qui glisse, et les articles commencent haut', async ({ page }) => {
+  test.skip(!surTelephone(page), 'Au téléphone seulement');
+  await page.goto('/boutique?categorie=jupes');
+  const groupe = page.getByRole('group', { name: 'Catégories' });
+  // La catégorie de l'adresse se voit, même au bout de la ligne.
+  await expect(groupe.getByRole('button', { name: 'Jupes' })).toBeInViewport({ ratio: 0.9 });
+  expect(new Set(await groupe.getByRole('button').evaluateAll((b) => b.map((x) => Math.round(x.getBoundingClientRect().top)))).size).toBe(1);
+  await expect(page.getByRole('button', { name: 'Filtrer et trier' })).toBeInViewport({ ratio: 1 });
+  await page.goto('/boutique');
+  const carte = page.locator('main [data-carte]').first();
+  await expect(carte).toBeVisible();
+  expect((await carte.boundingBox())!.y).toBeLessThan(320);
+  await sansDebordement(page);
+});
+
 test('une catégorie vide dit « Bientôt », une recherche sans résultat aide à repartir', async ({ page }) => {
   await page.goto('/boutique');
   const jupes = page.getByRole('button', { name: 'Jupes' });
@@ -39,6 +54,7 @@ test('une catégorie vide dit « Bientôt », une recherche sans résultat aide 
   await expect(page.getByText('Les premiers articles de la catégorie Jupes arrivent bientôt.')).toBeVisible();
   await page.goto('/boutique?q=chaussure');
   await expect(page.getByText('Aucun article trouvé.')).toBeVisible();
+  await expect(page.locator('main .dessin')).toBeVisible();
   await page.getByRole('button', { name: 'Voir tous les articles' }).click();
   await expect(noms(page)).toHaveCount(5);
   await expect(page.getByRole('searchbox')).toHaveValue('');
@@ -54,7 +70,6 @@ test('le panneau filtre par taille, couleur et prix, puis trie', async ({ page }
   await page.getByRole('button', { name: 'Filtrer et trier (1)' }).click();
   await panneau.getByRole('button', { name: 'Tout effacer' }).click();
   await panneau.getByLabel('À', { exact: true }).fill('20000');
-  await expect(page.locator('main .dessin')).toBeVisible();
   await panneau.getByRole('button', { name: 'Prix croissant' }).click();
   await panneau.getByRole('button', { name: 'Voir les 3 articles' }).click();
   await expect(page).toHaveURL('/boutique?prixMax=20000&tri=prix');
