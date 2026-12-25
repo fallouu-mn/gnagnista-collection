@@ -14,6 +14,8 @@ test('les conditions s’ouvrent depuis le pied de page et disent l’essentiel'
   await expect(texte).toContainText('Au Sénégal, comptez moins de 24 heures après la confirmation.');
   await expect(texte).toContainText('Le prix de la livraison est fixé par le livreur, selon l’endroit.');
   await expect(texte).toContainText('Vous pouvez aussi venir chercher votre commande à Thiaroye, sur rendez-vous.');
+  await expect(texte).toContainText('votre prénom, votre numéro de téléphone, votre quartier ou votre ville');
+  await expect(texte).toContainText('Votre numéro sert seulement à suivre votre commande.');
   await expect(texte).not.toContainText('Dakar');
   await expect(texte.getByRole('link', { name: '+221 78 365 59 83' })).toHaveAttribute('href', 'https://wa.me/221783655983');
   await sansDebordement(page);

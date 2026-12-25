@@ -15,7 +15,7 @@ function Partie({ titre, children }: { titre: string; children: ReactNode }) {
   );
 }
 
-/** Le texte de la maquette, fixe, sauf la phrase sur le suivi : elle dit tout ce qui est noté. Seuls la ville, le retrait et le numéro viennent des réglages. */
+/** Le texte de la maquette, fixe, sauf les phrases sur le téléphone et sur le suivi : elles disent tout ce qui est gardé. Seuls la ville, le retrait et le numéro viennent des réglages. */
 export function Conditions() {
   const r = useReglages();
   const refuse = useSuivi((s) => s.refuse);
@@ -41,7 +41,7 @@ export function Conditions() {
         <p>Si un article déjà payé n’est plus disponible, vous choisissez : un autre article, ou le remboursement complet de cet article.</p>
       </Partie>
       <Partie titre="Vos informations">
-        <p>Nous gardons seulement ce qui sert à votre commande : votre prénom, votre quartier ou votre ville, les articles choisis et le total. Vos échanges et vos captures restent dans WhatsApp.</p>
+        <p>Nous gardons seulement ce qui sert à votre commande : votre prénom, votre numéro de téléphone, votre quartier ou votre ville, les articles choisis et le total. Votre numéro sert seulement à suivre votre commande. Vos échanges et vos captures restent dans WhatsApp.</p>
         <p>Pour améliorer la boutique, le site note aussi les pages et les articles regardés, les recherches, les ajouts au panier et le site d’où vous venez. Tout est rangé sous un numéro anonyme, pendant 30 jours. Le site n’y associe ni votre position, ni votre adresse internet.</p>
         <p>{refuse ? 'Vos visites ne sont pas comptées.' : 'Vous pouvez refuser ce suivi.'} <ChoixSuivi /></p>
         <ul className="grid list-disc gap-1.5 pl-[22px]">
@@ -53,7 +53,7 @@ export function Conditions() {
       <Partie titre="Nous écrire">
         <p>Sur WhatsApp{r && <>, au <a href={lienWhatsApp(r.whatsapp)} className="inline-block py-2 font-semibold text-vif">{numeroAffiche(r.whatsapp)}</a></>}.</p>
       </Partie>
-      <p className="mt-9 text-note text-doux">Mis à jour le 24 décembre 2026.</p>
+      <p className="mt-9 text-note text-doux">Mis à jour le 25 décembre 2026.</p>
     </article>
   );
 }

@@ -80,3 +80,16 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Deux visiteuses derrière Render** : la page `/essai` montre un code tiré de l'empreinte en mémoire, et compare avec l'adresse que Cloudflare donne à part. Rien n'est écrit. Render ne documente pas le nombre de relais : `RELAIS` le corrige sans changer le code.
 - **Compte de Gnagna** : `npm run admin:site` demande l'adresse de la base sans l'afficher.
 - **Vidéos d'accueil et musique** : servies par Cloudinary en ligne, car Render limite le trafic à 5 Go par mois. Le serveur envoie lui-même les fichiers du site, puis redirige `/videos/…` et `/ambiance.mp3`. `?secours` redonne le fichier du site. Le contrat ne change pas. Sur le PC, rien ne part chez Cloudinary.
+
+## Commandes et ventes, décidé le 25 décembre 2026
+
+**Pas dans le site**, décidé par Fallou : ni remboursement, ni code promo, ni compte cliente, ni suivi de livraison. Un remboursement se règle sur WhatsApp, puis la commande s'annule si elle n'est pas livrée.
+
+- **Téléphone** : obligatoire, gardé au format international (`+221771234567`). `packages/shared/src/telephone.ts` est le seul endroit qui le lit et l'affiche. Une commande passée avant n'en a pas.
+- **Message non envoyé** : le site le demande, il ne le devine pas. Fermer le panneau n'est pas répondre. La question revient pendant une semaine. Après la confirmation ou l'annulation, « Envoi non confirmé » disparaît de l'admin.
+- **« Écrire à la cliente »** : sur toute commande qui a un téléphone. Le message change selon l'état de la commande.
+- **Date d'une vente** : celle de la confirmation. Une annulation défaite dans les 5 minutes la garde ; rouverte plus tard, la commande prend la date de sa nouvelle confirmation. Les commandes confirmées avant cette mise à jour ont la date de leur dernier changement.
+- **Annuler une vieille commande** change le total du mois où elle avait été confirmée. C'est voulu.
+- **Ventes hors du site** : dans leur propre table, `direct_sales`, au prix du moment. « Corriger le stock » n'y écrit rien. Les « Vendu » touchés avant cette mise à jour n'ont pas été notés, et ne se retrouvent pas.
+- **Part des paiements** : le choix fait par la cliente sur le site. Si elle change d'avis sur WhatsApp, le site ne le sait pas.
+- **Cliente effacée** : `prenom` vaut `null`, et la commande ne change plus de statut. Son avis reste, avec son nom, mais ne mène plus à la commande : il se supprime à part.
