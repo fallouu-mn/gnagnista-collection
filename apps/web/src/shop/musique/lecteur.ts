@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { toast } from '../../ui';
-import { memoire } from '../outils';
+import { memoire, secours } from '../outils';
 
 const CLE = 'gc-son';
+const FICHIER = '/ambiance.mp3';
 const VOLUME = 0.5;
 const DOUZE_HEURES = 12 * 3_600_000;
 
@@ -35,7 +36,7 @@ function fondu(son: HTMLAudioElement, cible: number, fini?: () => void): void {
 /** Seulement après un toucher : c'est là que le fichier se charge. */
 export function jouer(): void {
   if (!son) {
-    son = new Audio('/ambiance.mp3');
+    son = new Audio(FICHIER);
     son.loop = true;
     son.volume = 0;
   }
@@ -44,6 +45,8 @@ export function jouer(): void {
   s.play().then(() => { if (useMusique.getState().joue) fondu(s, VOLUME); }, (e: unknown) => {
     // Coupée avant d'avoir commencé (page cachée, second toucher) : ce n'est pas une panne.
     if (!useMusique.getState().joue || (e instanceof DOMException && e.name === 'AbortError')) return;
+    // Cloudinary ne répond pas : le fichier du site, sur le même lecteur, car l'iPhone n'accepte que celui que la cliente a touché.
+    if (s.getAttribute('src') === FICHIER) { s.src = secours(FICHIER)!; jouer(); return; }
     useMusique.setState({ joue: false });
     // Le prochain essai recharge le fichier.
     son = null;

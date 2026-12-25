@@ -20,6 +20,7 @@ export interface Monde {
   ctx: Contexte;
   base: Contexte['base'];
   url: string;
+  nomBase: string;
   /** Lignes du journal, pour vérifier qu'il ne dit rien de personnel. */
   journal: string[];
   horloge: { avancer(ms: number): void; regler(date: Date): void };
@@ -47,7 +48,7 @@ export async function creerMonde({ dossierSite, env, ...options }: Partial<Optio
   const url = `http://127.0.0.1:${(serveur.address() as AddressInfo).port}`;
 
   return {
-    ctx, base, url, journal,
+    ctx, base, url, nomBase: nom, journal,
     horloge: { avancer: (ms) => { decalage += ms; }, regler: (d) => { decalage = d.getTime() - Date.now(); } },
     async appeler(chemin, { methode = 'GET', corps, jeton, cookie, entetes } = {}) {
       const r = await fetch(url + chemin, {

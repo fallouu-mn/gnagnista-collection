@@ -1,5 +1,5 @@
 import { ConnexionSchema } from '@gnagnista/shared';
-import type { Base } from '../base';
+import type { Base, ouvrirBase } from '../base';
 import { compteExiste, enregistrerCompte, MOT_DE_PASSE_MIN } from '../services/connexion';
 import { demander, type Terminal } from './terminal';
 
@@ -25,5 +25,30 @@ export async function creerCompte(base: Base, terminal: Terminal): Promise<void>
       await enregistrerCompte(base, email, motDePasse);
       return dire(existe ? 'Mot de passe changé.' : 'Compte créé. La connexion se fait sur /admin.');
     }
+  }
+}
+
+/** Neon propose aussi l'adresse entre guillemets, ou dans une commande « psql '…' ». */
+const adresseDe = (saisie: string) => /postgres(?:ql)?:\/\/[^\s'"]+/.exec(saisie)?.[0];
+
+/** Depuis le PC, sur la base du site en ligne. L'adresse est demandée ici, sans s'afficher : elle ne passe ni par .env, ni par la ligne de commande. */
+export async function creerCompteDuSite(ouvrir: typeof ouvrirBase, terminal: Terminal): Promise<void> {
+  const dire = (texte: string): void => { terminal.sortie.write(`${texte}\n`); };
+  let adresse: string | undefined;
+  while (!adresse) {
+    adresse = adresseDe(await demander(terminal, 'Collez l’adresse de la base du site, puis Entrée (rien ne s’affiche) : ', { cachee: true }));
+    if (!adresse) dire('Ce n’est pas une adresse de base. Elle commence par postgresql://.');
+  }
+  const base = ouvrir(adresse);
+  try {
+    const [table] = await base.$queryRaw<{ la: boolean }[]>`SELECT to_regclass('public.admin_users') IS NOT NULL AS la`;
+    if (!table?.la) return dire('Cette base est vide. Attendez que le site ait démarré une première fois sur Render, puis recommencez.');
+    // De quoi reconnaître la bonne base, sans montrer son adresse.
+    const [produits, commandes, comptes] = await Promise.all([base.product.count(), base.order.count(), base.adminUser.count()]);
+    dire(`Base trouvée. Produits : ${produits}, commandes : ${commandes}, comptes vendeuse : ${comptes}.`);
+    if ((await demander(terminal, 'C’est bien la base du site ? Écrivez « oui » : ')).trim().toLowerCase() !== 'oui') return dire('Rien n’a changé.');
+    await creerCompte(base, terminal);
+  } finally {
+    await base.$disconnect();
   }
 }

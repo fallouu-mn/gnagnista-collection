@@ -12,7 +12,7 @@ import { apercuProduit, consignesRobots, echapper, habillerPage, planDuSite } fr
 /** Ce que lisent WhatsApp et Google. */
 export function referencement(ctx: Contexte): Router {
   const r = Router();
-  r.get('/robots.txt', (_req, res) => { res.type('text/plain').send(consignesRobots(ctx.config.siteUrl)); });
+  r.get('/robots.txt', (_req, res) => { res.type('text/plain').send(consignesRobots(ctx.config)); });
   r.get('/sitemap.xml', async (_req, res) => { res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(await planDuSite(ctx)); });
   return r;
 }
@@ -37,6 +37,12 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
   const avance = enAvance(dossier);
   // Les fichiers de /assets portent une empreinte dans leur nom : ils ne changent jamais.
   site.use('/assets', assetsCompresses(join(dossier, 'assets')), express.static(join(dossier, 'assets'), { immutable: true, maxAge: '1y', index: false }));
+  // Le trafic de l'hébergeur est compté : ces fichiers lourds partent de Cloudinary. « ?secours » redemande celui du site.
+  site.get(['/ambiance.mp3', '/videos/:fichier'], (req, res, suite) => {
+    const adresse = contexte?.mediasDuSite.get(req.path);
+    if (!adresse || 'secours' in req.query) return suite();
+    res.set('Cache-Control', 'public, max-age=86400').redirect(adresse);
+  });
   site.use(express.static(dossier, { maxAge: '1d', index: false }));
 
   if (contexte) {

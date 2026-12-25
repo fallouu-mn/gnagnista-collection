@@ -67,4 +67,5 @@ export async function planDuSite({ base, config }: Contexte): Promise<string> {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${lignes.join('\n')}\n</urlset>\n`;
 }
 
-export const consignesRobots = (siteUrl: string) => `User-agent: *\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
+/** Pendant l'essai, tout reste lisible : la consigne « noindex » est dans l'en-tête de chaque réponse. */
+export const consignesRobots = ({ siteUrl, essai }: Contexte['config']) => essai ? 'User-agent: *\nDisallow:\n' : `User-agent: *\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${siteUrl}/sitemap.xml\n`;

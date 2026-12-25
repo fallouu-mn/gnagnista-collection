@@ -27,7 +27,7 @@ beforeAll(async () => {
   await mkdir(join(dossier, 'assets'));
   await writeFile(join(dossier, 'index.html'), '<!doctype html><div id="racine"></div>');
   await writeFile(join(dossier, 'assets', 'a-123.js'), 'export {}');
-  serveur = await ecouter(creerApp({ config: { siteUrl: 'http://localhost:3000' }, journal, dossierSite: dossier }));
+  serveur = await ecouter(creerApp({ config: { siteUrl: 'http://localhost:3000', essai: false, relais: 1 }, journal, dossierSite: dossier }));
   url = adresse(serveur);
 });
 afterAll(async () => {

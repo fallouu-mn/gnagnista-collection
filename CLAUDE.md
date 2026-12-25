@@ -30,7 +30,7 @@ packages/shared       prix, message WhatsApp, paiement, schémas Zod, données d
 - `npm run check` : types, lint et tests. **Doit passer avant chaque commit.**
 - `npm run e2e` : parcours Playwright
 - `npm run recette` : la recette du cahier des charges, avec le vrai serveur et une base neuve
-- `npm run db:migrate`, `npm run db:seed`, `npm run admin:create`
+- `npm run db:migrate`, `npm run db:seed`, `npm run admin:create` (base de `.env`), `npm run admin:site` (base du site en ligne)
 
 ## Règles qui ne se discutent pas
 

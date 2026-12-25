@@ -18,7 +18,8 @@
     "db:migrate": "npm run db:migrate -w @gnagnista/api",
     "db:deploy": "npm run db:deploy -w @gnagnista/api",
     "db:seed": "npm run db:seed -w @gnagnista/api",
-    "admin:create": "npm run admin:create -w @gnagnista/api"
+    "admin:create": "npm run admin:create -w @gnagnista/api",
+    "admin:site": "npm run admin:site -w @gnagnista/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

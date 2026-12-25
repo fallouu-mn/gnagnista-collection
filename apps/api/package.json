@@ -13,7 +13,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "admin:create": "tsx src/scripts/admin-create.ts"
+    "admin:create": "tsx src/scripts/admin-create.ts",
+    "admin:site": "tsx src/scripts/admin-site.ts"
   },
   "dependencies": {
     "@gnagnista/shared": "*",

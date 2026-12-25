@@ -1,0 +1,41 @@
+# LA VERSION PAYANTE, pour ouvrir la boutique. Render ne lit pas ce fichier : il lit render.yaml.
+# Pour y passer : copiez ce fichier à la place de render.yaml. Marche à suivre : docs/exploitation.md
+# Un seul service : il sert l'API et le site.
+# Aucune valeur secrète ici : Render les demande à la création (« sync: false »).
+# Mode d'emploi : docs/exploitation.md
+services:
+  - type: web
+    name: gnagnista-collection # ne le changez pas : Render créerait un deuxième site
+    runtime: node # version de Node : fichier .nvmrc
+    region: frankfurt # la plus proche de Dakar ; ne se change plus après la création
+    # Pas « free » : le site s'endormirait après 15 minutes, et la commande d'avant démarrage y est interdite.
+    plan: 0.5c-512mb
+    branch: main
+    # Un envoi sur GitHub ne met rien en ligne : c'est vous qui touchez « Manual Deploy ».
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --include=dev && npm run build
+    # Avant chaque démarrage : les migrations, puis les catégories et les réglages si la base est neuve.
+    preDeployCommand: npm run db:deploy && npm run db:seed
+    startCommand: node apps/api/dist/serveur.js
+    healthCheckPath: /api/sante
+    envVars:
+      - key: ESSAI # « 0 » : Google peut référencer le site
+        value: '0'
+      - key: PREPARER_BASE # « 0 » : preDeployCommand s'en charge
+        value: '0'
+      - key: NODE_ENV # sans elle, les produits d'exemple entreraient dans la base
+        value: production
+      - key: SESSION_SECRET # Render l'invente ; la changer déconnecte la vendeuse
+        generateValue: true
+      - key: DATABASE_URL # Neon, base de production, adresse directe : sans « -pooler »
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # À ajouter plus tard, à la main, dans Render > Environment :
+      # - SITE_URL : le jour où vous avez un nom de domaine. D'ici là, l'adresse en onrender.com sert toute seule.
+      # - ORANGE_CLIENT_ID, ORANGE_CLIENT_SECRET, ORANGE_CODE_MARCHAND : avec le compte marchand.
+      # Wave n'a rien ici : son lien se colle dans Admin > Plus > Réglages.

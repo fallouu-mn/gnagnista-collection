@@ -17,6 +17,8 @@ Il faut un Android, un iPhone, les apps Wave, Max it (Orange Money), WhatsApp, T
 - [ ] La boutique est vide : « Les premiers articles arrivent bientôt. »
 - [ ] L'admin ne montre aucun produit, aucune commande, aucune visite, aucun avis
 - [ ] Le cadenas s'affiche à côté de l'adresse
+- [ ] Le journal de Render dit `"parCloudinary":4`
+- [ ] La page `/essai` dit « Bon réglage » (pendant l'essai seulement)
 - [ ] Une sauvegarde Neon est faite
 
 ## 3. Gnagna prépare sa boutique, sur son téléphone
@@ -81,7 +83,7 @@ Le site bloque un appareil après 5 mots de passe faux. Il faut vérifier que, c
 - [ ] Sur un téléphone en Wi-Fi : entrer 6 fois un faux mot de passe. Le dernier essai dit « Trop d'essais »
 - [ ] Tout de suite après, sur **un autre téléphone, en données mobiles** : Gnagna se connecte normalement
 
-Si le deuxième téléphone est bloqué lui aussi, **n'ouvrez pas** : le site prend toutes les visiteuses pour une seule. Le réglage `trust proxy` de `apps/api/src/app.ts` est à corriger.
+Si le deuxième téléphone est bloqué lui aussi, **n'ouvrez pas** : le site prend toutes les visiteuses pour une seule. La page `/essai` donne la valeur à mettre dans `RELAIS` : voir `docs/exploitation.md`.
 
 ## 8. Dernières vérifications
 
@@ -89,5 +91,6 @@ Si le deuxième téléphone est bloqué lui aussi, **n'ouvrez pas** : le site pr
 - [ ] PageSpeed Insights sur l'accueil et une fiche : noter les résultats dans `docs/avancement.md`
 - [ ] Les commandes et produits d'essai sont annulés ou supprimés
 - [ ] Une nouvelle sauvegarde Neon est faite
+- [ ] Le site est passé à l'offre payante, et `/robots.txt` contient une ligne `Sitemap:`
 
 Ouvrez la boutique. Le premier soir, gardez l'admin et les journaux de Render sous les yeux.

@@ -1,9 +1,11 @@
 import { EventEmitter } from 'node:events';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import { ouvrirBase } from '../src/base';
 import { enregistrerCompte } from '../src/services/connexion';
-import { creerCompte } from '../src/scripts/compte';
+import { creerCompte, creerCompteDuSite } from '../src/scripts/compte';
 import type { Terminal } from '../src/scripts/terminal';
 import { creerMonde, type Monde } from './outils/monde';
+import { versBase } from './outils/postgres';
 
 const EMAIL = 'vendeuse@exemple.test';
 const MDP = 'mot-de-passe-de-test';
@@ -69,16 +71,17 @@ describe('connexion', () => {
   });
 });
 
+/** Un faux terminal, qui répond à chaque question. */
+const terminal = (reponses: string[], isTTY = true) => {
+  const ecran: string[] = [];
+  const entree = Object.assign(new EventEmitter(), {
+    isTTY, setRawMode: () => entree, setEncoding: () => entree, pause: () => entree,
+    resume: () => { const r = reponses.shift(); setTimeout(() => entree.emit('data', r === undefined ? '\u0003' : `${r}\r`)); return entree; },
+  });
+  return { t: { entree, sortie: { write: (x: string) => { ecran.push(x); return true; } } } as unknown as Terminal, ecran };
+};
+
 describe('npm run admin:create', () => {
-  /** Un faux terminal, qui répond à chaque question. */
-  const terminal = (reponses: string[], isTTY = true) => {
-    const ecran: string[] = [];
-    const entree = Object.assign(new EventEmitter(), {
-      isTTY, setRawMode: () => entree, setEncoding: () => entree, pause: () => entree,
-      resume: () => { const r = reponses.shift(); setTimeout(() => entree.emit('data', r === undefined ? '\u0003' : `${r}\r`)); return entree; },
-    });
-    return { t: { entree, sortie: { write: (x: string) => { ecran.push(x); return true; } } } as unknown as Terminal, ecran };
-  };
   it('crée un compte sans jamais afficher le mot de passe', async () => {
     const { t, ecran } = terminal(['pas-un-email', 'Nouvelle@Exemple.test', 'court', 'secret-tres-long', 'autre-chose-ici', 'secret-tres-longX\u007f', 'secret-tres-long']);
     await creerCompte(m.base, t);
@@ -99,6 +102,31 @@ describe('npm run admin:create', () => {
     const avant = await m.base.adminUser.count();
     await expect(creerCompte(m.base, terminal(['a@exemple.test']).t)).rejects.toThrow('Annulé.');
     await expect(creerCompte(m.base, terminal([], false).t)).rejects.toThrow('terminal');
+    expect(await m.base.adminUser.count()).toBe(avant);
+  });
+});
+
+describe('npm run admin:site', () => {
+  /** L'adresse demandée, au lieu de celle de .env. La vraie base de test répond à sa place. */
+  const ouvrir = (demandees: string[], adresse = versBase(inject('serveurPg'), m.nomBase)) => ((lue: string) => { demandees.push(lue); return ouvrirBase(adresse); }) as typeof ouvrirBase;
+  const ADRESSE = 'postgresql://gnagna:motsecret@ep-essai.neon.tech/neondb?sslmode=require';
+  it('crée le compte sur la base collée, sans jamais montrer l’adresse', async () => {
+    const demandees: string[] = [];
+    const { t, ecran } = terminal(['nimporte quoi', `psql '${ADRESSE}'`, 'oui', 'site@exemple.test', 'secret-tres-long', 'secret-tres-long']);
+    await creerCompteDuSite(ouvrir(demandees), t);
+    expect(demandees).toEqual([ADRESSE]);
+    expect(ecran.join('')).toMatch(/Ce n’est pas une adresse.*Base trouvée\. Produits : 0, commandes : 0.*Compte créé/s);
+    expect(ecran.join('')).not.toMatch(/motsecret|neon\.tech|secret-tres/);
+    expect((await entrer('secret-tres-long', 'site@exemple.test')).statut).toBe(200);
+  });
+  it('ne fait rien sans « oui », ni sur une base sans tables', async () => {
+    const avant = await m.base.adminUser.count();
+    const non = terminal([ADRESSE, 'non']);
+    await creerCompteDuSite(ouvrir([]), non.t);
+    expect(non.ecran.join('')).toContain('Rien n’a changé.');
+    const vide = terminal([ADRESSE]);
+    await creerCompteDuSite(ouvrir([], inject('serveurPg')), vide.t);
+    expect(vide.ecran.join('')).toContain('Cette base est vide.');
     expect(await m.base.adminUser.count()).toBe(avant);
   });
 });

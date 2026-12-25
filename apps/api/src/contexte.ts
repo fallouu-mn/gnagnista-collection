@@ -15,11 +15,13 @@ export interface Contexte {
   orange: FournisseurLien;
   /** Appels à Cloudinary. */
   reseau: typeof fetch;
+  /** Fichiers du site servis par Cloudinary : « /videos/v1.mp4 » et son adresse. */
+  mediasDuSite: Map<string, string>;
 }
 
 export type OptionsContexte = Pick<Contexte, 'base' | 'config' | 'journal'> & Partial<Contexte>;
 
 export function creerContexte(o: OptionsContexte): Contexte {
   const maintenant = o.maintenant ?? (() => new Date());
-  return { maintenant, limites: creerLimites(maintenant), orange: creerOrange(o.config.orange), reseau: fetch, ...o };
+  return { maintenant, limites: creerLimites(maintenant), orange: creerOrange(o.config.orange), reseau: fetch, mediasDuSite: new Map(), ...o };
 }

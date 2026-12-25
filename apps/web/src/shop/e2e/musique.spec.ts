@@ -143,3 +143,14 @@ test('l’espace vendeuse reste silencieux', async ({ page }) => {
   await page.waitForTimeout(1000);
   await expect(bouton(page)).toHaveCount(0);
 });
+
+test('une musique illisible chez Cloudinary laisse la place au fichier du site, sur le même lecteur', async ({ page }) => {
+  await lecteurSuivi(page);
+  await page.addInitScript(() => localStorage.setItem('gc-son', 'non'));
+  await page.route('**/ambiance.mp3', (r) => r.fulfill({ contentType: 'audio/mpeg', body: 'illisible' }));
+  await page.goto('/boutique');
+  await bouton(page).click(OUVERTURE);
+  await expect.poll(() => page.evaluate(() => { const { son } = window as unknown as { son: HTMLAudioElement }; return [son.getAttribute('src'), son.currentTime > 0]; }), { timeout: 15_000 }).toEqual(['/ambiance.mp3?secours', true]);
+  await expect(bouton(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('La musique ne se lance pas')).toHaveCount(0);
+});

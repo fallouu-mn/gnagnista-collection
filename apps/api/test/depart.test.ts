@@ -1,8 +1,10 @@
 /** Une base de production toute neuve : les migrations sont passées, puis « db:seed » tourne à chaque mise en ligne. */
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { pino } from 'pino';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { type Base, ouvrirBase } from '../src/base';
+import { preparerBase } from '../src/preparation';
 import { sql, versBase } from './outils/postgres';
 
 const API = fileURLToPath(new URL('..', import.meta.url));
@@ -45,4 +47,33 @@ it('contient seulement les catégories et les réglages, et ne revient jamais su
   expect(preparer()).toContain('Base déjà prête, rien n’a changé : 2 catégories');
   expect(await lignes()).toEqual({ categories: 2, site_settings: 1 });
   expect((await base.siteSettings.findUniqueOrThrow({ where: { id: 1 } })).seuilStock).toBe(5);
+});
+
+it('PREPARER_BASE : une base sans aucune table est prête avant l’ouverture, et le réveil suivant ne relance rien', { timeout: 90_000 }, async () => {
+  const vide = `${nom}_vide`;
+  const adresse = versBase(inject('serveurPg'), vide);
+  await sql(inject('serveurPg'), `CREATE DATABASE ${vide}`);
+  const b = ouvrirBase(adresse);
+  const journal: string[] = [];
+  const j = pino({ base: null }, { write: (l: string) => void journal.push(l) });
+  const avant = { ...process.env };
+  try {
+    Object.assign(process.env, { NODE_ENV: 'production', SESSION_SECRET: 'depart-'.repeat(6), SITE_URL: 'https://boutique.test' });
+    await preparerBase(b, adresse, j);
+    expect([await b.category.count(), await b.siteSettings.count(), await b.product.count()]).toEqual([3, 1, 0]);
+    expect(journal).toEqual([]);
+    await b.category.delete({ where: { slug: 'jupes' } });
+    const debut = performance.now();
+    await preparerBase(b, adresse, j);
+    expect(performance.now() - debut).toBeLessThan(1000);
+    expect(journal.join('')).toContain('base déjà prête');
+    expect(await b.category.count()).toBe(2);
+    // Une migration qui échoue arrête tout : le site ne s'ouvre pas sur une base à moitié prête.
+    await b.$executeRaw`DELETE FROM _prisma_migrations WHERE migration_name LIKE '%pieces_retirees'`;
+    await expect(preparerBase(b, adresse, j)).rejects.toThrow('Migrations : échec');
+  } finally {
+    for (const cle of ['NODE_ENV', 'SESSION_SECRET', 'SITE_URL']) { if (avant[cle] === undefined) delete process.env[cle]; else process.env[cle] = avant[cle]; }
+    await b.$disconnect();
+    await sql(inject('serveurPg'), `DROP DATABASE IF EXISTS ${vide} WITH (FORCE)`);
+  }
 });

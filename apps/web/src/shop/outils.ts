@@ -62,3 +62,6 @@ export const memoire = {
     } catch { /* rien à garder */ }
   },
 };
+
+/** Les vidéos et la musique du site passent par Cloudinary (apps/api/src/site.ts). En cas d'échec, cette adresse donne le fichier du site. */
+export const secours = (fichier: string) => (/^\/(?!\/)/.test(fichier) ? `${fichier}?secours` : null);

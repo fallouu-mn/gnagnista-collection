@@ -71,3 +71,12 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Base neuve** : `db:seed` tourne avant chaque démarrage, mais n'écrit que si la base n'a pas encore de réglages. Une catégorie supprimée par la vendeuse ne revient donc pas. Il passe avant le serveur, car la première visite créerait des réglages vides.
 - **Adresse du site** : `SITE_URL` si elle est remplie, sinon l'adresse donnée par Render (`RENDER_EXTERNAL_URL`). En production, le serveur refuse de démarrer sans l'une des deux.
 - **Neon** : adresse directe, sans `-pooler`, car les migrations Prisma ne passent pas par le regroupement de connexions.
+
+## Essai gratuit sur Render, décidé le 25 décembre 2026
+
+- **Deux configurations** : `render.yaml` est l'essai gratuit, sans carte. `render-payant.yaml` attend. Même nom de service dans les deux : on change d'offre sans perdre l'adresse, les variables ni les données, qui sont dans Neon et Cloudinary.
+- **Base préparée au démarrage** : `PREPARER_BASE=1` lance les migrations et les réglages de départ avant d'ouvrir le site, seulement s'il en manque. En cas d'échec, le site ne démarre pas.
+- **Hors de Google** : `ESSAI=1` ajoute `X-Robots-Tag: noindex, nofollow` à chaque réponse. `robots.txt` reste ouvert exprès, sinon Google ne verrait pas la consigne.
+- **Deux visiteuses derrière Render** : la page `/essai` montre un code tiré de l'empreinte en mémoire, et compare avec l'adresse que Cloudflare donne à part. Rien n'est écrit. Render ne documente pas le nombre de relais : `RELAIS` le corrige sans changer le code.
+- **Compte de Gnagna** : `npm run admin:site` demande l'adresse de la base sans l'afficher.
+- **Vidéos d'accueil et musique** : servies par Cloudinary en ligne, car Render limite le trafic à 5 Go par mois. Le serveur envoie lui-même les fichiers du site, puis redirige `/videos/…` et `/ambiance.mp3`. `?secours` redonne le fichier du site. Le contrat ne change pas. Sur le PC, rien ne part chez Cloudinary.

@@ -213,10 +213,17 @@ Préparée le 24 décembre 2026. **Rien n’est déployé, aucun compte n’est 
 
 **Pas vérifié**
 - Render et Neon eux-mêmes : tout a été répété sous Windows, avec PostgreSQL 14.
-- L’adresse vue par le serveur derrière Render. La règle dit `trust proxy` à 1, mais Render ne documente pas le nombre de relais. S’il est faux, toutes les visiteuses partagent la même limite. Essai prévu dans `docs/jour-j.md`, partie 7.
+- L’adresse vue par le serveur derrière Render. Le serveur compte 1 relais, mais Render ne documente pas leur nombre. S’il est faux, toutes les visiteuses partagent la même limite. La page `/essai` le dit, et `RELAIS` le corrige.
+
+**Essai gratuit, préparé le 25 décembre**
+- `render.yaml` gratuit et `render-payant.yaml` à part. Base préparée au démarrage, site hors de Google, page `/essai`, `npm run admin:site`. Détail dans `docs/decisions.md` et `docs/exploitation.md`.
+- Vidéos d’accueil et musique servies par Cloudinary, essayé pour de vrai : une première visite sort 0,85 Mo de Render au lieu de 5,35 Mo.
+- Sous Node 22.24.0 : types, lint, 237 tests, recette 28 sur 28. Parcours : 437 réussis, 4 sautés, 1 échec de 14 ms sur la durée du rideau pendant une grosse copie de fichiers ; rejoué 12 fois au calme, 12 réussites.
+- Démarrage gratuit répété dans une copie propre, sans `.env` : base sans aucune table, puis réveil. 224 Mo de mémoire au plus, pour 512 permis.
+- Pas vérifié : Render lui-même (durée du réveil, nombre de relais), et la musique et les vidéos par redirection sur un vrai iPhone.
 
 **À faire après l’ouverture**
-- Effacer de Cloudinary les photos et vidéos remplacées : photo retirée d’un article, vidéo d’accueil et son image d’attente, image de catégorie. Garder un délai pour que « Annuler » marche, et ne jamais effacer un fichier utilisé ailleurs (copie d’article, catégorie, accueil, À propos).
+- Effacer de Cloudinary les photos et vidéos remplacées : photo retirée d’un article, vidéo d’accueil et son image d’attente, image de catégorie. Garder un délai pour que « Annuler » marche, et ne jamais effacer un fichier utilisé ailleurs (copie d’article, catégorie, accueil, À propos), ni le dossier `gnagnista/site`.
 
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)

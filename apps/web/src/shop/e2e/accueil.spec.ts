@@ -260,3 +260,12 @@ test('avec 8 nouveautés ou plus, la grille reste pleine', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Voir toute la collection' })).toBeAttached();
   await sansDebordement(page);
 });
+
+test('une vidéo illisible chez Cloudinary laisse la place au fichier du site', async ({ page }) => {
+  const secours: string[] = [];
+  page.on('request', (r) => { if (r.url().endsWith('.mp4?secours')) secours.push(new URL(r.url()).pathname); });
+  await page.route('**/videos/*.mp4', (r) => r.fulfill({ contentType: 'video/mp4', body: 'illisible' }));
+  await page.goto('/');
+  await expect.poll(() => page.locator('video').first().evaluate((v) => (v as HTMLVideoElement).currentTime), { timeout: 15_000 }).toBeGreaterThan(0);
+  expect(secours).toContain('/videos/v1.mp4');
+});
