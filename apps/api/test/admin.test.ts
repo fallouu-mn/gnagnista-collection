@@ -12,7 +12,7 @@ beforeAll(async () => {
 afterAll(() => m.fermer());
 
 const ROUTES = `POST /logout|GET /moi|GET /products|POST /products|GET /products/x|PATCH /products/x|DELETE /products/x|POST /products/x/restaurer|POST /products/x/dupliquer
-POST /variants/x/vendu|DELETE /ventes/x|POST /promos|GET /categories|POST /categories|PATCH /categories/x|DELETE /categories/x|POST /categories/ordre|GET /orders|GET /orders/x|POST /orders/x/statut
+POST /variants/x/vendu|GET /ventes|DELETE /ventes/x|POST /promos|GET /categories|POST /categories|PATCH /categories/x|DELETE /categories/x|POST /categories/ordre|GET /orders|GET /orders/x|POST /orders/x/statut
 GET /settings|PATCH /settings|GET /testimonials|POST /testimonials|PATCH /testimonials/x|DELETE /testimonials/x|POST /uploads/sign
 GET /notifications|POST /notifications/read|GET /stats|GET /visitors|GET /visitors/x`.split(/[|\n]/).map((r) => r.split(' ') as [string, string]);
 

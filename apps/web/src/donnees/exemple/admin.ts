@@ -1,6 +1,6 @@
 import {
-  type Alerte, avisPubliable, type CategorieAdmin, ConnexionSchema, detailTaille, finDeJournee, type ModifProduit, NouveauProduitSchema, PASSAGES,
-  prixActif, prixReduit, type ProduitAdmin, promoActive, REGLAGES_PROTEGES, type VisiteuseDetail,
+  type Alerte, avisPubliable, bornesVentes, type CategorieAdmin, compterVentes, ConnexionSchema, detailTaille, finDeJournee, type ModifProduit, NouveauProduitSchema, PASSAGES,
+  prixActif, prixReduit, type ProduitAdmin, promoActive, REGLAGES_PROTEGES, STATUTS_VENDUS, type VisiteuseDetail,
 } from '@gnagnista/shared';
 import type { ApiAdmin } from '../admin';
 import { ErreurAffichable } from '../transport';
@@ -69,7 +69,7 @@ function appliquer(e: Readonly<Etat>, p: ProduitAdmin, m: ModifProduit): void {
 const avecNombre = (e: Readonly<Etat>, c: Etat['categories'][number]): CategorieAdmin => ({
   ...c, nombre: e.produits.filter((p) => p.categorieId === c.id && p.statut !== 'ARCHIVE').length,
 });
-const publique = ({ jeton: _jeton, retire: _retire, ...c }: CommandeGardee) => c;
+const publique = ({ jeton: _jeton, retire: _retire, confirmeeLe: _confirmeeLe, ...c }: CommandeGardee) => c;
 
 function alertesDe(e: Readonly<Etat>): Alerte[] {
   const alerte = (a: Omit<Alerte, 'lue' | 'commandeId' | 'produitId'> & Partial<Alerte>): Alerte => ({ commandeId: null, produitId: null, ...a, lue: e.alertesLues.includes(a.id) });
@@ -147,6 +147,16 @@ export const adminExemple: ApiAdmin = {
     e.produits.unshift(copie);
     return copie;
   }),
+  ventes: (periode) => voir((e) => {
+    const { debut, fin } = bornesVentes(periode);
+    const dans = (d: string | null | undefined) => !!d && Date.parse(d) >= debut.getTime() && Date.parse(d) < fin.getTime();
+    return compterVentes(
+      periode,
+      e.commandes.filter((c) => STATUTS_VENDUS.some((s) => s === c.statut) && dans(c.confirmeeLe))
+        .map((c) => ({ paiement: c.paiement, lignes: c.lignes.map((l) => ({ ...l, produitId: trouverVariante(e, l.varianteId)?.produit.id ?? null })) })),
+      e.ventes.filter((v) => dans(v.creeLe)).map(({ varianteId: _varianteId, ...v }) => v),
+    );
+  }),
   noterVente: (varianteId) => changer((e) => {
     const { produit: p, variante: v } = trouverVariante(e, varianteId) ?? {};
     if (!p || !v) throw introuvable('Cette taille n’existe plus.');
@@ -219,6 +229,7 @@ export const adminExemple: ApiAdmin = {
     if (effet === undefined) throw new ErreurAffichable('Ce changement n’est pas possible.', 'PASSAGE_REFUSE', 409);
     if (effet === -1) retirerStock(e, c, false);
     if (effet === 1) rendreStock(e, c);
+    if (statut === 'CONFIRMEE') c.confirmeeLe = new Date().toISOString();
     c.statut = statut;
     return publique(c);
   }),

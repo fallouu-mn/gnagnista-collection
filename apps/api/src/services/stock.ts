@@ -7,6 +7,9 @@ import { suivreStock } from './alertes';
 interface Ligne { id: string; varianteId: string | null; nom: string; taille: string; quantite: number; retire: number }
 export interface Manque { nom: string; taille: string; nombre: number }
 
+/** Le temps d'un « Annuler » : une annulation défaite tout de suite ne change pas la date de la vente. */
+const REPENTIR = 5 * 60_000;
+
 export const pieces = (n: number) => `${n} pièce${n > 1 ? 's' : ''}`;
 
 /** Bloque ces tailles jusqu'à la fin de la transaction, toujours dans le même ordre : deux commandes ne peuvent pas s'attendre l'une l'autre. */
@@ -65,7 +68,8 @@ export async function passerStatut(
   tx: Tx, id: string, vers: Statut, maintenant: Date, { siDeja = false, refus = 'Ce changement n’est pas possible.' } = {},
 ): Promise<{ dejaFait: boolean; manques: Manque[] }> {
   // Un deuxième appel attend ici la fin du premier, puis voit le nouveau statut.
-  const [commande] = await tx.$queryRaw<{ statut: Statut }[]>`SELECT "statut"::text AS "statut" FROM "orders" WHERE "id" = ${id} FOR UPDATE`;
+  const [commande] = await tx.$queryRaw<{ statut: Statut; modifieLe: Date; confirmeeLe: Date | null }[]>`
+    SELECT "statut"::text AS "statut", "modifie_le" AS "modifieLe", "confirmee_le" AS "confirmeeLe" FROM "orders" WHERE "id" = ${id} FOR UPDATE`;
   if (!commande) throw introuvable('Cette commande n’existe pas.');
   if (siDeja && commande.statut === vers) return { dejaFait: true, manques: [] };
   const effet = PASSAGES[commande.statut][vers];
@@ -74,6 +78,8 @@ export async function passerStatut(
   const lignes = effet === 0 ? [] : await tx.orderItem.findMany({ where: { commandeId: id }, orderBy: { id: 'asc' } });
   const manques = effet === -1 ? await retirer(tx, lignes, vers === 'A_VERIFIER', maintenant) : [];
   if (effet === 1) await rendre(tx, lignes, maintenant);
-  await tx.order.update({ where: { id }, data: { statut: vers, modifieLe: maintenant } });
+  const ancienne = maintenant.getTime() - commande.modifieLe.getTime() < REPENTIR ? commande.confirmeeLe : null;
+  const confirmeeLe = vers === 'CONFIRMEE' ? ancienne ?? maintenant : vers === 'NOUVELLE' ? ancienne : undefined;
+  await tx.order.update({ where: { id }, data: { statut: vers, confirmeeLe, modifieLe: maintenant } });
   return { dejaFait: false, manques };
 }

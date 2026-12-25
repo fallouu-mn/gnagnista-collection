@@ -89,7 +89,7 @@ export function useVendu() {
         annuler: () => m.mutate({ ...v, venteId: vente.venteId }),
       });
     },
-    onSettled: () => { if (dernier()) void rafraichir(cache, ['produits', 'alertes']); },
+    onSettled: () => { if (dernier()) void rafraichir(cache, ['produits', 'ventes', 'alertes']); },
   });
   return m.mutate;
 }

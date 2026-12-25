@@ -1,5 +1,5 @@
 /** Requêtes et actions de l'admin. Même clé, même cache partout. */
-import type { Statut } from '@gnagnista/shared';
+import type { PeriodeVentes, Statut } from '@gnagnista/shared';
 import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { admin, type FiltresVisiteuses } from '../donnees/admin';
 import { ErreurAffichable } from '../donnees/transport';
@@ -24,6 +24,7 @@ export const requetes = {
   categories: () => queryOptions({ ...direct, queryKey: ['admin', 'categories'], queryFn: () => admin.categories() }),
   commandes: (filtres: { statut?: Statut; q?: string } = {}) => queryOptions({ ...direct, queryKey: ['admin', 'commandes', filtres], queryFn: () => admin.commandes(filtres) }),
   commande: (id: string) => queryOptions({ ...direct, queryKey: ['admin', 'commandes', 'une', id], queryFn: () => admin.commande(id) }),
+  ventes: (periode: PeriodeVentes) => queryOptions({ ...direct, queryKey: ['admin', 'ventes', periode], queryFn: () => admin.ventes(periode) }),
   reglages: () => queryOptions({ ...direct, queryKey: ['admin', 'reglages'], queryFn: () => admin.reglages() }),
   avis: () => queryOptions({ ...direct, queryKey: ['admin', 'avis'], queryFn: () => admin.avis() }),
   alertes: () => queryOptions({ ...direct, queryKey: ['admin', 'alertes'], queryFn: () => admin.alertes(), refetchInterval: 30_000 }),
@@ -32,7 +33,7 @@ export const requetes = {
   visiteuse: (id: string) => queryOptions({ ...direct, queryKey: ['admin', 'visiteuses', 'une', id], queryFn: () => admin.visiteuse(id) }),
 };
 
-export type Domaine = 'produits' | 'categories' | 'commandes' | 'reglages' | 'avis' | 'alertes';
+export type Domaine = 'produits' | 'categories' | 'commandes' | 'ventes' | 'reglages' | 'avis' | 'alertes';
 
 /** Relit ce qui a pu changer, ici et dans la boutique ouverte sur le même appareil. */
 export async function rafraichir(cache: QueryClient, domaines: Domaine[]): Promise<void> {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { GroupePuces, Puce } from '../../ui';
 import { Attente, Vide } from '../composants/Attente';
 import { Etiquette, Ligne, Liste } from '../composants/Ligne';
+import { Mesure } from '../composants/Mesure';
 import { LIEN, Page, Sous } from '../composants/Page';
 import { useFiltres } from '../composants/useFiltres';
 import { requetes } from '../donnees';
@@ -71,16 +72,6 @@ function Chiffres({ s }: { s: Statistiques }) {
         </>
       )}
     </>
-  );
-}
-
-/** Une longueur par ligne, toutes sur la même échelle, avec le nombre écrit. */
-function Mesure({ nom, n, sur }: { nom: string; n: number; sur: number }) {
-  return (
-    <div className="my-3.5">
-      <p className="flex justify-between gap-3"><span>{nom}</span><b className="tabular-nums">{n}</b></p>
-      <div aria-hidden="true" className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-voile"><span className="block h-full bg-ruban" style={{ width: `${Math.min(100, (n / Math.max(1, sur)) * 100)}%` }} /></div>
-    </div>
   );
 }
 

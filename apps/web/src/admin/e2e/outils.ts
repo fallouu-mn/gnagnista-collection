@@ -15,7 +15,7 @@ export const test = base.extend<{ sansErreur: void }>({
 export { expect };
 
 interface VenteGardee { id: string; produitId: string; varianteId: string; nom: string; taille: string; couleur: string; promo: boolean; prixUnitaire: number; creeLe: string }
-type CommandeGardee = CommandeAdmin & { jeton: string; retire: Record<string, number> };
+type CommandeGardee = CommandeAdmin & { jeton: string; retire: Record<string, number>; confirmeeLe?: string | null };
 
 /** Une commande d'exemple pour l'ensemble rouge en M, à 20 000 FCFA. */
 export function commande(plus: Partial<CommandeGardee> = {}): CommandeGardee {

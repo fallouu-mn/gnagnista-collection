@@ -12,7 +12,7 @@ import { majuscule, quand } from '../outils';
 import { EtiquetteStatut } from './LigneCommande';
 import { lieu, retour } from './statuts';
 
-const CHANGE: Domaine[] = ['commandes', 'produits', 'alertes'];
+const CHANGE: Domaine[] = ['commandes', 'ventes', 'produits', 'alertes'];
 
 export function Commande() {
   const { id = '' } = useParams();

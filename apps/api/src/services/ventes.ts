@@ -1,9 +1,28 @@
-/** Les ventes hors du site : une pièce vendue de la main à la main, au marché ou dans une discussion. */
-import { prixActif, promoActive, type VenteNotee } from '@gnagnista/shared';
+/** Le compte des ventes, et celles faites hors du site : de la main à la main, au marché ou dans une discussion. */
+import { bornesVentes, compterVentes, type PeriodeVentes, prixActif, promoActive, STATUTS_VENDUS, type VenteNotee, type Ventes } from '@gnagnista/shared';
 import type { Contexte } from '../contexte';
 import { ErreurApi, introuvable } from '../erreurs';
 import { suivreStock } from './alertes';
 import { bloquerVariantes } from './stock';
+
+export async function lireVentes({ base, maintenant }: Contexte, periode: PeriodeVentes): Promise<Ventes> {
+  const quand = maintenant();
+  const { debut, fin } = bornesVentes(periode, quand);
+  const dans = { gte: debut, lt: fin };
+  const [commandes, directes] = await Promise.all([
+    base.order.findMany({
+      where: { statut: { in: [...STATUTS_VENDUS] }, confirmeeLe: dans },
+      select: { paiement: true, lignes: { select: { nom: true, prixUnitaire: true, quantite: true, variante: { select: { produitId: true } } } } },
+    }),
+    base.directSale.findMany({ where: { creeLe: dans }, orderBy: [{ creeLe: 'desc' }, { id: 'desc' }] }),
+  ]);
+  return compterVentes(
+    periode,
+    commandes.map((c) => ({ paiement: c.paiement, lignes: c.lignes.map(({ variante, ...l }) => ({ ...l, produitId: variante?.produitId ?? null })) })),
+    directes.map(({ varianteId: _varianteId, creeLe, ...v }) => ({ ...v, creeLe: creeLe.toISOString() })),
+    quand,
+  );
+}
 
 /** « Vendu » : une pièce en moins, et une vente au prix du moment. Les deux ensemble, ou rien. */
 export async function noterVente({ base, maintenant }: Contexte, varianteId: string): Promise<VenteNotee> {

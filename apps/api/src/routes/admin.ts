@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   ConnexionSchema, LectureAlertesSchema, ModifAvisSchema, ModifCategorieSchema, ModifProduitSchema, ModifReglagesSchema, NouveauProduitSchema, NouvelAvisSchema, NouvelleCategorieSchema,
-  OrdreSchema, PromoSchema, STATUTS,
+  OrdreSchema, PERIODES_VENTES, PromoSchema, STATUTS,
 } from '@gnagnista/shared';
 import { z } from 'zod';
 import type { Contexte } from '../contexte';
@@ -16,7 +16,7 @@ import {
   creerProduit, dupliquerProduit, lireProduitAdmin, listerProduits, mettreEnPromo, modifierProduit, restaurerProduit, supprimerProduit,
 } from '../services/produits';
 import { modifierReglages, reglagesAdmin } from '../services/reglages';
-import { annulerVente, noterVente } from '../services/ventes';
+import { annulerVente, lireVentes, noterVente } from '../services/ventes';
 import { lireStatistiques, lireVisiteuse, listerVisiteuses } from '../services/visites';
 import { effacerCookie, exigerOrigine, exigerSession, poserCookie, vendeuse } from '../session';
 
@@ -25,6 +25,7 @@ const RestaurerSchema = z.object({ statut: z.enum(['BROUILLON', 'EN_LIGNE', 'MAS
 const StatutSchema = z.object({ statut: z.enum(STATUTS) });
 const RechercheSchema = z.object({ statut: z.enum(STATUTS).optional().catch(undefined), q: z.string().trim().max(100).optional().catch(undefined) });
 const PeriodeSchema = z.object({ jours: z.enum(['1', '7', '30']).catch('7').transform((j) => Number(j) as 1 | 7 | 30) });
+const VentesSchema = z.object({ periode: z.enum(PERIODES_VENTES).catch('jour') });
 const VisiteusesSchema = z.object({
   jour: z.iso.date().optional().catch(undefined), provenance: z.string().trim().max(40).optional().catch(undefined),
   panierSansCommande: z.string().optional().catch(undefined).transform((v) => v === '1'),
@@ -59,6 +60,7 @@ export function routesAdmin(ctx: Contexte): Router {
   r.post('/products/:id/restaurer', async (req, res) => { res.json(await restaurerProduit(ctx, req.params.id, RestaurerSchema.parse(req.body ?? {}).statut)); });
   r.post('/products/:id/dupliquer', async (req, res) => { res.status(201).json(await dupliquerProduit(ctx, req.params.id)); });
   r.post('/variants/:id/vendu', async (req, res) => { res.status(201).json(await noterVente(ctx, req.params.id)); });
+  r.get('/ventes', async (req, res) => { res.json(await lireVentes(ctx, VentesSchema.parse(req.query).periode)); });
   r.delete('/ventes/:id', async (req, res) => { await annulerVente(ctx, req.params.id); res.status(204).end(); });
   r.post('/promos', async (req, res) => { res.json({ produits: await mettreEnPromo(ctx, PromoSchema.parse(req.body)) }); });
 

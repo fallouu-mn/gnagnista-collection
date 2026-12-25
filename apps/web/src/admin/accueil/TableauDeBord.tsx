@@ -1,4 +1,4 @@
-import { type ProduitAdmin, type ReglagesAdmin } from '@gnagnista/shared';
+import { fcfa, type ProduitAdmin, type ReglagesAdmin } from '@gnagnista/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { BoutonLien } from '../../ui';
@@ -22,6 +22,7 @@ export function TableauDeBord() {
     <Page titre={prenom ? `Bonjour ${prenom}` : 'Bonjour'}>
       <p className="mt-1.5 mb-4">Voici votre boutique aujourd’hui.</p>
       <Visites />
+      <VentesDuJour />
       <BoutonLien to="/admin/produits/nouveau" large className="mt-3.5">Ajouter un produit</BoutonLien>
 
       <Sous>À traiter</Sous>
@@ -51,6 +52,18 @@ function Visites() {
         {(n ?? 0) > 1 ? 'visiteuses' : 'visiteuse'} aujourd’hui
       </span>
       {data && <Barres jours={data.parJour} />}
+    </Link>
+  );
+}
+
+function VentesDuJour() {
+  const { data: v, isError } = useQuery(requetes.ventes('jour'));
+  const detail = !v ? (isError ? 'Total indisponible pour le moment' : 'Chargement…')
+    : v.pieces === 0 ? 'Aucune vente confirmée aujourd’hui' : `${pluriel(v.pieces, 'pièce vendue', 'pièces vendues')} aujourd’hui${v.horsSite.pieces ? `, dont ${v.horsSite.pieces} hors du site` : ''}`;
+  return (
+    <Link to="/admin/ventes" className="mt-2.5 block w-full bg-tendre px-[22px] py-5 no-underline">
+      <b className="block font-titre text-[clamp(34px,10vw,46px)] leading-none font-normal">{v ? fcfa(v.total) : '…'}</b>
+      <span className="mt-1.5 block">{detail}</span>
     </Link>
   );
 }

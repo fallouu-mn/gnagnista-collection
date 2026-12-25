@@ -1,6 +1,6 @@
 import type {
   Alerte, AvisAdmin, CategorieAdmin, CommandeAdmin, Connexion, LectureAlertes, ModifAvis, ModifCategorie, ModifProduit, ModifReglages, NouveauProduit,
-  NouvelAvis, ProduitAdmin, Promo, ReglagesAdmin, SignatureEnvoi, Statistiques, Statut, StatutProduit, VenteNotee, VisiteuseDetail, VisiteuseResume,
+  NouvelAvis, PeriodeVentes, ProduitAdmin, Promo, ReglagesAdmin, SignatureEnvoi, Statistiques, Statut, StatutProduit, VenteNotee, Ventes, VisiteuseDetail, VisiteuseResume,
 } from '@gnagnista/shared';
 import { adminExemple } from './exemple/admin';
 import { parametres, requete } from './transport';
@@ -22,6 +22,7 @@ export interface ApiAdmin {
   supprimerProduit(id: string): Promise<void>;
   restaurerProduit(id: string, statut?: Exclude<StatutProduit, 'ARCHIVE'>): Promise<ProduitAdmin>;
   dupliquerProduit(id: string): Promise<ProduitAdmin>;
+  ventes(periode: PeriodeVentes): Promise<Ventes>;
   /** « Vendu » hors du site : une pièce en moins, et une vente au prix du moment. */
   noterVente(varianteId: string): Promise<VenteNotee>;
   /** La vente disparaît et la pièce revient. */
@@ -72,6 +73,7 @@ const adminServeur: ApiAdmin = {
   supprimerProduit: (id) => effacer(`/products/${e(id)}`),
   restaurerProduit: (id, statut) => poster(`/products/${e(id)}/restaurer`, { statut }),
   dupliquerProduit: (id) => poster(`/products/${e(id)}/dupliquer`),
+  ventes: (periode) => lire(`/ventes${parametres({ periode })}`),
   noterVente: (id) => poster(`/variants/${e(id)}/vendu`),
   annulerVente: (id) => effacer(`/ventes/${e(id)}`),
   mettreEnPromo: async (p) => (await poster<{ produits: ProduitAdmin[] }>('/promos', p)).produits,

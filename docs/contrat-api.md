@@ -139,6 +139,7 @@ Session obligatoire, sinon `401`.
 | `DELETE /api/admin/products/:id` | Met à la corbeille : statut `ARCHIVE` et `archiveLe`. Invisible dans la boutique tout de suite |
 | `POST /api/admin/products/:id/restaurer` | `{ statut?: "EN_LIGNE" }`. Revient `MASQUE` par défaut ; « Annuler » renvoie l'ancien statut |
 | `POST /api/admin/products/:id/dupliquer` | Copie en brouillon, stocks à zéro |
+| `GET /api/admin/ventes?periode=jour, semaine, mois ou mois-precedent` | Total, moyens de paiement, articles les plus vendus et ventes hors du site. Seules les commandes confirmées ou livrées comptent, à la date de confirmation, sans la livraison |
 | `POST /api/admin/variants/:id/vendu` | Bouton « Vendu » : retire une pièce et note une vente hors du site, au prix du moment. `409 STOCK_INSUFFISANT` à zéro |
 | `DELETE /api/admin/ventes/:id` | « Annuler » : efface cette vente et rend la pièce. `404` si c'est déjà fait. Corriger le stock passe par `PATCH products/:id`, avec un écart par taille, et ne note aucune vente |
 | `POST /api/admin/promos` | `{ produits: string[], prixPromo ou pourcentage, fin? }` |
@@ -161,6 +162,7 @@ Les types exacts sont dans `packages/shared/src/contrat.ts`, les corps acceptés
 | `POST login`, `GET moi` | `{ email }` |
 | `GET products` | `{ produits: ProduitAdmin[] }`, corbeille comprise |
 | `POST products`, `GET` et `PATCH products/:id`, `restaurer`, `dupliquer` | `ProduitAdmin` |
+| `GET ventes` | `Ventes`. Une période inconnue donne `jour` |
 | `POST variants/:id/vendu` | `201`, `VenteNotee` : `{ venteId, prixUnitaire, stock }` |
 | `POST promos` | `{ produits: ProduitAdmin[] }`, les articles changés |
 | `GET categories` | `{ categories: CategorieAdmin[] }` |

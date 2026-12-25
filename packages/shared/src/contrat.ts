@@ -1,6 +1,7 @@
 /** Réponses de l'API, telles que docs/contrat-api.md les décrit. Les dates voyagent en ISO 8601. */
 import type { Moyen, OptionPaiement } from './paiement';
 import type { Statut } from './schemas';
+import type { PeriodeVentes } from './ventes';
 
 export type StatutProduit = 'BROUILLON' | 'EN_LIGNE' | 'MASQUE' | 'ARCHIVE';
 export type ModeLivraison = 'LIVRAISON' | 'RETRAIT';
@@ -186,6 +187,30 @@ export interface CommandeAdmin {
 
 /** Réponse de « Vendu » : la vente notée, et le nouveau stock de la taille. */
 export interface VenteNotee { venteId: string; prixUnitaire: number; stock: number }
+
+/** Une pièce vendue avec le bouton « Vendu ». */
+export interface VenteHorsSite { id: string; nom: string; taille: string; couleur: string; promo: boolean; prixUnitaire: number; creeLe: string }
+
+/** Commandes confirmées ou livrées, à la date de confirmation, plus les ventes hors du site. Toujours sans la livraison. */
+export interface Ventes {
+  periode: PeriodeVentes;
+  /** Premier et dernier jour compris : "2026-12-01". */
+  debut: string;
+  fin: string;
+  /** Le site et les ventes hors du site ensemble. */
+  total: number;
+  pieces: number;
+  site: {
+    total: number;
+    commandes: number;
+    pieces: number;
+    /** Selon le moyen choisi par la cliente. AUTRE : elle règle avec la vendeuse. */
+    moyens: Record<Moyen | 'AUTRE', { total: number; commandes: number }>;
+  };
+  horsSite: { total: number; pieces: number; ventes: VenteHorsSite[] };
+  /** Les plus vendus d'abord, sur le site et en dehors. */
+  articles: { produitId: string | null; nom: string; pieces: number; total: number }[];
+}
 
 export interface ReglagesAdmin {
   numeroWhatsapp: string;

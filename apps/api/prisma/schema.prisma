@@ -182,6 +182,8 @@ model Order {
   statut      StatutCommande @default(NOUVELLE)
   /// La cliente a dit que son message WhatsApp est parti. Le site ne peut pas le savoir autrement.
   envoiConfirmeLe DateTime?  @map("envoi_confirme_le")
+  /// La date de la vente. Vide tant que la commande n'est pas confirmée.
+  confirmeeLe DateTime?      @map("confirmee_le")
   total       Int
   visiteuseId String?        @map("visiteuse_id")
   visiteuse   Visitor?       @relation(fields: [visiteuseId], references: [id], onDelete: SetNull)
@@ -193,6 +195,7 @@ model Order {
   evenements  VisitorEvent[]
 
   @@index([statut, creeLe])
+  @@index([confirmeeLe])
   @@map("orders")
 }
 

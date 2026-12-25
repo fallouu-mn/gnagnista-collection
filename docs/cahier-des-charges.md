@@ -374,10 +374,11 @@ L’espace vendeuse existe dans [la maquette](https://claude.ai/artifact/DEKvGPD
 | Écran | Ce que la vendeuse y fait |
 | --- | --- |
 | Connexion | Se connecter avec son e-mail et son mot de passe. Aucune inscription publique. La page dit aux clientes qu’elles n’ont pas besoin de compte. |
-| Tableau de bord | Voir les nouvelles commandes, les stocks à 2 pièces ou moins et les promos actives. |
+| Tableau de bord | Voir le total vendu aujourd’hui, les nouvelles commandes, les stocks à 2 pièces ou moins et les promos actives. |
 | Produits | Ajouter, modifier, dupliquer, publier, masquer ou supprimer. Un produit supprimé reste 30 jours dans une corbeille. |
 | Promos | Mettre un ou plusieurs produits en promo, avec une date de fin facultative. |
 | Commandes | Retrouver une commande par sa référence ou le prénom, voir le quartier, changer son statut. |
+| Ventes | Aujourd’hui, 7 jours, ce mois ou le mois précédent : total en FCFA, nombre de commandes et de pièces, articles les plus vendus, part de Wave, d’Orange Money et du reste. Seules les commandes confirmées ou livrées comptent, à la date de confirmation, sans la livraison. Les ventes hors du site sont montrées à part dans le total. |
 | Catégories | Créer, renommer, ordonner, supprimer, ajouter une image. Si elle contient des produits, la vendeuse choisit où les ranger. |
 | Contenu | Changer les vidéos et textes de l’accueil, le numéro WhatsApp, les réseaux et la livraison. |
 | Visites | Voir le nombre de visiteuses, leur provenance et les produits les plus regardés. |

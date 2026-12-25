@@ -20,6 +20,7 @@ import { Produit } from './produits/Produit';
 import { Produits } from './produits/Produits';
 import { Promos } from './promos/Promos';
 import { ReglerPromo } from './promos/ReglerPromo';
+import { Ventes } from './ventes/Ventes';
 import { Visites } from './visites/Visites';
 import { Visiteuse } from './visites/Visiteuse';
 import { PageAccueil } from './reglages/PageAccueil';
@@ -45,6 +46,7 @@ export function Admin() {
         <Route path="produits/:id" element={<Produit />} />
         <Route path="commandes" element={<Commandes />} />
         <Route path="commandes/:id" element={<Commande />} />
+        <Route path="ventes" element={<Ventes />} />
         <Route path="promos" element={<Promos />} />
         <Route path="promos/regler" element={<ReglerPromo />} />
         <Route path="categories" element={<Categories />} />
