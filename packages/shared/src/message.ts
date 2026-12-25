@@ -1,5 +1,6 @@
 import { fcfa, nombre, total } from './prix';
 import { NOM_MOYEN, type Moyen } from './paiement';
+import { numeroAffiche } from './telephone';
 
 export interface LigneMessage {
   nom: string;
@@ -14,6 +15,8 @@ export interface LigneMessage {
 export interface CommandeMessage {
   reference: string;
   prenom: string;
+  /** Absent des commandes passées avant qu'il soit demandé. */
+  telephone: string | null;
   livraison: { mode: 'LIVRAISON'; quartier: string } | { mode: 'RETRAIT'; ville: string };
   lignes: LigneMessage[];
   /** Renseigné seulement quand la cliente dit avoir payé. */
@@ -43,7 +46,7 @@ export function messageCommande(c: CommandeMessage): string {
     ...articles,
     `*Total : ${fcfa(total(c.lignes))}* (hors livraison)` +
       (c.payePar ? `\n*Payé par ${NOM_MOYEN[c.payePar]}*, je vous envoie la capture juste après.` : ''),
-    `Prénom : ${net(c.prenom)}\n${lieu}`,
+    `Prénom : ${net(c.prenom)}\n${c.telephone ? `Téléphone : ${numeroAffiche(c.telephone)}\n` : ''}${lieu}`,
   ].join('\n\n');
 }
 

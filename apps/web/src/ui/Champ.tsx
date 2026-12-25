@@ -24,12 +24,15 @@ const liens = (id: string, { erreur, aide }: Pick<Commun, 'erreur' | 'aide'>) =>
   'aria-describedby': [aide && `${id}-aide`, erreur && `${id}-erreur`].filter(Boolean).join(' ') || undefined,
 });
 
-/** `forme` : « pilule » dans la boutique, « carre » dans l'admin. */
-export function Champ({ label, erreur, aide, forme = 'pilule', className, ...reste }: Commun & { forme?: 'pilule' | 'carre' } & Omit<ComponentProps<'input'>, 'id'>) {
+/** `forme` : « pilule » dans la boutique, « carre » dans l'admin. `prefixe` : un court texte devant la saisie, comme « +221 ». */
+export function Champ({ label, erreur, aide, forme = 'pilule', prefixe, className, ...reste }: Commun & { forme?: 'pilule' | 'carre'; prefixe?: string } & Omit<ComponentProps<'input'>, 'id'>) {
   const id = useId();
   return (
     <Enveloppe id={id} label={label} erreur={erreur} aide={aide}>
-      <input {...reste} {...liens(id, { erreur, aide })} className={classes(CADRE, 'min-h-[52px]', forme === 'pilule' ? 'rounded-full px-[22px]' : 'rounded-champ px-4', etat(erreur), className)} />
+      <div className="relative">
+        {prefixe && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[22px] flex items-center font-semibold">{prefixe}</span>}
+        <input {...reste} {...liens(id, { erreur, aide })} className={classes(CADRE, 'min-h-[52px]', forme === 'pilule' ? 'rounded-full px-[22px]' : 'rounded-champ px-4', prefixe && 'pl-[72px]', etat(erreur), className)} />
+      </div>
     </Enveloppe>
   );
 }

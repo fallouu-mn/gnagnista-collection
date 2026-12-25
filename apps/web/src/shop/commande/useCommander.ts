@@ -20,7 +20,7 @@ export function useCommander() {
       // Une seule commande attend un paiement à la fois. Si l'annulation échoue, le serveur la fait après 24 heures.
       if (ancienne?.etape === 'A_PAYER') await boutique.abandonner(ancienne.reference, ancienne.jeton).catch(() => {});
       const lignes = panier.lignes.filter((l) => l.quantite > 0).map(({ varianteId, quantite }) => ({ varianteId, quantite }));
-      const base = { lignes, prenom: infos.prenom.trim(), paiement: moyen, totalVu: panier.total };
+      const base = { lignes, prenom: infos.prenom.trim(), telephone: infos.telephone.trim(), paiement: moyen, totalVu: panier.total };
       const corps: NouvelleCommande = infos.mode === 'RETRAIT' ? { ...base, mode: 'RETRAIT' } : { ...base, mode: 'LIVRAISON', quartier: infos.quartier.trim() };
       return { lignes, creee: await boutique.creerCommande(corps) };
     },
@@ -42,7 +42,7 @@ export function useCommander() {
         await relirePrix(panier.lignes);
         useVue.setState({ avertissement: erreur.message, notes: notesDePrix(panier.lignes, erreur.panier) });
         allerA('panier');
-      } else if (erreur.champs.prenom || erreur.champs.quartier) allerA('infos');
+      } else if (erreur.champs.prenom || erreur.champs.telephone || erreur.champs.quartier) allerA('infos');
     },
   });
   async function relirePrix(lignes: LigneComplete[]) {

@@ -18,7 +18,7 @@ afterAll(() => m.fermer());
 beforeEach(() => m.horloge.avancer(3_700_000));
 
 const panier = (plus: object = {}) => ({
-  mode: 'LIVRAISON', prenom: 'Cliente test', quartier: 'Quartier test', paiement: null, totalVu: 39000,
+  mode: 'LIVRAISON', prenom: 'Cliente test', telephone: '77 123 45 67', quartier: 'Quartier test', paiement: null, totalVu: 39000,
   lignes: [{ varianteId: robe.taille('M'), quantite: 1 }, { varianteId: sira.taille('S'), quantite: 2 }], ...plus,
 });
 const commander = <T = CommandeCreee>(corps: object, entetes?: Record<string, string>) => m.appeler<T>('/api/orders', { methode: 'POST', corps, entetes });
@@ -35,10 +35,10 @@ describe('POST /api/orders', () => {
       'Bonjour Gnagnista Collection, je souhaite commander :', '*Commande GNA-0001*',
       `1. Robe Awa, taille M, bordeaux\n   1 x 15 000 = 15 000 FCFA\n   ${SITE}/produit/robe-awa`,
       `2. Ensemble Sira, taille S, blanc (promo)\n   2 x 12 000 = 24 000 FCFA\n   ${SITE}/produit/ensemble-sira`,
-      '*Total : 39 000 FCFA* (hors livraison)', 'Prénom : Cliente test\nLivraison à : Quartier test',
+      '*Total : 39 000 FCFA* (hors livraison)', 'Prénom : Cliente test\nTéléphone : +221 77 123 45 67\nLivraison à : Quartier test',
     ].join('\n\n'));
     const c = await m.base.order.findUniqueOrThrow({ where: { numero: 1 }, include: { alertes: true } });
-    expect([c.statut, c.quartier, c.alertes[0]?.type, c.alertes[0]?.message]).toEqual(['NOUVELLE', 'Quartier test', 'COMMANDE', 'Nouvelle commande GNA-0001 : 3 articles, 39 000 FCFA']);
+    expect([c.statut, c.telephone, c.quartier, c.alertes[0]?.type, c.alertes[0]?.message]).toEqual(['NOUVELLE', '+221771234567', 'Quartier test', 'COMMANDE', 'Nouvelle commande GNA-0001 : 3 articles, 39 000 FCFA']);
     expect(await stockDe(m.base, robe.taille('M'))).toBe(3);
   });
   it('ne garde que l’empreinte du jeton, et n’écrit rien de personnel dans le journal', async () => {
@@ -47,7 +47,7 @@ describe('POST /api/orders', () => {
     const [c] = await m.base.order.findMany({ orderBy: { numero: 'desc' }, take: 1 });
     expect(c!.jeton).not.toBe(corps.jeton);
     await expect.poll(() => m.journal.length).toBe(1);
-    expect(m.journal[0]).not.toMatch(new RegExp(`Cliente|Quartier|127\\.0\\.0|${corps.jeton}`));
+    expect(m.journal[0]).not.toMatch(new RegExp(`Cliente|Quartier|771234567|77 123|127\\.0\\.0|${corps.jeton}`));
   });
   it('ignore un prix modifié dans le navigateur', async () => {
     const triche = { ...panier({ totalVu: 3 }), total: 3, lignes: [{ varianteId: robe.taille('M'), quantite: 1, prixUnitaire: 1, prix: 1 }] };
@@ -95,8 +95,8 @@ describe('POST /api/orders', () => {
     expect([vide.corps.erreur.message, vide.corps.panier.lignes[0]!.stock]).toEqual(['Robe Awa n’est plus disponible en taille L.', 0]);
   });
   it('signale chaque champ oublié', async () => {
-    const r = await commander<ErreurContrat>(panier({ prenom: ' ', quartier: '' }));
-    expect([r.statut, r.corps.erreur.champs]).toEqual([400, { prenom: 'Écrivez votre prénom.', quartier: 'Écrivez votre quartier, ou votre ville.' }]);
+    const r = await commander<ErreurContrat>(panier({ prenom: ' ', telephone: '77 12', quartier: '' }));
+    expect([r.statut, r.corps.erreur.champs]).toEqual([400, { prenom: 'Écrivez votre prénom.', telephone: expect.stringMatching(/^Écrivez les 9 chiffres de votre mobile/), quartier: 'Écrivez votre quartier, ou votre ville.' }]);
   });
   it('accepte le retrait sur place seulement s’il est proposé, sans quartier', async () => {
     const corps = panier({ mode: 'RETRAIT', quartier: undefined });

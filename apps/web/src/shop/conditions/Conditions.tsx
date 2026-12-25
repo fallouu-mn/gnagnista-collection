@@ -1,6 +1,6 @@
-import { lienWhatsApp } from '@gnagnista/shared';
+import { lienWhatsApp, numeroAffiche } from '@gnagnista/shared';
 import type { ReactNode } from 'react';
-import { numeroAffiche, useReglages } from '../outils';
+import { useReglages } from '../outils';
 import { ChoixSuivi } from '../visites/Suivi';
 import { useSuivi } from '../visites/visites';
 

@@ -1,12 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { numeroLocal } from '@gnagnista/shared';
 import { type RefObject, useEffect, useState, useSyncExternalStore } from 'react';
 import { requetes } from '../donnees/requetes';
 
 export const useReglages = () => useQuery(requetes.reglages()).data;
-
-/** 221783655983 devient « +221 78 365 59 83 ». */
-export const numeroAffiche = (n: string) => (/^221\d{9}$/.test(n) ? `+221 ${numeroLocal(n)}` : `+${n}`);
 
 /** Suit une condition de l'écran (« (hover: none) », par exemple). */
 export const useMedia = (condition: string) => useSyncExternalStore(

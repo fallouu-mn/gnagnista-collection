@@ -7,10 +7,11 @@ const { messageDuLien, morceaux, notesDePrix } = await import('../commande/chang
 const { retirerCommandees, usePanier } = await import('../panier/store');
 
 describe('infos de la commande', () => {
-  it('demande prénom et quartier pour une livraison, le prénom seul pour un retrait', () => {
-    expect(erreursInfos({ prenom: ' ', quartier: '', mode: 'LIVRAISON' })).toEqual({ prenom: 'Écrivez votre prénom.', quartier: 'Écrivez votre quartier, ou votre ville.' });
-    expect(erreursInfos({ prenom: '', quartier: '', mode: 'RETRAIT' })).toEqual({ prenom: 'Écrivez votre prénom.' });
-    expect(erreursInfos({ prenom: 'Fatou', quartier: 'Mermoz', mode: 'LIVRAISON' })).toEqual({});
+  it('demande prénom, téléphone et quartier pour une livraison, sans le quartier pour un retrait', () => {
+    const telephone = 'Écrivez votre numéro de téléphone.';
+    expect(erreursInfos({ prenom: ' ', telephone: '', quartier: '', mode: 'LIVRAISON' })).toEqual({ prenom: 'Écrivez votre prénom.', telephone, quartier: 'Écrivez votre quartier, ou votre ville.' });
+    expect(erreursInfos({ prenom: '', telephone: '', quartier: '', mode: 'RETRAIT' })).toEqual({ prenom: 'Écrivez votre prénom.', telephone });
+    expect(erreursInfos({ prenom: 'Fatou', telephone: '77 123 45 67', quartier: 'Mermoz', mode: 'LIVRAISON' })).toEqual({});
   });
 });
 

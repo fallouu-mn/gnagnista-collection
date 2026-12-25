@@ -1,5 +1,4 @@
-import type { Reglages } from '@gnagnista/shared';
-import { numeroAffiche } from '../outils';
+import { numeroAffiche, type Reglages } from '@gnagnista/shared';
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 

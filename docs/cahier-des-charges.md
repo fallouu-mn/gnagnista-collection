@@ -32,7 +32,7 @@ La V1 couvre tout le trajet entre la découverte d’un vêtement et la commande
 
 ## Parcours d’achat
 
-La cliente passe du catalogue à WhatsApp sans créer de compte, avec deux champs à remplir : prénom et quartier.
+La cliente passe du catalogue à WhatsApp sans créer de compte, avec trois champs à remplir : prénom, téléphone et quartier.
 
 ```
 Accueil ou lien > Catalogue > Taille et couleur > Panier > Infos
@@ -288,7 +288,7 @@ Le site enregistre la commande avant d’ouvrir WhatsApp. La cliente peut en eff
 
 ### Déroulé
 
-1. La cliente touche « Commander sur WhatsApp ». Elle choisit la livraison ou le retrait sur place, puis indique son prénom. Le quartier est demandé seulement pour une livraison. Tout champ affiché est obligatoire : s’il en manque un, il est signalé et WhatsApp ne s’ouvre pas. Son appareil les retient pour la prochaine commande.
+1. La cliente touche « Commander sur WhatsApp ». Elle choisit la livraison ou le retrait sur place, puis indique son prénom et son téléphone. Le numéro est du Sénégal (+221) par défaut ; pour un autre pays, elle commence par + et l’indicatif. Le quartier est demandé seulement pour une livraison. Tout champ affiché est obligatoire : s’il en manque un, il est signalé et WhatsApp ne s’ouvre pas. Son appareil les retient pour la prochaine commande.
 2. Le serveur relit les prix, les promos et le stock dans la base, puis calcule le total.
 3. Si un prix ou un stock a changé, le panier l’affiche et demande une nouvelle validation.
 4. Le serveur crée la commande et renvoie sa référence avec le lien WhatsApp.
@@ -316,6 +316,7 @@ Bonjour Gnagnista Collection, je souhaite commander :
 *Total : 39 000 FCFA* (hors livraison)
 
 Prénom : Fatou
+Téléphone : +221 77 123 45 67
 Livraison à : Mermoz
 ```
 
@@ -564,7 +565,7 @@ Le site doit rester rapide sur un téléphone Android d’entrée de gamme en 4G
 
 ### Données personnelles
 
-Le site garde le prénom et le quartier pour traiter la commande, et les actions de visite pendant 30 jours. Le journal n’enregistre ni adresse IP, ni position, ni texte écrit hors de la recherche. Une phrase en bas de page l’explique, avec un lien pour refuser le suivi. Les obligations auprès de la Commission de protection des données personnelles (CDP) du Sénégal sont à vérifier avant l’ouverture.
+Le site garde le prénom, le téléphone et le quartier pour traiter la commande, et les actions de visite pendant 30 jours. Le journal n’enregistre ni adresse IP, ni position, ni texte écrit hors de la recherche. Une phrase en bas de page l’explique, avec un lien pour refuser le suivi. Les obligations auprès de la Commission de protection des données personnelles (CDP) du Sénégal sont à vérifier avant l’ouverture.
 
 ### Référencement et accessibilité
 

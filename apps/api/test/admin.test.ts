@@ -89,7 +89,7 @@ describe('commandes', () => {
     const { id } = await creerCategorie(m.base, 'Jupes');
     const jupe = await creerArticle(m.base, { nom: 'Jupe Test', categorieId: id, prix: 5000, stocks: { M: 4 } });
     const passer = (prenom: string, paiement: string | null) => m.appeler('/api/orders', {
-      methode: 'POST', corps: { mode: 'LIVRAISON', prenom, quartier: 'Test', paiement, totalVu: 10000, lignes: [{ varianteId: jupe.taille('M'), quantite: 2 }] },
+      methode: 'POST', corps: { mode: 'LIVRAISON', prenom, telephone: '77 123 45 67', quartier: 'Test', paiement, totalVu: 10000, lignes: [{ varianteId: jupe.taille('M'), quantite: 2 }] },
     });
     const a = await passer('Zoé', null);
     await passer('Autre', 'WAVE');
@@ -102,7 +102,7 @@ describe('commandes', () => {
 
     const [c] = await lister();
     expect(c).toEqual({
-      id: expect.any(String), reference: a.corps.reference, prenom: 'Zoé', mode: 'LIVRAISON', quartier: 'Test', paiement: null, statut: 'NOUVELLE', total: 10000, creeLe: expect.any(String),
+      id: expect.any(String), reference: a.corps.reference, prenom: 'Zoé', mode: 'LIVRAISON', telephone: '+221771234567', quartier: 'Test', paiement: null, statut: 'NOUVELLE', total: 10000, creeLe: expect.any(String),
       lignes: [{ id: expect.any(String), varianteId: jupe.taille('M'), nom: 'Jupe Test', taille: 'M', couleur: '', promo: false, prixUnitaire: 5000, quantite: 2, photo: expect.stringContaining('jupe-test') }],
     });
     const statut = (s: string) => admin('POST', `/orders/${c!.id}/statut`, { statut: s });

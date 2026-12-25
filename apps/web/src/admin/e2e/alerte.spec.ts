@@ -10,7 +10,7 @@ test('une commande passée pendant le travail glisse à l’écran en 30 seconde
   await page.evaluate(async () => {
     const chemin = '/src/donnees/boutique.ts';
     const { boutique } = await import(chemin);
-    void boutique.creerCommande({ lignes: [{ varianteId: 'ex-rouge-m', quantite: 1 }], prenom: 'Fatou', mode: 'RETRAIT', paiement: null, totalVu: 20000 });
+    void boutique.creerCommande({ lignes: [{ varianteId: 'ex-rouge-m', quantite: 1 }], prenom: 'Fatou', telephone: '771234567', mode: 'RETRAIT', paiement: null, totalVu: 20000 });
   });
   await page.clock.runFor(31_000);
   await toastDit(page, 'Nouvelle commande GNA-0060');

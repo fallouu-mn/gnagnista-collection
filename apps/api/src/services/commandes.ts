@@ -68,7 +68,7 @@ export async function creerCommande(ctx: Contexte, c: NouvelleCommande): Promise
   const commande = await base.$transaction(async (tx) => {
     const cree = await tx.order.create({
       data: {
-        jeton: empreinte(jeton), prenom: c.prenom, mode: c.mode, quartier: c.mode === 'LIVRAISON' ? c.quartier : null, paiement: c.paiement,
+        jeton: empreinte(jeton), prenom: c.prenom, telephone: c.telephone, mode: c.mode, quartier: c.mode === 'LIVRAISON' ? c.quartier : null, paiement: c.paiement,
         statut: c.paiement ? 'PAIEMENT_ATTENDU' : 'NOUVELLE', total: panier.total, creeLe, modifieLe: creeLe,
         lignes: { create: panier.lignes.map(({ varianteId, nom, taille, couleur, promo, prixUnitaire, quantite }) => ({ varianteId, nom, taille, couleur, promo, prixUnitaire, quantite })) },
       },
@@ -98,7 +98,7 @@ type CommandeLue = Prisma.OrderGetPayload<{ include: typeof AVEC_LIGNES }>;
 
 function lienCommande({ config }: Contexte, r: ReglagesLus, c: CommandeLue, paye: boolean): string {
   return lienWhatsApp(r.numeroWhatsapp, messageCommande({
-    reference: reference(c.numero), prenom: c.prenom, payePar: paye ? c.paiement : null,
+    reference: reference(c.numero), prenom: c.prenom, telephone: c.telephone, payePar: paye ? c.paiement : null,
     livraison: c.mode === 'RETRAIT' ? { mode: 'RETRAIT', ville: r.apropos.ville } : { mode: 'LIVRAISON', quartier: c.quartier ?? '' },
     // Un article effacé depuis n'a plus de page : le lien mène à la boutique.
     lignes: c.lignes.map((l) => ({ ...l, url: config.siteUrl + (l.variante ? `/produit/${l.variante.produit.slug}` : '/boutique') })),

@@ -33,7 +33,7 @@ export function Etapes({ reglages }: { reglages: Reglages }) {
         {article && (
           <figure data-ruban="fin" className="relative bg-tendre p-[clamp(24px,4vw,56px)]">
             <Bulle message={messageCommande({
-              reference: 'GNA-0042', prenom: 'Fatou', livraison: { mode: 'LIVRAISON', quartier: 'Mermoz' },
+              reference: 'GNA-0042', prenom: 'Fatou', telephone: '+221771234567', livraison: { mode: 'LIVRAISON', quartier: 'Mermoz' },
               lignes: [{ nom: article.nom, taille: 'M', promo: article.pourcentage > 0, quantite: 1, prixUnitaire: article.prixActif, url: `${location.origin}/produit/${article.slug}` }],
             })} />
             <Noeud />

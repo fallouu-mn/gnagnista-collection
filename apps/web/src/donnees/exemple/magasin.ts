@@ -28,9 +28,9 @@ const CLE = 'gc-exemple';
 function commandesDepart(produits: ProduitAdmin[]): CommandeGardee[] {
   const HEURE = 3_600_000;
   const modeles = [
-    { ref: 'GNA-0041', prenom: 'Aminata', quartier: 'Médina', statut: 'NOUVELLE', age: 2, lignes: [['marine', 'M', 25000]] },
-    { ref: 'GNA-0040', prenom: 'Khady', quartier: 'Pikine', statut: 'CONFIRMEE', age: 26, lignes: [['awa', 'L', 15000], ['jaune', 'Taille unique', 18700]] },
-    { ref: 'GNA-0039', prenom: 'Sokhna', quartier: 'Mermoz', statut: 'LIVREE', age: 72, lignes: [['rouge', 'S', 20000]] },
+    { ref: 'GNA-0041', prenom: 'Aminata', telephone: '+221771110041', quartier: 'Médina', statut: 'NOUVELLE', age: 2, lignes: [['marine', 'M', 25000]] },
+    { ref: 'GNA-0040', prenom: 'Khady', telephone: '+221761110040', quartier: 'Pikine', statut: 'CONFIRMEE', age: 26, lignes: [['awa', 'L', 15000], ['jaune', 'Taille unique', 18700]] },
+    { ref: 'GNA-0039', prenom: 'Sokhna', telephone: '+33611100039', quartier: 'Mermoz', statut: 'LIVREE', age: 72, lignes: [['rouge', 'S', 20000]] },
   ] as const;
   return modeles.map((m) => {
     const lignes = m.lignes.map(([cle, taille, prixUnitaire], i) => {
@@ -42,7 +42,7 @@ function commandesDepart(produits: ProduitAdmin[]): CommandeGardee[] {
       };
     });
     return {
-      id: `cmd-${m.ref}`, reference: m.ref, prenom: m.prenom, mode: 'LIVRAISON', quartier: m.quartier, paiement: null, statut: m.statut,
+      id: `cmd-${m.ref}`, reference: m.ref, prenom: m.prenom, telephone: m.telephone, mode: 'LIVRAISON', quartier: m.quartier, paiement: null, statut: m.statut,
       total: total(lignes), creeLe: new Date(Date.now() - m.age * HEURE).toISOString(), lignes, jeton: `exemple-${m.ref}`,
       retire: m.statut === 'NOUVELLE' ? {} : Object.fromEntries(lignes.map((l) => [l.id, l.quantite])),
     };

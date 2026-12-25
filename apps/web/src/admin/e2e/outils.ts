@@ -20,7 +20,7 @@ type CommandeGardee = CommandeAdmin & { jeton: string; retire: Record<string, nu
 export function commande(plus: Partial<CommandeGardee> = {}): CommandeGardee {
   const reference = plus.reference ?? 'GNA-0050';
   return {
-    id: `cmd-${reference}`, reference, prenom: 'Fatou', mode: 'LIVRAISON', quartier: 'Mermoz', paiement: null, statut: 'NOUVELLE', total: 20000, creeLe: new Date().toISOString(),
+    id: `cmd-${reference}`, reference, prenom: 'Fatou', telephone: '+221771234567', mode: 'LIVRAISON', quartier: 'Mermoz', paiement: null, statut: 'NOUVELLE', total: 20000, creeLe: new Date().toISOString(),
     lignes: [{ id: `${reference}-0`, varianteId: 'ex-rouge-m', nom: 'Ensemble Sira rouge', taille: 'M', couleur: 'rouge', promo: true, prixUnitaire: 20000, quantite: 1, photo: '/photos/rouge1.jpg' }],
     jeton: 'exemple', retire: {}, ...plus,
   };

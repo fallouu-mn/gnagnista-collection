@@ -109,6 +109,7 @@ export async function jusquAuPaiement(page: Page, prenom: string, quartier = 'Me
   await ouvrirPanier(page);
   await tiroir(page).getByRole('button', { name: 'Commander sur WhatsApp' }).click();
   await tiroir(page).getByLabel('Prénom').fill(prenom);
+  await tiroir(page).getByLabel('Téléphone').fill('77 123 45 67');
   await tiroir(page).getByLabel('Quartier').fill(quartier);
   await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(page.getByRole('dialog', { name: 'Paiement' })).toBeVisible();
@@ -118,7 +119,7 @@ export const commanderWhatsApp = (page: Page) => tiroir(page).getByRole('button'
 /** Une commande déjà passée, sans repasser par les écrans. */
 export async function commandeDirecte(page: Page, p: ProduitAdmin, prenom: string, plus: Partial<NouvelleCommande> = {}): Promise<CommandeCreee> {
   const r = await page.request.post('/api/orders', {
-    data: { lignes: [{ varianteId: p.variantes[0]!.id, quantite: 1 }], prenom, mode: 'LIVRAISON', quartier: 'Mermoz', paiement: null, totalVu: p.prixPromo ?? p.prix, ...plus },
+    data: { lignes: [{ varianteId: p.variantes[0]!.id, quantite: 1 }], prenom, telephone: '77 123 45 67', mode: 'LIVRAISON', quartier: 'Mermoz', paiement: null, totalVu: p.prixPromo ?? p.prix, ...plus },
   });
   expect(r.status(), await r.text()).toBe(201);
   return r.json() as Promise<CommandeCreee>;

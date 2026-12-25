@@ -1,14 +1,24 @@
 import { z } from 'zod';
 import { MOYENS } from './paiement';
+import { lireTelephone } from './telephone';
 
 export const LigneSchema = z.object({
   varianteId: z.string().min(1),
   quantite: z.int().min(1).max(20),
 });
 
+/** Obligatoire, mis au format international : « +221771234567 ». */
+export const TelephoneSchema = z.string('Écrivez votre numéro de téléphone.').max(40, 'Ce numéro est trop long.').transform((saisie, ctx) => {
+  const lu = lireTelephone(saisie);
+  if ('numero' in lu) return lu.numero;
+  ctx.addIssue({ code: 'custom', message: lu.erreur });
+  return z.NEVER;
+});
+
 const base = {
   lignes: z.array(LigneSchema).min(1, 'Votre panier est vide.').max(30),
   prenom: z.string().trim().min(1, 'Écrivez votre prénom.').max(60),
+  telephone: TelephoneSchema,
   /** null : la cliente règle plus tard avec la vendeuse. */
   paiement: z.enum(MOYENS).nullable(),
   /** Total vu par la cliente. Sert à la prévenir s'il a changé, jamais à calculer. */

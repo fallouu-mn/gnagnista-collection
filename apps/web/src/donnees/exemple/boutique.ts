@@ -33,7 +33,7 @@ function verifierPanier(e: Readonly<Etat>, lignes: { varianteId: string; quantit
 
 function lienCommande(e: Readonly<Etat>, c: CommandeGardee, paye: boolean): string {
   return lienWhatsApp(e.reglages.numeroWhatsapp, messageCommande({
-    reference: c.reference, prenom: c.prenom, payePar: paye ? c.paiement : null,
+    reference: c.reference, prenom: c.prenom, telephone: c.telephone, payePar: paye ? c.paiement : null,
     livraison: c.mode === 'RETRAIT' ? { mode: 'RETRAIT', ville: e.reglages.apropos.ville } : { mode: 'LIVRAISON', quartier: c.quartier ?? '' },
     lignes: c.lignes.map((l) => ({ ...l, url: `${location.origin}/produit/${trouverVariante(e, l.varianteId)?.produit.slug ?? ''}` })),
   }));
@@ -125,7 +125,7 @@ export const boutiqueExemple: ApiBoutique = {
       throw new ErreurAffichable('Votre panier a changé. Vérifiez le nouveau total.', 'PANIER_CHANGE', 409, {}, panier);
     }
     const commande: CommandeGardee = {
-      id: nouvelId(), reference: reference(e.prochainNumero++), jeton: nouvelId(), prenom: c.prenom, mode: c.mode,
+      id: nouvelId(), reference: reference(e.prochainNumero++), jeton: nouvelId(), prenom: c.prenom, telephone: c.telephone, mode: c.mode,
       quartier: c.mode === 'LIVRAISON' ? c.quartier : null, paiement: c.paiement, statut: c.paiement ? 'PAIEMENT_ATTENDU' : 'NOUVELLE',
       total: panier.total, creeLe: new Date().toISOString(), retire: {},
       lignes: panier.lignes.map(({ varianteId, nom, taille, couleur, promo, prixUnitaire, quantite, photo }) => ({ id: nouvelId(), varianteId, nom, taille, couleur, promo, prixUnitaire, quantite, photo })),

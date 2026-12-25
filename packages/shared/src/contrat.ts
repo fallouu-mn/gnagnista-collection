@@ -161,6 +161,8 @@ export interface CommandeAdmin {
   id: string;
   reference: string;
   prenom: string;
+  /** « +221771234567 ». null : commande passée avant qu'il soit demandé. */
+  telephone: string | null;
   mode: ModeLivraison;
   quartier: string | null;
   paiement: Moyen | null;

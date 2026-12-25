@@ -12,7 +12,7 @@ beforeEach(async () => {
 
 const stock = async (slug: string, taille: string) => (await boutique.produit(slug)).variantes.find((v) => v.taille === taille)!.stock;
 const commande = (plus: Partial<NouvelleCommande> = {}) => ({
-  lignes: [{ varianteId: 'ex-rouge-m', quantite: 2 }], prenom: 'Fatou', mode: 'LIVRAISON', quartier: 'Mermoz', paiement: null, totalVu: 40000, ...plus,
+  lignes: [{ varianteId: 'ex-rouge-m', quantite: 2 }], prenom: 'Fatou', telephone: '771234567', mode: 'LIVRAISON', quartier: 'Mermoz', paiement: null, totalVu: 40000, ...plus,
 }) as NouvelleCommande;
 
 describe('catalogue d’exemple', () => {

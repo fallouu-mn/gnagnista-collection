@@ -18,8 +18,8 @@ test('commander 3 articles, dont un en promo : le total du message est exact', a
   expect(message).toContain(`${ensemble.nom}, taille M (promo)\n   1 x 19 900 = 19 900 FCFA\n   ${baseURL}/produit/${ensemble.slug}`);
   expect(message).toContain(`${jupe.nom}, taille unique\n   1 x 8 000 = 8 000 FCFA`);
   expect(message).toContain('*Total : 42 900 FCFA* (hors livraison)');
-  expect(message).toContain(`Prénom : ${prenom}\nLivraison à : Mermoz`);
-  expect(commande).toMatchObject({ statut: 'NOUVELLE', total: 42900, quartier: 'Mermoz', paiement: null });
+  expect(message).toContain(`Prénom : ${prenom}\nTéléphone : +221 77 123 45 67\nLivraison à : Mermoz`);
+  expect(commande).toMatchObject({ statut: 'NOUVELLE', total: 42900, telephone: '+221771234567', quartier: 'Mermoz', paiement: null });
   // Sans paiement, rien n'est réservé.
   expect(await vendeuse.stock(robe)).toBe(5);
 });
@@ -66,7 +66,7 @@ test('« Sold out » : visible, impossible à commander, puis achetable dès que
   await page.goto(`/produit/${robe.slug}`);
   await expect(page.getByRole('link', { name: 'Me prévenir de son retour' })).toBeVisible();
   const refus = await page.request.post('/api/orders', {
-    data: { lignes: [{ varianteId: robe.variantes[0]!.id, quantite: 1 }], prenom: 'Khady', mode: 'LIVRAISON', quartier: 'Mermoz', paiement: 'WAVE', totalVu: 12000 },
+    data: { lignes: [{ varianteId: robe.variantes[0]!.id, quantite: 1 }], prenom: 'Khady', telephone: '771234567', mode: 'LIVRAISON', quartier: 'Mermoz', paiement: 'WAVE', totalVu: 12000 },
   });
   expect(refus.status()).toBe(409);
   // La vendeuse passe par la liste de ses produits.
@@ -101,7 +101,7 @@ test('fermer puis rouvrir le navigateur : le panier est toujours là', async ({ 
   await navigateur.close();
 });
 
-test('sans prénom ni quartier, rien ne part ; en retrait, le quartier n’est pas demandé et le message le dit', async ({ page, vendeuse }) => {
+test('sans prénom, téléphone ni quartier, rien ne part ; en retrait, le quartier n’est pas demandé et le message le dit', async ({ page, vendeuse }) => {
   const robe = await vendeuse.article({ nom: unique('Robe'), prix: 15000 });
   const prenom = unique('Sokhna');
   await ajouter(page, robe);
@@ -113,11 +113,13 @@ test('sans prénom ni quartier, rien ne part ; en retrait, le quartier n’est p
   await expect(page).toHaveURL(/\/produit\//);
   await tiroir(page).getByRole('button', { name: /Venir sur place/ }).click();
   await expect(tiroir(page).getByLabel('Quartier')).toHaveCount(0);
+  await expect(tiroir(page).getByLabel('Téléphone')).toHaveAccessibleDescription(/Écrivez votre numéro de téléphone\.$/);
   await tiroir(page).getByLabel('Prénom').fill(prenom);
+  await tiroir(page).getByLabel('Téléphone').fill('+33 6 12 34 56 78');
   await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
   await commanderWhatsApp(page);
   await page.waitForURL('https://wa.me/**');
-  expect(messageOuvert(page)).toContain(`Prénom : ${prenom}\nRetrait sur place, à Thiaroye`);
+  expect(messageOuvert(page)).toContain(`Prénom : ${prenom}\nTéléphone : +33 6 12 34 56 78\nRetrait sur place, à Thiaroye`);
   expect((await vendeuse.commandes(prenom))[0]).toMatchObject({ mode: 'RETRAIT', quartier: null });
 });
 

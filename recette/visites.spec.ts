@@ -29,6 +29,8 @@ test('une visite complète venue de TikTok : les actions dans l’ordre, la prov
   };
   await expect.poll(async () => (await visite())?.evenements.map((e) => e.action)).toEqual(['PAGE', 'PAGE', 'RECHERCHE', 'PRODUIT_VU', 'PANIER_AJOUT', 'WHATSAPP_OUVERT']);
   const v = (await visite())!;
+  // Ni prénom, ni téléphone, ni quartier dans le journal des visites.
+  expect(JSON.stringify(v)).not.toMatch(new RegExp(`${prenom}|77 ?123|Mermoz`));
   expect(v).toMatchObject({ provenance: 'TikTok', appareil: 'telephone', panierSansCommande: false });
   await vendeuse.page.goto(`/admin/visites/${v.id}`);
   const actions = vendeuse.page.getByRole('main').getByRole('listitem');

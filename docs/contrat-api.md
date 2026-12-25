@@ -88,7 +88,7 @@ Un champ vide d'`apropos` ne s'affiche pas. Les réglages de paiement ne sortent
 
 ### `POST /api/orders`
 
-Corps : `NouvelleCommandeSchema` de `packages/shared`.
+Corps : `NouvelleCommandeSchema` de `packages/shared`. `telephone` est obligatoire, écrit comme la cliente veut (`"77 123 45 67"`, `"+33 6 12 34 56 78"`) ; le serveur le garde au format international, `"+221771234567"`.
 
 Le serveur relit prix et stock. Si `totalVu` diffère du vrai total, ou si une taille manque, il répond `409` avec le code `PANIER_CHANGE` ou `STOCK_INSUFFISANT` et `panier`, la version corrigée à afficher. Aucune commande n'est créée.
 
@@ -185,7 +185,7 @@ ProduitAdmin = {
 }
 CategorieAdmin = { id, nom, slug, image, visible, guideTailles, nombre }   // nombre : hors corbeille
 CommandeAdmin = {
-  id, reference, prenom, mode: "LIVRAISON" | "RETRAIT", quartier: string | null,
+  id, reference, prenom, telephone: string | null, mode: "LIVRAISON" | "RETRAIT", quartier: string | null,
   paiement: Moyen | null, statut, total, creeLe,
   lignes: { id, varianteId: string | null, nom, taille, couleur, promo, prixUnitaire, quantite, photo }[],
 }

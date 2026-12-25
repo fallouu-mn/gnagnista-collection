@@ -1,3 +1,4 @@
+import { avecIndicatif } from '@gnagnista/shared';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Bouton, Champ, classes } from '../../ui';
 import { useReglages } from '../outils';
@@ -26,7 +27,7 @@ export function EtapeInfos() {
     const verification = await charger();
     setVerifier(() => verification);
     const manque = verification(infos);
-    const premier = manque.prenom ? 'prenom' : manque.quartier ? 'quartier' : null;
+    const premier = (['prenom', 'telephone', 'quartier'] as const).find((c) => manque[c]);
     if (premier) formulaire.current!.querySelector<HTMLInputElement>(`[name=${premier}]`)?.focus();
     else {
       useInfos.setState({ mode: infos.mode });
@@ -42,7 +43,8 @@ export function EtapeInfos() {
           <Mode actif={retrait} choisir={() => useInfos.setState({ mode: 'RETRAIT' })} titre="Venir sur place" detail={reglages.retrait.ville} />
         </div>
       )}
-      <Champ label="Prénom" name="prenom" autoComplete="given-name" autoCapitalize="words" enterKeyHint={retrait ? 'done' : 'next'} maxLength={60} value={infos.prenom} onChange={(e) => useInfos.setState({ prenom: e.target.value })} erreur={erreurs.prenom} />
+      <Champ label="Prénom" name="prenom" autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" maxLength={60} value={infos.prenom} onChange={(e) => useInfos.setState({ prenom: e.target.value })} erreur={erreurs.prenom} />
+      <Champ label="Téléphone" name="telephone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint={retrait ? 'done' : 'next'} maxLength={30} prefixe={avecIndicatif(infos.telephone) ? undefined : '+221'} aide="Hors du Sénégal, commencez par + et l’indicatif du pays." value={infos.telephone} onChange={(e) => useInfos.setState({ telephone: e.target.value })} erreur={erreurs.telephone} />
       {!retrait && <Champ label="Quartier, ou ville et pays" name="quartier" autoComplete="address-level3" autoCapitalize="words" enterKeyHint="done" maxLength={80} value={infos.quartier} onChange={(e) => useInfos.setState({ quartier: e.target.value })} erreur={erreurs.quartier} />}
       <p className="text-note text-doux">{retrait ? 'L’adresse exacte et l’heure se fixent dans la discussion.' : 'Le livreur fixe le prix selon l’endroit. On vous le confirme avant l’envoi.'}</p>
       <Bouton type="submit" large>Continuer</Bouton>

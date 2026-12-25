@@ -1,7 +1,7 @@
 import { NouvelleCommandeSchema } from '@gnagnista/shared';
 import type { Infos } from './store';
 
-export type ErreursInfos = Partial<Record<'prenom' | 'quartier', string>>;
+export type ErreursInfos = Partial<Record<'prenom' | 'telephone' | 'quartier', string>>;
 
 /** Les messages sont ceux du serveur : le même schéma vérifie des deux côtés. Chargé à part : la bibliothèque des schémas pèse lourd, et ne sert qu'ici. */
 export function erreursInfos(infos: Infos): ErreursInfos {

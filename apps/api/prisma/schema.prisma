@@ -172,6 +172,8 @@ model Order {
   /// Empreinte du jeton secret donné à la cliente pour suivre son paiement.
   jeton       String         @unique
   prenom      String
+  /// Au format international : +221771234567. Vide pour une commande passée avant qu'il soit demandé.
+  telephone   String?
   mode        ModeLivraison
   quartier    String?
   paiement    MoyenPaiement?

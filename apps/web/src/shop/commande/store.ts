@@ -2,10 +2,10 @@ import type { Moyen } from '@gnagnista/shared';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export interface Infos { prenom: string; quartier: string; mode: 'LIVRAISON' | 'RETRAIT' }
+export interface Infos { prenom: string; /** Tel qu'écrit par la cliente. */ telephone: string; quartier: string; mode: 'LIVRAISON' | 'RETRAIT' }
 
 /** Déjà remplies à la commande suivante. */
-export const useInfos = create<Infos>()(persist(() => ({ prenom: '', quartier: '', mode: 'LIVRAISON' as Infos['mode'] }), { name: 'gc-infos', version: 1 }));
+export const useInfos = create<Infos>()(persist(() => ({ prenom: '', telephone: '', quartier: '', mode: 'LIVRAISON' as Infos['mode'] }), { name: 'gc-infos', version: 1 }));
 
 /** La commande en cours sur cet appareil. Le jeton prouve qu'elle est à elle : sans lui, le serveur ne répond pas. */
 export interface CommandeEnCours {

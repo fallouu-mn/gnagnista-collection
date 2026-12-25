@@ -24,7 +24,7 @@ const stats = async (jours: number) => (await (await connecter(m))<Statistiques>
 
 describe('réception', () => {
   it('range les actions dans l’ordre et rattache la commande', async () => {
-    const c = await m.appeler('/api/orders', { methode: 'POST', corps: { mode: 'LIVRAISON', prenom: 'Test', quartier: 'Test', paiement: null, totalVu: 15000, lignes: [{ varianteId: robe.taille('M'), quantite: 1 }] } });
+    const c = await m.appeler('/api/orders', { methode: 'POST', corps: { mode: 'LIVRAISON', prenom: 'Test', telephone: '771234567', quartier: 'Test', paiement: null, totalVu: 15000, lignes: [{ varianteId: robe.taille('M'), quantite: 1 }] } });
     const r = await envoyer('visiteuse-1', [
       { action: 'PAGE', detail: 'Accueil' }, { action: 'RECHERCHE', detail: 'robe' }, { action: 'PRODUIT_VU', produitId: robe.id }, { action: 'PANIER_AJOUT', produitId: robe.id, detail: 'Taille M' },
       { action: 'WHATSAPP_OUVERT', detail: c.corps.reference }, { action: 'PRODUIT_VU', produitId: 'article-disparu' },

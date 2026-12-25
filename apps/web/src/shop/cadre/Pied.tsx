@@ -1,7 +1,7 @@
-import { lienWhatsApp, MOYENS, NOM_MOYEN } from '@gnagnista/shared';
+import { lienWhatsApp, MOYENS, NOM_MOYEN, numeroAffiche } from '@gnagnista/shared';
 import { Link } from 'react-router';
 import { LogoPaiement } from '../../ui';
-import { numeroAffiche, useReglages } from '../outils';
+import { useReglages } from '../outils';
 import { Suivi } from '../visites/Suivi';
 import { LIENS } from './liens';
 

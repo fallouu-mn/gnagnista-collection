@@ -18,7 +18,7 @@ const AVEC = {
 
 /** Nom, taille et prix viennent de la commande elle-même : elle reste lisible quand l'article n'existe plus. */
 const versAdmin = ({ config }: Contexte, c: Prisma.OrderGetPayload<{ include: typeof AVEC }>): CommandeAdmin => ({
-  id: c.id, reference: reference(c.numero), prenom: c.prenom, mode: c.mode, quartier: c.quartier, paiement: c.paiement, statut: c.statut, total: c.total,
+  id: c.id, reference: reference(c.numero), prenom: c.prenom, telephone: c.telephone, mode: c.mode, quartier: c.quartier, paiement: c.paiement, statut: c.statut, total: c.total,
   creeLe: c.creeLe.toISOString(),
   lignes: c.lignes.map(({ id, varianteId, nom, taille, couleur, promo, prixUnitaire, quantite, variante }) => {
     const photo = variante?.produit.medias[0];

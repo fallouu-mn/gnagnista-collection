@@ -19,7 +19,7 @@ afterAll(() => m.fermer());
 const payer = async (paiement: Moyen, taille = 'M', quantite = 1) => {
   m.horloge.avancer(3_700_000);
   const r = await m.appeler<CommandeCreee>('/api/orders', {
-    methode: 'POST', corps: { mode: 'LIVRAISON', prenom: 'Cliente test', quartier: 'Quartier test', paiement, totalVu: 15000 * quantite, lignes: [{ varianteId: robe.taille(taille), quantite }] },
+    methode: 'POST', corps: { mode: 'LIVRAISON', prenom: 'Cliente test', telephone: '771234567', quartier: 'Quartier test', paiement, totalVu: 15000 * quantite, lignes: [{ varianteId: robe.taille(taille), quantite }] },
   });
   expect(r.statut).toBe(201);
   return r.corps;

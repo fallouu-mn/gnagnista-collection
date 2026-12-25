@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  detailTaille, fcfa, finDeJournee, lienWave, lienWaveValide, lienWhatsApp, messageCommande, NouvelleCommandeSchema, numeroLocal,
+  avecIndicatif, detailTaille, fcfa, finDeJournee, lienWave, lienWaveValide, lienWhatsApp, lireTelephone, messageCommande, NouvelleCommandeSchema, numeroAffiche, numeroLocal,
   optionPaiement, PASSAGES, pourcentage, prixActif, prixReduit, reference, total,
 } from '../src';
 
@@ -56,7 +56,7 @@ describe('message WhatsApp', () => {
   ];
   it('suit le modèle du cahier des charges', () => {
     expect(total(lignes)).toBe(39000);
-    expect(messageCommande({ reference: 'GNA-0042', prenom: ' Fatou ', livraison: { mode: 'LIVRAISON', quartier: 'Mermoz' }, lignes })).toBe(
+    expect(messageCommande({ reference: 'GNA-0042', prenom: ' Fatou ', telephone: '+221771234567', livraison: { mode: 'LIVRAISON', quartier: 'Mermoz' }, lignes })).toBe(
 `Bonjour Gnagnista Collection, je souhaite commander :
 
 *Commande GNA-0042*
@@ -72,28 +72,58 @@ describe('message WhatsApp', () => {
 *Total : 39 000 FCFA* (hors livraison)
 
 Prénom : Fatou
+Téléphone : +221 77 123 45 67
 Livraison à : Mermoz`);
   });
   it('n’écrit jamais « taille » devant « Taille unique »', () => {
     expect(['M', '38', 'Taille unique', 'taille unique', ' Taille 2 ans'].map(detailTaille)).toEqual(['taille M', 'taille 38', 'taille unique', 'taille unique', 'taille 2 ans']);
-    const m = messageCommande({ reference: 'GNA-0044', prenom: 'Fatou', livraison: { mode: 'LIVRAISON', quartier: 'Mermoz' }, lignes: [{ ...lignes[0]!, nom: 'Ensemble Mame cacao', taille: 'Taille unique', couleur: 'cacao' }] });
+    const m = messageCommande({ reference: 'GNA-0044', prenom: 'Fatou', telephone: '+33612345678', livraison: { mode: 'LIVRAISON', quartier: 'Mermoz' }, lignes: [{ ...lignes[0]!, nom: 'Ensemble Mame cacao', taille: 'Taille unique', couleur: 'cacao' }] });
     expect(m).toContain('1. Ensemble Mame cacao, taille unique, cacao\n');
   });
   it('indique le paiement et le retrait, et neutralise les astérisques', () => {
-    const m = messageCommande({ reference: 'GNA-0043', prenom: '*Awa*', livraison: { mode: 'RETRAIT', ville: 'Thiaroye' }, lignes, payePar: 'ORANGE_MONEY' });
+    const m = messageCommande({ reference: 'GNA-0043', prenom: '*Awa*', telephone: null, livraison: { mode: 'RETRAIT', ville: 'Thiaroye' }, lignes, payePar: 'ORANGE_MONEY' });
     expect(m).toContain('*Payé par Orange Money*, je vous envoie la capture');
     expect(m).toContain('Prénom : Awa\nRetrait sur place, à Thiaroye');
     expect(decodeURIComponent(lienWhatsApp('+221 78 365 59 83', m))).toBe(`https://wa.me/221783655983?text=${m}`);
   });
 });
 
+describe('téléphone', () => {
+  const lu = (saisie: string) => { const r = lireTelephone(saisie); return 'numero' in r ? r.numero : r.erreur; };
+  it('ajoute +221 à un mobile du Sénégal, quelle que soit la façon de l’écrire', () => {
+    for (const s of ['771234567', '77 123 45 67', '77-123-45-67', ' 77.123.45.67 ', '+221 77 123 45 67', '00221771234567', '221771234567']) expect(lu(s), s).toBe('+221771234567');
+  });
+  it('accepte les autres pays avec leur indicatif', () => {
+    expect(['+33 6 12 34 56 78', '0033612345678', '+33 (0)6 12 34 56 78', '+33 06 12 34 56 78'].map(lu)).toEqual(Array(4).fill('+33612345678'));
+    expect([lu('+1 (212) 555-0142'), lu('+39 333 123 4567'), lu('+222 22 12 34 56')]).toEqual(['+12125550142', '+393331234567', '+22222123456']);
+  });
+  it('dit clairement ce qui ne va pas', () => {
+    expect(lu('  ')).toBe('Écrivez votre numéro de téléphone.');
+    for (const s of ['77 123 45', '33 123 45 67', '+221 33 123 45 67', '+221 77 123', 'Fatou', '77 123 45 67 x']) expect(lu(s), s).toMatch(/^Écrivez les 9 chiffres/);
+    for (const s of ['06 12 34 56 78', '33612345678']) expect(lu(s), s).toMatch(/^Hors du Sénégal, commencez par \+/);
+    for (const s of ['+33 6 12', '+', '+0 123 456 789', '+1234567890123456']) expect(lu(s), s).toMatch(/^Ce numéro ne semble pas complet/);
+  });
+  it('se relit sans changer, et s’affiche groupé', () => {
+    for (const n of ['+221771234567', '+33612345678', '+12125550142']) expect(lu(n)).toBe(n);
+    expect(['+221771234567', '221783655983', '+33612345678', '+12125550142'].map(numeroAffiche)).toEqual(['+221 77 123 45 67', '+221 78 365 59 83', '+33 6 12 34 56 78', '+12125550142']);
+    expect(['+33', ' 0033', '77', '', '06'].map(avecIndicatif)).toEqual([true, true, false, false, false]);
+  });
+});
+
 describe('commande', () => {
-  const ok = { lignes: [{ varianteId: 'v1', quantite: 1 }], prenom: 'Fatou', paiement: null, totalVu: 15000 };
+  const ok = { lignes: [{ varianteId: 'v1', quantite: 1 }], prenom: 'Fatou', telephone: '77 123 45 67', paiement: null, totalVu: 15000 };
   it('demande le quartier pour une livraison, pas pour un retrait', () => {
     expect(NouvelleCommandeSchema.safeParse({ ...ok, mode: 'RETRAIT' }).success).toBe(true);
     expect(NouvelleCommandeSchema.safeParse({ ...ok, mode: 'LIVRAISON', quartier: ' ' }).error!.issues[0]!.message).toBe('Écrivez votre quartier, ou votre ville.');
     expect(NouvelleCommandeSchema.safeParse({ ...ok, mode: 'LIVRAISON', quartier: 'Paris, France' }).success).toBe(true);
     expect(NouvelleCommandeSchema.safeParse({ ...ok, mode: 'RETRAIT', prenom: ' ' }).success).toBe(false);
+  });
+  it('demande le téléphone dans tous les cas, et le rend au format international', () => {
+    for (const mode of [{ mode: 'RETRAIT' }, { mode: 'LIVRAISON', quartier: 'Mermoz' }]) for (const paiement of [null, 'WAVE', 'ORANGE_MONEY']) {
+      const lire = (telephone?: string) => NouvelleCommandeSchema.safeParse({ ...ok, ...mode, paiement, telephone });
+      expect(lire('77 123 45 67').data?.telephone).toBe('+221771234567');
+      expect([lire(), lire(' ')].map((r) => r.error!.issues[0]!.message)).toEqual(Array(2).fill('Écrivez votre numéro de téléphone.'));
+    }
   });
   it('rend toujours autant de stock qu’il en a retiré', () => {
     expect((PASSAGES.PAIEMENT_ATTENDU.A_VERIFIER ?? 0) + (PASSAGES.A_VERIFIER.ANNULEE ?? 0)).toBe(0);

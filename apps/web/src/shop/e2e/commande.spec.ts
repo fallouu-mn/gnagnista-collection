@@ -18,6 +18,7 @@ async function jusquAuPaiement(page: Page) {
   await ouvrirPanier(page);
   await tiroir(page).getByRole('button', { name: 'Commander sur WhatsApp' }).click();
   await tiroir(page).getByLabel('Prénom').fill('Fatou');
+  await tiroir(page).getByLabel('Téléphone').fill('77 123 45 67');
   await tiroir(page).getByLabel('Quartier, ou ville et pays').fill('Mermoz');
   await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(page.getByRole('dialog', { name: 'Paiement' })).toBeVisible();
@@ -49,7 +50,7 @@ test('commander sur WhatsApp : le message est exact, puis le panier se vide', as
   expect(message).toContain('*Commande GNA-0042*');
   expect(message).toContain('1. Ensemble Sira rouge, taille M, rouge (promo)\n   2 x 20 000 = 40 000 FCFA');
   expect(message).toContain('*Total : 55 000 FCFA* (hors livraison)');
-  expect(message).toContain('Prénom : Fatou\nLivraison à : Mermoz');
+  expect(message).toContain('Prénom : Fatou\nTéléphone : +221 77 123 45 67\nLivraison à : Mermoz');
   await page.goBack();
   const pret = page.getByRole('dialog', { name: 'C’est prêt' });
   await expect(pret).toContainText('GNA-0042');
@@ -58,8 +59,8 @@ test('commander sur WhatsApp : le message est exact, puis le panier se vide', as
   await pret.getByRole('link', { name: 'Continuer mes achats' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('nombre')).toHaveCount(0);
-  // Prénom et quartier sont retenus pour la prochaine fois.
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gc-infos')!).state)).toEqual({ prenom: 'Fatou', quartier: 'Mermoz', mode: 'LIVRAISON' });
+  // Prénom, téléphone et quartier sont retenus pour la prochaine fois.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gc-infos')!).state)).toEqual({ prenom: 'Fatou', telephone: '77 123 45 67', quartier: 'Mermoz', mode: 'LIVRAISON' });
 });
 
 for (const { moyen, titre, aide } of [{ moyen: 'Wave', titre: 'Paiement par Wave', aide: 'votre app Wave' }, { moyen: 'Orange Money', titre: 'Paiement par Orange Money', aide: '#144#' }]) {
@@ -128,16 +129,43 @@ test('un champ oublié est signalé sous le champ, et rien ne part', async ({ pa
   await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(tiroir(page).getByLabel('Prénom')).toHaveAccessibleDescription('Écrivez votre prénom.');
   await expect(tiroir(page).getByLabel('Prénom')).toBeFocused();
+  await expect(tiroir(page).getByLabel('Téléphone')).toHaveAccessibleDescription(/Écrivez votre numéro de téléphone\.$/);
   await expect(tiroir(page).getByLabel('Quartier, ou ville et pays')).toHaveAccessibleDescription('Écrivez votre quartier, ou votre ville.');
   // Retrait sur place : le quartier n'est plus demandé, et le message le dit.
   await tiroir(page).getByRole('button', { name: /Venir sur place/ }).click();
   await expect(tiroir(page).getByLabel('Quartier, ou ville et pays')).toHaveCount(0);
   await tiroir(page).getByLabel('Prénom').fill('Awa');
+  await tiroir(page).getByLabel('Téléphone').fill('+33 6 12 34 56 78');
   await tiroir(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(tiroir(page)).toContainText('Retrait sur place, à Thiaroye.');
   await tiroir(page).getByRole('button', { name: /Commander sur WhatsApp/ }).click();
   await page.waitForURL('https://wa.me/**');
-  expect(messageOuvert(page)).toContain('Prénom : Awa\nRetrait sur place, à Thiaroye');
+  expect(messageOuvert(page)).toContain('Prénom : Awa\nTéléphone : +33 6 12 34 56 78\nRetrait sur place, à Thiaroye');
+});
+
+test('le téléphone : clavier de chiffres, +221 par défaut, autres pays acceptés', async ({ page }) => {
+  await page.goto('/boutique');
+  await ouvrirPanier(page);
+  await tiroir(page).getByRole('button', { name: 'Commander sur WhatsApp' }).click();
+  const champ = tiroir(page).getByLabel('Téléphone');
+  await expect(champ).toHaveAttribute('inputmode', 'tel');
+  await tiroir(page).getByLabel('Prénom').fill('Fatou');
+  await tiroir(page).getByLabel('Quartier, ou ville et pays').fill('Mermoz');
+  const indicatif = tiroir(page).getByText('+221', { exact: true });
+  await expect(indicatif).toBeVisible();
+  const continuer = tiroir(page).getByRole('button', { name: 'Continuer' });
+  for (const [saisie, message] of [['77 123', 'Écrivez les 9 chiffres'], ['06 12 34 56 78', 'Hors du Sénégal, commencez par +'], ['+33 6 12', 'ne semble pas complet']] as const) {
+    await champ.fill(saisie);
+    await continuer.click();
+    await expect(tiroir(page).getByRole('alert').filter({ hasText: message })).toBeVisible();
+    await expect(champ).toBeFocused();
+  }
+  // Avec son propre indicatif, « +221 » s'efface.
+  await expect(indicatif).toHaveCount(0);
+  await champ.fill('+33 6 12 34 56 78');
+  await sansDebordement(page);
+  await continuer.click();
+  await expect(page.getByRole('dialog', { name: 'Paiement' })).toBeVisible();
 });
 
 test('une promo finit pendant la commande : le panier corrigé demande une nouvelle validation', async ({ page }) => {
@@ -180,6 +208,8 @@ test('tout le parcours se fait au clavier seul', async ({ page }) => {
   await touche('Commander sur WhatsApp');
   await expect(page.getByLabel('Prénom')).toBeFocused();
   await page.keyboard.type('Fatou');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('771234567');
   await page.keyboard.press('Tab');
   await page.keyboard.type('Mermoz');
   await page.keyboard.press('Enter');

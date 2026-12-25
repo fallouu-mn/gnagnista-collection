@@ -13,4 +13,4 @@ paths:
 - Supprimer un produit le met à la corbeille 30 jours. Les commandes gardent leur copie du nom, de la taille et du prix.
 - Une commande s'annule, elle ne se supprime pas : c'est la trace des ventes et du stock.
 - Pour `/produit/:slug`, le serveur ajoute titre, prix et photo dans la page (aperçu WhatsApp). Échappe toujours ces valeurs.
-- Ne journalise ni prénom, ni quartier, ni jeton.
+- Ne journalise ni prénom, ni téléphone, ni quartier, ni jeton. Le journal des visites non plus.
