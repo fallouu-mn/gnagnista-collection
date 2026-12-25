@@ -1,7 +1,7 @@
-import { fcfa, type ProduitAdmin, type ReglagesAdmin } from '@gnagnista/shared';
+import { type ProduitAdmin, type ReglagesAdmin } from '@gnagnista/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { BoutonLien } from '../../ui';
+import { BoutonLien, Montant } from '../../ui';
 import { manquants } from '../apropos/champs';
 import { LigneCommande } from '../commandes/LigneCommande';
 import { aTraiter, trierCommandes } from '../commandes/statuts';
@@ -62,7 +62,7 @@ function VentesDuJour() {
     : v.pieces === 0 ? 'Aucune vente confirmée aujourd’hui' : `${pluriel(v.pieces, 'pièce vendue', 'pièces vendues')} aujourd’hui${v.horsSite.pieces ? `, dont ${v.horsSite.pieces} hors du site` : ''}`;
   return (
     <Link to="/admin/ventes" className="mt-2.5 block w-full bg-tendre px-[22px] py-5 no-underline">
-      <b className="block font-titre text-[clamp(34px,10vw,46px)] leading-none font-normal">{v ? fcfa(v.total) : '…'}</b>
+      <b className="block font-titre text-[clamp(34px,10vw,46px)] leading-none font-normal">{v ? <Montant montant={v.total} ou="ventes du jour" /> : '…'}</b>
       <span className="mt-1.5 block">{detail}</span>
     </Link>
   );

@@ -66,7 +66,7 @@ function Attente() {
       <span className="sr-only">Chargement des articles…</span>
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} aria-hidden="true" className={classes('flex flex-col', !i && PREMIERE)}>
-          <div className={classes('bg-voile', i ? 'aspect-3/4' : PHOTO_PREMIERE)} /><div className="mt-3 h-4 w-3/4 bg-voile" /><div className="mt-2 h-4 w-1/2 bg-voile" />
+          <div className={classes('satin bg-voile', i ? 'aspect-3/4' : PHOTO_PREMIERE)} /><div className="mt-3 h-4 w-3/4 bg-voile" /><div className="mt-2 h-4 w-1/2 bg-voile" />
         </div>
       ))}
     </div>

@@ -102,9 +102,10 @@ body:has([data-avis-en-bas]) [data-musique] > button { transform: translateX(cal
 @media (min-width: 47.5625rem) { body:has([data-avis-en-bas]) [data-musique] > button { transform: translateX(calc(100vw - 100% - 232px)); } }
 @media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
 
-/* Le nœud se serre quand le ruban arrive au message de commande. */
-.noeud { scale: 0; transition: scale .7s var(--ease-rebond); }
-[data-noue] .noeud { scale: 1; }
+/* En attendant les photos, un reflet de satin passe sur leur place. */
+.satin { position: relative; overflow: clip; }
+.satin::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, #fff0 25%, #ffffffb3 50%, #fff0 75%); animation: satin 1.6s ease-in-out infinite; }
+@keyframes satin { 60%, 100% { transform: translateX(100%); } }
 /* Dessins (shop/dessins) : joués une fois, puis immobiles. Sans animation, tout est déjà à sa place. */
 .trait { stroke-dasharray: 1; animation: trait .9s cubic-bezier(.6, 0, .3, 1) backwards; }
 .trait.ensuite { animation-duration: .5s; animation-delay: .7s; }

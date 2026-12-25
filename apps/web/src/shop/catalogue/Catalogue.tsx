@@ -111,7 +111,7 @@ export function Attente({ nombre = 6 }: { nombre?: number }) {
     <div role="status" className={GRILLE}>
       <span className="sr-only">Chargement des articles…</span>
       {Array.from({ length: nombre }, (_, i) => (
-        <div key={i} aria-hidden="true"><div className="aspect-3/4 bg-voile" /><div className="mt-3 h-4 w-3/4 bg-voile" /><div className="mt-2 h-4 w-1/2 bg-voile" /></div>
+        <div key={i} aria-hidden="true"><div className="satin aspect-3/4 bg-voile" /><div className="mt-3 h-4 w-3/4 bg-voile" /><div className="mt-2 h-4 w-1/2 bg-voile" /></div>
       ))}
     </div>
   );

@@ -82,6 +82,13 @@
   padding-inline: var(--spacing-bord);
 }
 
+/* Un bouton de choix s'enfonce sous le doigt, puis revient avec un petit rebond. */
+@utility rebond {
+  transition: scale 0.32s var(--ease-rebond), background-color 0.2s, border-color 0.2s, color 0.2s;
+  &:active { scale: 0.92; transition-duration: 0.09s, 0.2s, 0.2s, 0.2s; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .rebond:active { scale: 1; }
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }

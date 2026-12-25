@@ -2,7 +2,7 @@ import { detailTaille, fcfa, NOM_MOYEN, type PeriodeVentes, type VenteHorsSite, 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { admin } from '../../donnees/admin';
-import { Bouton, cite, GroupePuces, Panneau, Puce, toast } from '../../ui';
+import { Bouton, cite, GroupePuces, Montant, Panneau, Puce, toast } from '../../ui';
 import { Attente, Vide } from '../composants/Attente';
 import { Ligne, Liste } from '../composants/Ligne';
 import { Mesure } from '../composants/Mesure';
@@ -39,7 +39,7 @@ function Chiffres({ v }: { v: Compte }) {
   return (
     <>
       <section aria-label="Total des ventes" className="bg-vif px-[22px] py-6 text-blanc">
-        <b className="block font-titre text-[clamp(40px,12.5vw,64px)] leading-none font-normal">{fcfa(v.total)}</b>
+        <b className="block font-titre text-[clamp(40px,12.5vw,64px)] leading-none font-normal"><Montant montant={v.total} ou="ventes" /></b>
         <p className="mt-2">{pluriel(site.commandes, 'commande')} et {pluriel(v.pieces, 'pièce vendue', 'pièces vendues')} {nomPeriode(v)}</p>
         <dl className="mt-4 grid gap-1.5 border-t border-blanc/40 pt-3.5">
           <Part nom="Sur le site" total={site.total} pieces={site.pieces} />
