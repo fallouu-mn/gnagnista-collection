@@ -225,6 +225,29 @@ Préparée le 24 décembre 2026. **Rien n’est déployé, aucun compte n’est 
 **À faire après l’ouverture**
 - Effacer de Cloudinary les photos et vidéos remplacées : photo retirée d’un article, vidéo d’accueil et son image d’attente, image de catégorie. Garder un délai pour que « Annuler » marche, et ne jamais effacer un fichier utilisé ailleurs (copie d’article, catégorie, accueil, À propos), ni le dossier `gnagnista/site`.
 
+## Commandes et ventes, 25 décembre 2026
+
+**Fait** (le détail des choix est dans `docs/decisions.md`)
+- Téléphone de la cliente : obligatoire, +221 par défaut, autres pays acceptés, retenu sur l’appareil. Dans la commande et le message WhatsApp, jamais dans les journaux.
+- « Avez-vous envoyé votre message ? » au retour de WhatsApp. « Renvoyer le message » rouvre la même commande. Dans l’admin : « Envoi non confirmé » et « Écrire à la cliente ».
+- « Vendu » note une vente hors du site au prix du moment. « Corriger le stock » est à part et ne note rien.
+- Écran Ventes (`/admin/ventes`) et total du jour sur l’accueil de l’admin.
+- Effacer pour toujours les informations d’une cliente, depuis une commande livrée ou annulée.
+- `/conditions` : le téléphone est gardé, seulement pour suivre la commande.
+- Un défaut trouvé par un test et corrigé : enregistrer la fiche d’un article pendant une vente du même article pouvait bloquer les deux demandes.
+
+**Essais**
+- Types, lint et 255 tests : tout passe.
+- Recette, avec le vrai serveur et une base neuve : 30 sur 30.
+- Parcours à 390, 820 et 1280 px : 464 réussis, 4 sautés (sans objet à cette taille), 1 échec sur le lien d’évitement au clavier à 390 px. Rejoué 12 fois, 12 réussites. Cause non établie.
+- Démarrage gratuit répété dans une copie propre, sans `.env`. Base vide : ouvert en 21 s. Base avec 4 commandes, sans les 5 nouvelles migrations : ouvert en 5 s, commandes gardées. Réveil suivant : 1,3 s.
+- Captures à 390, 820 et 1280 px (données d’exemple) dans `D:\captures-site`, fichiers 08 à 13.
+
+**Pas vérifié**
+- Render et Neon eux-mêmes, et le retour de WhatsApp sur un vrai téléphone.
+
+**À faire sur le PC avant `npm run dev`** : `npm run db:deploy`, car la base de développement n’a pas encore les 5 nouvelles migrations.
+
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock
