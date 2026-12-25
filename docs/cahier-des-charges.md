@@ -400,7 +400,8 @@ La vendeuse décide de tout ; le site n’impose aucune liste.
 - **Tailles** : elle touche S, M, L ou XL, ou écrit la sienne (38, taille unique…).
 - **Stock** : un compteur avec les boutons − et + pour chaque taille, et par couleur s’il y en a plusieurs.
 - **Filtres de la boutique** : une nouvelle catégorie apparaît dès qu’elle est créée, avec la mention « Bientôt » tant qu’elle est vide. Les tailles affichées sont celles des produits en ligne.
-- **Vente hors du site** : un bouton « Vendu » retire une pièce du stock en deux touches.
+- **Vente hors du site** : un bouton « Vendu » retire une pièce du stock en deux touches, et note la vente au prix du moment. « Annuler » efface la vente et rend la pièce.
+- **Corriger le stock** : un bouton à part, pour un arrivage, une pièce abîmée ou une erreur de compte. Il ne note aucune vente.
 
 ### Une interface épurée
 
@@ -505,8 +506,9 @@ Le calcul des prix et le message WhatsApp n’existent qu’à un seul endroit, 
 | `products` | nom, slug, description, matière, catégorie, prix, prix promo, début et fin de promo, statut, mis en avant |
 | `product_media` | produit, type (photo ou vidéo), identifiant Cloudinary, texte alternatif, ordre |
 | `product_variants` | produit, taille, couleur, code couleur, stock |
-| `orders` | référence, prénom, livraison ou retrait, quartier, moyen de paiement, statut, total, date |
+| `orders` | référence, prénom, téléphone, livraison ou retrait, quartier, moyen de paiement, statut, total, date |
 | `order_items` | commande, variante, nom, taille, couleur, prix unitaire et quantité au moment de l’achat |
+| `direct_sales` | vente hors du site : article, taille, couleur et prix au moment de la vente, date |
 | `site_settings` | numéro WhatsApp, textes et vidéos de l’accueil, réseaux, lien Wave, accès Orange Money, seuil de stock bas, et À propos : photo, prénom, histoire, année de début, ville, zones, délai et prix de livraison, échanges, horaires |
 | `product_links` | produit, produit associé, ordre (« Compléter la tenue ») |
 | `notifications` | type, commande ou produit concerné, message, lue, date |

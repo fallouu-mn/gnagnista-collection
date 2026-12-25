@@ -80,7 +80,7 @@ describe('admin d’exemple', () => {
   it('ajoute ou retire des pièces depuis la fiche, sans effacer une vente faite entre-temps', async () => {
     const { variantes } = await admin.produit('ex-rouge');
     const fiche = (changementM: number) => variantes.map(({ stock: _stock, ...v }) => ({ ...v, changement: v.taille === 'M' ? changementM : 0 }));
-    await admin.changerStock('ex-rouge-m', -1);
+    await admin.noterVente('ex-rouge-m');
     await admin.modifierProduit('ex-rouge', { variantes: fiche(2) });
     expect(await stock('ensemble-sira-rouge', 'M')).toBe(6);
     await expect(admin.modifierProduit('ex-rouge', { variantes: fiche(-7) })).rejects.toMatchObject({ code: 'STOCK_INSUFFISANT', statut: 409 });

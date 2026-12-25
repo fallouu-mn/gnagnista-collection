@@ -1,10 +1,11 @@
-import type { ProduitAdmin, StatutProduit } from '@gnagnista/shared';
+import { detailTaille, fcfa, type ProduitAdmin, type StatutProduit } from '@gnagnista/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { admin } from '../../donnees/admin';
 import { toast } from '../../ui';
 import { montrerErreur, rafraichir, requetes, useAction, useAnnulation } from '../donnees';
-import { couverture } from './calculs';
+import { majuscule } from '../outils';
+import { couverture, nomTaille } from './calculs';
 
 type Visible = Exclude<StatutProduit, 'ARCHIVE'>;
 const image = (p: ProduitAdmin) => couverture(p) ?? undefined;
@@ -57,35 +58,63 @@ export function useGestes() {
   };
 }
 
-const CLE_STOCK = ['admin', 'stock'];
-interface Changement { produit: ProduitAdmin; varianteId: string; nom: string; changement: -1 | 1; muet?: boolean }
+const CLE_VENTE = ['admin', 'vente'];
+interface Vente { produit: ProduitAdmin; varianteId: string; nom: string; /** Présent : c'est « Annuler », la pièce revient. */ venteId?: string }
 
-/** Une pièce de plus ou de moins. L'écran change tout de suite, et les touchers rapides partent l'un après l'autre. */
-export function useStock() {
+/** « Vendu » hors du site, et son annulation. L'écran change tout de suite, et les touchers rapides partent l'un après l'autre. */
+export function useVendu() {
   const cache = useQueryClient();
   const poser = (id: string, calculer: (stock: number) => number) => cache.setQueryData(requetes.produits().queryKey, (liste) => liste?.map((p) => (
     p.variantes.some((v) => v.id === id) ? { ...p, variantes: p.variantes.map((v) => (v.id === id ? { ...v, stock: calculer(v.stock) } : v)) } : p)));
-  const dernier = () => cache.isMutating({ mutationKey: CLE_STOCK }) <= 1;
+  const dernier = () => cache.isMutating({ mutationKey: CLE_VENTE }) <= 1;
+  const ecart = (v: Vente) => (v.venteId ? 1 : -1);
 
   const m = useMutation({
-    mutationKey: CLE_STOCK, scope: { id: 'stock' }, networkMode: 'always',
-    mutationFn: ({ varianteId, changement }: Changement) => admin.changerStock(varianteId, changement),
-    onMutate: ({ varianteId, changement }) => {
+    mutationKey: CLE_VENTE, scope: { id: 'vente' }, networkMode: 'always',
+    mutationFn: async ({ varianteId, venteId }: Vente) => (venteId ? admin.annulerVente(venteId).then(() => null) : admin.noterVente(varianteId)),
+    onMutate: (v) => {
       void cache.cancelQueries({ queryKey: requetes.produits().queryKey });
-      poser(varianteId, (n) => n + changement);
+      poser(v.varianteId, (n) => n + ecart(v));
     },
-    onError: (e, { varianteId, changement }) => {
-      poser(varianteId, (n) => n - changement);
+    onError: (e, v) => {
+      poser(v.varianteId, (n) => n - ecart(v));
       montrerErreur(e);
     },
-    onSuccess: ({ stock }, c) => {
-      if (dernier()) poser(c.varianteId, () => stock);
+    onSuccess: (vente, v) => {
+      const base = { cle: `vente-${v.varianteId}`, image: image(v.produit) };
+      if (!vente) return toast({ ...base, texte: 'Vente annulée', detail: 'La pièce est revenue en stock' });
+      if (dernier()) poser(v.varianteId, () => vente.stock);
       toast({
-        cle: `stock-${c.varianteId}`, image: image(c.produit), texte: `${c.produit.nom}, ${c.nom}`, detail: `Stock : ${stock - c.changement} vers ${stock}`,
-        annuler: c.muet ? undefined : () => m.mutate({ ...c, changement: c.changement === 1 ? -1 : 1, muet: true }),
+        ...base, texte: `${v.produit.nom}, ${v.nom}`, detail: `Vendu à ${fcfa(vente.prixUnitaire)}. Stock : ${vente.stock + 1} vers ${vente.stock}`,
+        annuler: () => m.mutate({ ...v, venteId: vente.venteId }),
       });
     },
     onSettled: () => { if (dernier()) void rafraichir(cache, ['produits', 'alertes']); },
   });
   return m.mutate;
+}
+
+/** Pièces en plus ou en moins par taille, sans noter de vente. Le serveur ajoute l'écart au stock du moment. */
+export function useCorrection() {
+  const cache = useQueryClient();
+  const annulation = useAnnulation();
+  const envoyer = (p: ProduitAdmin, ecarts: Record<string, number>, sens: 1 | -1) => admin.modifierProduit(p.id, {
+    variantes: p.variantes.map(({ stock: _stock, ...v }) => ({ ...v, changement: sens * (ecarts[v.id] ?? 0) })),
+  });
+  const m = useMutation({
+    networkMode: 'always',
+    mutationFn: ({ p, ecarts }: { p: ProduitAdmin; ecarts: Record<string, number> }) => envoyer(p, ecarts, 1),
+    onSuccess: (apres, { p, ecarts }) => {
+      cache.setQueryData(requetes.produits().queryKey, (l) => l?.map((x) => (x.id === apres.id ? apres : x)));
+      const changees = apres.variantes.filter((v) => ecarts[v.id]);
+      toast({
+        image: image(p), texte: `${p.nom} : stock corrigé`,
+        detail: changees.length > 2 ? `${changees.length} tailles changées` : changees.map((v) => `${majuscule(detailTaille(nomTaille(apres, v)))} : ${v.stock - ecarts[v.id]!} vers ${v.stock}`).join(', '),
+        annuler: annulation([...TOUCHES], () => envoyer(p, ecarts, -1)),
+      });
+    },
+    onError: montrerErreur,
+    onSettled: () => { void rafraichir(cache, [...TOUCHES]); },
+  });
+  return { corriger: m.mutate, enCours: m.isPending };
 }

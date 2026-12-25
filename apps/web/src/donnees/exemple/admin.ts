@@ -1,6 +1,6 @@
 import {
   type Alerte, avisPubliable, type CategorieAdmin, ConnexionSchema, detailTaille, finDeJournee, type ModifProduit, NouveauProduitSchema, PASSAGES,
-  prixReduit, type ProduitAdmin, promoActive, REGLAGES_PROTEGES, type VisiteuseDetail,
+  prixActif, prixReduit, type ProduitAdmin, promoActive, REGLAGES_PROTEGES, type VisiteuseDetail,
 } from '@gnagnista/shared';
 import type { ApiAdmin } from '../admin';
 import { ErreurAffichable } from '../transport';
@@ -147,12 +147,21 @@ export const adminExemple: ApiAdmin = {
     e.produits.unshift(copie);
     return copie;
   }),
-  changerStock: (id, changement) => changer((e) => {
-    const v = trouverVariante(e, id)?.variante;
-    if (!v) throw introuvable('Cette taille n’existe plus.');
-    if (v.stock + changement < 0) throw new ErreurAffichable('Il n’y a plus de pièce dans cette taille.', 'STOCK_INSUFFISANT', 409);
-    v.stock += changement;
-    return { stock: v.stock };
+  noterVente: (varianteId) => changer((e) => {
+    const { produit: p, variante: v } = trouverVariante(e, varianteId) ?? {};
+    if (!p || !v) throw introuvable('Cette taille n’existe plus.');
+    if (v.stock < 1) throw new ErreurAffichable('Il n’y a plus de pièce dans cette taille.', 'STOCK_INSUFFISANT', 409);
+    v.stock -= 1;
+    const prix = { prix: p.prix, prixPromo: p.prixPromo, promoDebut: p.promoDebut ? new Date(p.promoDebut) : null, promoFin: p.promoFin ? new Date(p.promoFin) : null };
+    const vente = { id: nouvelId(), produitId: p.id, varianteId, nom: p.nom, taille: v.taille, couleur: v.couleur, promo: promoActive(prix), prixUnitaire: prixActif(prix), creeLe: new Date().toISOString() };
+    e.ventes.unshift(vente);
+    return { venteId: vente.id, prixUnitaire: vente.prixUnitaire, stock: v.stock };
+  }),
+  annulerVente: (id) => changer((e) => {
+    const vente = trouver(e.ventes, id, 'Cette vente est déjà annulée.');
+    e.ventes = e.ventes.filter((x) => x.id !== id);
+    const v = trouverVariante(e, vente.varianteId)?.variante;
+    if (v) v.stock += 1;
   }),
   mettreEnPromo: (promo) => changer((e) => promo.produits.map((id) => {
     const p = produitDe(e, id);

@@ -39,9 +39,12 @@ async function lire(tx: Tx, id: string): Promise<ProduitLu> {
 }
 export const lireProduitAdmin = async (ctx: Contexte, id: string) => versAdmin(ctx, await lire(ctx.base, id));
 
-/** Lit l'article en le bloquant jusqu'à la fin de la transaction : deux modifications ne se mélangent pas. */
+/**
+ * Lit l'article en le bloquant jusqu'à la fin de la transaction : deux modifications ne se mélangent pas.
+ * « NO KEY » laisse passer une vente ou une alerte qui pointe vers cet article : sinon, chacune attendrait l'autre pour toujours.
+ */
 async function bloquer(tx: Tx, id: string): Promise<ProduitLu> {
-  await tx.$queryRaw`SELECT 1 FROM "products" WHERE "id" = ${id} FOR UPDATE`;
+  await tx.$queryRaw`SELECT 1 FROM "products" WHERE "id" = ${id} FOR NO KEY UPDATE`;
   return lire(tx, id);
 }
 
@@ -193,18 +196,6 @@ export async function dupliquerProduit(ctx: Contexte, id: string): Promise<Produ
     });
   }));
   return versAdmin(ctx, copie);
-}
-
-/** « Vendu » hors du site, et son annulation. */
-export async function changerStock({ base, maintenant }: Contexte, varianteId: string, changement: -1 | 1): Promise<{ stock: number }> {
-  return base.$transaction(async (tx) => {
-    const avant = (await bloquerVariantes(tx, [varianteId])).get(varianteId);
-    if (avant === undefined) throw introuvable('Cette taille n’existe plus.');
-    const { count } = await tx.variant.updateMany({ where: { id: varianteId, stock: { gte: Math.max(0, -changement) } }, data: { stock: { increment: changement } } });
-    if (count === 0) throw new ErreurApi(409, 'STOCK_INSUFFISANT', 'Il n’y a plus de pièce dans cette taille.');
-    await suivreStock(tx, [{ varianteId, avant, apres: avant + changement }], maintenant());
-    return { stock: avant + changement };
-  });
 }
 
 /** Tous les articles choisis changent, ou aucun. */

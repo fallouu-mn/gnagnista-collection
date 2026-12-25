@@ -119,6 +119,7 @@ model Product {
   liePar      ProductLink[]  @relation("cible")
   alertes     Notification[]
   evenements  VisitorEvent[]
+  ventes      DirectSale[]
 
   @@index([statut, publieLe])
   @@index([categorieId])
@@ -149,6 +150,7 @@ model Variant {
   stock       Int         @default(0)
   ordre       Int         @default(0)
   lignes      OrderItem[]
+  ventes      DirectSale[]
 
   @@unique([produitId, taille, couleur])
   @@map("product_variants")
@@ -212,6 +214,24 @@ model OrderItem {
 
   @@index([commandeId])
   @@map("order_items")
+}
+
+/// « Vendu » : une pièce vendue hors du site, avec la copie de l'article et le prix du moment.
+model DirectSale {
+  id           String   @id @default(cuid())
+  produitId    String?  @map("produit_id")
+  produit      Product? @relation(fields: [produitId], references: [id], onDelete: SetNull)
+  varianteId   String?  @map("variante_id")
+  variante     Variant? @relation(fields: [varianteId], references: [id], onDelete: SetNull)
+  nom          String
+  taille       String
+  couleur      String   @default("")
+  promo        Boolean  @default(false)
+  prixUnitaire Int      @map("prix_unitaire")
+  creeLe       DateTime @default(now()) @map("cree_le")
+
+  @@index([creeLe])
+  @@map("direct_sales")
 }
 
 /// Une seule ligne, d'identifiant 1.

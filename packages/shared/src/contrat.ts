@@ -184,6 +184,9 @@ export interface CommandeAdmin {
   }[];
 }
 
+/** Réponse de « Vendu » : la vente notée, et le nouveau stock de la taille. */
+export interface VenteNotee { venteId: string; prixUnitaire: number; stock: number }
+
 export interface ReglagesAdmin {
   numeroWhatsapp: string;
   numeroPaiement: string;

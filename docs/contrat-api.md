@@ -139,7 +139,8 @@ Session obligatoire, sinon `401`.
 | `DELETE /api/admin/products/:id` | Met à la corbeille : statut `ARCHIVE` et `archiveLe`. Invisible dans la boutique tout de suite |
 | `POST /api/admin/products/:id/restaurer` | `{ statut?: "EN_LIGNE" }`. Revient `MASQUE` par défaut ; « Annuler » renvoie l'ancien statut |
 | `POST /api/admin/products/:id/dupliquer` | Copie en brouillon, stocks à zéro |
-| `POST /api/admin/variants/:id/stock` | `{ changement: -1 }` : bouton « Vendu », et `+1` pour annuler |
+| `POST /api/admin/variants/:id/vendu` | Bouton « Vendu » : retire une pièce et note une vente hors du site, au prix du moment. `409 STOCK_INSUFFISANT` à zéro |
+| `DELETE /api/admin/ventes/:id` | « Annuler » : efface cette vente et rend la pièce. `404` si c'est déjà fait. Corriger le stock passe par `PATCH products/:id`, avec un écart par taille, et ne note aucune vente |
 | `POST /api/admin/promos` | `{ produits: string[], prixPromo ou pourcentage, fin? }` |
 | `GET`, `POST /api/admin/categories`, `PATCH`, `DELETE …/:id`, `POST …/ordre` | Renommer garde l'ancien `slug`, pour ne casser aucun lien. `DELETE` accepte `?vers=:id` : les produits y sont déplacés dans la même transaction. Sans `vers`, une catégorie pleine répond `409` avec `nombre`. La dernière catégorie ne se supprime pas |
 | `GET /api/admin/orders?statut=&q=` | Recherche par référence ou prénom. `PAIEMENT_ATTENDU` n'apparaît que si on le demande |
@@ -160,7 +161,7 @@ Les types exacts sont dans `packages/shared/src/contrat.ts`, les corps acceptés
 | `POST login`, `GET moi` | `{ email }` |
 | `GET products` | `{ produits: ProduitAdmin[] }`, corbeille comprise |
 | `POST products`, `GET` et `PATCH products/:id`, `restaurer`, `dupliquer` | `ProduitAdmin` |
-| `POST variants/:id/stock` | `{ stock }`, le nouveau stock |
+| `POST variants/:id/vendu` | `201`, `VenteNotee` : `{ venteId, prixUnitaire, stock }` |
 | `POST promos` | `{ produits: ProduitAdmin[] }`, les articles changés |
 | `GET categories` | `{ categories: CategorieAdmin[] }` |
 | `POST categories`, `PATCH categories/:id` | `CategorieAdmin` |

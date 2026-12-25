@@ -80,7 +80,7 @@ test('une taille épuisée entre-temps : la commande est refusée avec un messag
   const prenom = unique('Khady');
   await ajouter(page, robe);
   await jusquAuPaiement(page, prenom);
-  await vendeuse.api('POST', `/variants/${robe.variantes.find((v) => v.taille === 'M')!.id}/stock`, { changement: -1 });
+  await vendeuse.api('POST', `/variants/${robe.variantes.find((v) => v.taille === 'M')!.id}/vendu`);
   await commanderWhatsApp(page);
   const panier = page.getByRole('dialog', { name: 'Votre panier' });
   await expect(panier.getByRole('alert')).toBeVisible();
@@ -103,8 +103,10 @@ test('« Sold out » : visible, impossible à commander, puis achetable dès que
   const v = vendeuse.page;
   await v.goto(`/admin/produits?q=${encodeURIComponent(robe.nom)}`);
   await v.getByRole('link', { name: `Remettre du stock : ${robe.nom}` }).click();
+  await v.getByRole('button', { name: 'Corriger le stock' }).click();
   await v.getByRole('button', { name: 'Ajouter une pièce, taille M' }).click();
-  await vendeuse.toast('Stock : 0 vers 1');
+  await v.getByRole('button', { name: 'Enregistrer' }).click();
+  await vendeuse.toast('Taille M : 0 vers 1');
   await page.reload();
   await page.getByRole('button', { name: 'M', exact: true }).click();
   await expect(page.locator('#reste')).toHaveText('Dernière pièce');

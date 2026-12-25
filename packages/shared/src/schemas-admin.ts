@@ -55,8 +55,6 @@ export const ModifProduitSchema = z.object({ ...champsProduit, variantes: z.arra
   .refine((p) => p.prixPromo == null || p.prix == null || p.prixPromo < p.prix, PROMO_TROP_CHERE);
 export type ModifProduit = z.infer<typeof ModifProduitSchema>;
 
-export const StockSchema = z.object({ changement: z.union([z.literal(-1), z.literal(1)]) });
-
 const cibles = { produits: z.array(z.string()).min(1, 'Choisissez au moins un article.').max(200), fin: jour.nullable().optional() };
 export const PromoSchema = z.union([
   z.object({ ...cibles, prixPromo: prix }),

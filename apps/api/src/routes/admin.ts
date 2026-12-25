@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   ConnexionSchema, LectureAlertesSchema, ModifAvisSchema, ModifCategorieSchema, ModifProduitSchema, ModifReglagesSchema, NouveauProduitSchema, NouvelAvisSchema, NouvelleCategorieSchema,
-  OrdreSchema, PromoSchema, STATUTS, StockSchema,
+  OrdreSchema, PromoSchema, STATUTS,
 } from '@gnagnista/shared';
 import { z } from 'zod';
 import type { Contexte } from '../contexte';
@@ -13,9 +13,10 @@ import { signerEnvoi } from '../services/cloudinary';
 import { changerStatut, lireCommande, listerCommandes } from '../services/commandes-admin';
 import { fermerSession, ouvrirSession } from '../services/connexion';
 import {
-  changerStock, creerProduit, dupliquerProduit, lireProduitAdmin, listerProduits, mettreEnPromo, modifierProduit, restaurerProduit, supprimerProduit,
+  creerProduit, dupliquerProduit, lireProduitAdmin, listerProduits, mettreEnPromo, modifierProduit, restaurerProduit, supprimerProduit,
 } from '../services/produits';
 import { modifierReglages, reglagesAdmin } from '../services/reglages';
+import { annulerVente, noterVente } from '../services/ventes';
 import { lireStatistiques, lireVisiteuse, listerVisiteuses } from '../services/visites';
 import { effacerCookie, exigerOrigine, exigerSession, poserCookie, vendeuse } from '../session';
 
@@ -57,7 +58,8 @@ export function routesAdmin(ctx: Contexte): Router {
   r.delete('/products/:id', async (req, res) => { await supprimerProduit(ctx, req.params.id); res.status(204).end(); });
   r.post('/products/:id/restaurer', async (req, res) => { res.json(await restaurerProduit(ctx, req.params.id, RestaurerSchema.parse(req.body ?? {}).statut)); });
   r.post('/products/:id/dupliquer', async (req, res) => { res.status(201).json(await dupliquerProduit(ctx, req.params.id)); });
-  r.post('/variants/:id/stock', async (req, res) => { res.json(await changerStock(ctx, req.params.id, StockSchema.parse(req.body).changement)); });
+  r.post('/variants/:id/vendu', async (req, res) => { res.status(201).json(await noterVente(ctx, req.params.id)); });
+  r.delete('/ventes/:id', async (req, res) => { await annulerVente(ctx, req.params.id); res.status(204).end(); });
   r.post('/promos', async (req, res) => { res.json({ produits: await mettreEnPromo(ctx, PromoSchema.parse(req.body)) }); });
 
   r.get('/categories', async (_req, res) => { res.json({ categories: await listerCategories(ctx) }); });

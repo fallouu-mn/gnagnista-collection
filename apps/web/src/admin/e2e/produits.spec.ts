@@ -50,8 +50,9 @@ test('« Vendu » retire une pièce, s’annule, et s’arrête à zéro', async
   await verifierEcran(page);
   await capture(page, '02-stock');
   await vendu('M').click();
-  await toastDit(page, 'Stock : 5 vers 4');
+  await toastDit(page, 'Vendu à 20 000 FCFA. Stock : 5 vers 4');
   await annuler(page);
+  await toastDit(page, 'Vente annulée');
   await expect(stock('M')).toHaveText('5');
   // Trois touchers rapides : trois pièces, sans en perdre.
   await vendu('S').click();
@@ -63,6 +64,32 @@ test('« Vendu » retire une pièce, s’annule, et s’arrête à zéro', async
   await page.reload();
   await expect(stock('S')).toHaveText('0');
   await expect(stock('M')).toHaveText('5');
+});
+
+test('« Corriger le stock » change plusieurs tailles d’un coup, sans vente, et s’annule', async ({ page }) => {
+  await ouvrir(page, '/admin/produits/ex-rouge');
+  const stock = (t: string) => page.getByRole('status', { name: `Stock, taille ${t}` });
+  await page.getByRole('button', { name: 'Corriger le stock' }).click();
+  const panneau = page.getByRole('dialog', { name: 'Corriger le stock' });
+  await panneau.getByLabel('Nombre de pièces, taille S').fill('12');
+  await panneau.getByRole('button', { name: 'Retirer une pièce, taille M' }).click();
+  await capture(page, '02-corriger-stock');
+  await panneau.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(panneau).toHaveCount(0);
+  await toastDit(page, 'Taille S : 3 vers 12, Taille M : 5 vers 4');
+  await expect(stock('S')).toHaveText('12');
+  const ventes = () => page.evaluate(() => (JSON.parse(localStorage.getItem('gc-exemple')!) as { ventes: unknown[] }).ventes.length);
+  expect(await ventes()).toBe(0);
+  await annuler(page);
+  await expect(stock('S')).toHaveText('3');
+  await expect(stock('M')).toHaveText('5');
+  // Rien de changé : le panneau se ferme, sans rien envoyer.
+  await page.getByRole('button', { name: 'Corriger le stock' }).click();
+  await panneau.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(panneau).toHaveCount(0);
+  await page.getByRole('button', { name: 'Vendu : une pièce en moins, taille S' }).click();
+  await toastDit(page, 'Stock : 3 vers 2');
+  expect(await ventes()).toBe(1);
 });
 
 test('masquer, puis annuler', async ({ page }) => {
@@ -123,7 +150,9 @@ test('« Sold out » : remettre du stock, masquer ou supprimer depuis la liste',
   await page.getByRole('link', { name: 'Remettre du stock : Ensemble Mame jaune' }).click();
   await titre(page, 'Stock');
   await expect(page.getByRole('main')).toContainText('Sold out');
+  await page.getByRole('button', { name: 'Corriger le stock' }).click();
   await page.getByRole('button', { name: 'Ajouter une pièce, taille unique' }).click();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('status', { name: 'Stock, taille unique' })).toHaveText('1');
   await expect(page.getByRole('main')).not.toContainText('Sold out');
   await page.getByRole('button', { name: 'Retour' }).click();

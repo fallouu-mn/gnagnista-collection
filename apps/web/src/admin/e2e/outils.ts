@@ -14,6 +14,7 @@ export const test = base.extend<{ sansErreur: void }>({
 });
 export { expect };
 
+interface VenteGardee { id: string; produitId: string; varianteId: string; nom: string; taille: string; couleur: string; promo: boolean; prixUnitaire: number; creeLe: string }
 type CommandeGardee = CommandeAdmin & { jeton: string; retire: Record<string, number> };
 
 /** Une commande d'exemple pour l'ensemble rouge en M, à 20 000 FCFA. */
@@ -27,7 +28,7 @@ export function commande(plus: Partial<CommandeGardee> = {}): CommandeGardee {
 }
 
 const depart = () => ({
-  v: 1, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [] as CommandeGardee[],
+  v: 2, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [] as CommandeGardee[], ventes: [] as VenteGardee[],
   avis: [] as AvisAdmin[], alertesLues: [] as string[], connectee: 'gnagna@exemple.test' as string | null, prochainNumero: 60,
 });
 

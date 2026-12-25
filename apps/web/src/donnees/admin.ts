@@ -1,6 +1,6 @@
 import type {
   Alerte, AvisAdmin, CategorieAdmin, CommandeAdmin, Connexion, LectureAlertes, ModifAvis, ModifCategorie, ModifProduit, ModifReglages, NouveauProduit,
-  NouvelAvis, ProduitAdmin, Promo, ReglagesAdmin, SignatureEnvoi, Statistiques, Statut, StatutProduit, VisiteuseDetail, VisiteuseResume,
+  NouvelAvis, ProduitAdmin, Promo, ReglagesAdmin, SignatureEnvoi, Statistiques, Statut, StatutProduit, VenteNotee, VisiteuseDetail, VisiteuseResume,
 } from '@gnagnista/shared';
 import { adminExemple } from './exemple/admin';
 import { parametres, requete } from './transport';
@@ -22,7 +22,10 @@ export interface ApiAdmin {
   supprimerProduit(id: string): Promise<void>;
   restaurerProduit(id: string, statut?: Exclude<StatutProduit, 'ARCHIVE'>): Promise<ProduitAdmin>;
   dupliquerProduit(id: string): Promise<ProduitAdmin>;
-  changerStock(varianteId: string, changement: -1 | 1): Promise<{ stock: number }>;
+  /** « Vendu » hors du site : une pièce en moins, et une vente au prix du moment. */
+  noterVente(varianteId: string): Promise<VenteNotee>;
+  /** La vente disparaît et la pièce revient. */
+  annulerVente(id: string): Promise<void>;
   mettreEnPromo(p: Promo): Promise<ProduitAdmin[]>;
 
   categories(): Promise<CategorieAdmin[]>;
@@ -69,7 +72,8 @@ const adminServeur: ApiAdmin = {
   supprimerProduit: (id) => effacer(`/products/${e(id)}`),
   restaurerProduit: (id, statut) => poster(`/products/${e(id)}/restaurer`, { statut }),
   dupliquerProduit: (id) => poster(`/products/${e(id)}/dupliquer`),
-  changerStock: (id, changement) => poster(`/variants/${e(id)}/stock`, { changement }),
+  noterVente: (id) => poster(`/variants/${e(id)}/vendu`),
+  annulerVente: (id) => effacer(`/ventes/${e(id)}`),
   mettreEnPromo: async (p) => (await poster<{ produits: ProduitAdmin[] }>('/promos', p)).produits,
 
   categories: async () => (await lire<{ categories: CategorieAdmin[] }>('/categories')).categories,

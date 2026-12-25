@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ErreurContrat, ProduitAdmin } from '@gnagnista/shared';
+import type { ErreurContrat, ProduitAdmin, VenteNotee } from '@gnagnista/shared';
 import { connecter, creerCategorie, creerMonde, type Monde, stockDe } from './outils/monde';
 
 let m: Monde;
@@ -73,8 +73,8 @@ describe('stock dans la fiche', () => {
     const p = await creer();
     const [s, moyenne] = p.variantes as [ProduitAdmin['variantes'][0], ProduitAdmin['variantes'][0]];
     // La fiche est ouverte avec S = 2 et M = 4 ; une pièce part de chaque taille avant l'enregistrement.
-    await admin('POST', `/variants/${s.id}/stock`, { changement: -1 });
-    await admin('POST', `/variants/${moyenne.id}/stock`, { changement: -1 });
+    await admin('POST', `/variants/${s.id}/vendu`);
+    await admin('POST', `/variants/${moyenne.id}/vendu`);
     const r = await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { nom: 'Robe Renommée', variantes: [garder(s), garder(moyenne, 2)] });
     expect([r.corps.nom, r.corps.variantes.map((v) => v.stock)]).toEqual(['Robe Renommée', [1, 5]]);
   });
@@ -83,9 +83,9 @@ describe('stock dans la fiche', () => {
     const v = p.variantes[0]!;
     const r = await Promise.all([
       ...[1, 2, 3].map(() => admin('PATCH', `/products/${p.id}`, { variantes: [garder(v, 2)] })),
-      ...[1, 2, 3, 4].map(() => admin('POST', `/variants/${v.id}/stock`, { changement: -1 })),
+      ...[1, 2, 3, 4].map(() => admin('POST', `/variants/${v.id}/vendu`)),
     ]);
-    expect(r.map((x) => x.statut)).toEqual(Array(7).fill(200));
+    expect(r.map((x) => x.statut)).toEqual([...Array(3).fill(200), ...Array(4).fill(201)]);
     expect(await lire(p.id)).toEqual([['S', 12]]);
   });
   it('ne passe jamais sous zéro, et ne change alors rien d’autre', async () => {
@@ -137,12 +137,36 @@ describe('corbeille et copie', () => {
 describe('stock et promos', () => {
   it('« Vendu » descend jusqu’à zéro, jamais en dessous, même en touchant très vite', async () => {
     const v = (await creer({ variantes: [taille('S', 3)] })).variantes[0]!;
-    const r = await Promise.all([1, 2, 3, 4, 5].map(() => admin('POST', `/variants/${v.id}/stock`, { changement: -1 })));
-    expect(r.map((x) => x.statut).sort()).toEqual([200, 200, 200, 409, 409]);
-    expect(r.filter((x) => x.statut === 200).map((x) => x.corps.stock).sort()).toEqual([0, 1, 2]);
+    const r = await Promise.all([1, 2, 3, 4, 5].map(() => admin('POST', `/variants/${v.id}/vendu`)));
+    expect(r.map((x) => x.statut).sort()).toEqual([201, 201, 201, 409, 409]);
+    expect(r.filter((x) => x.statut === 201).map((x) => x.corps.stock).sort()).toEqual([0, 1, 2]);
     expect(r.find((x) => x.statut === 409)!.corps.erreur.code).toBe('STOCK_INSUFFISANT');
-    expect((await admin('POST', `/variants/${v.id}/stock`, { changement: 1 })).corps).toEqual({ stock: 1 });
-    expect((await admin('POST', `/variants/${v.id}/stock`, { changement: -5 })).statut).toBe(400);
+    // Refusée, une vente ne laisse aucune trace.
+    expect(await m.base.directSale.count({ where: { varianteId: v.id } })).toBe(3);
+  });
+  it('« Vendu » note la vente au prix du moment, et « Annuler » rend la pièce une seule fois', async () => {
+    const p = await creer({ nom: 'Robe Vendue', prix: 20000, prixPromo: 15000, promoFin: '2030-01-05', variantes: [taille('S', 3)] });
+    const { id } = p.variantes[0]!;
+    const promo = await admin<VenteNotee>('POST', `/variants/${id}/vendu`);
+    expect([promo.statut, promo.corps]).toEqual([201, { venteId: expect.any(String), prixUnitaire: 15000, stock: 2 }]);
+    await admin('PATCH', `/products/${p.id}`, { nom: 'Robe Renommée', prixPromo: null });
+    expect((await admin<VenteNotee>('POST', `/variants/${id}/vendu`)).corps).toMatchObject({ prixUnitaire: 20000, stock: 1 });
+    // La première garde son nom et son prix.
+    expect(await m.base.directSale.findUnique({ where: { id: promo.corps.venteId } })).toMatchObject({ nom: 'Robe Vendue', taille: 'S', promo: true, prixUnitaire: 15000, produitId: p.id });
+    const annulations = await Promise.all([1, 2, 3].map(() => admin('DELETE', `/ventes/${promo.corps.venteId}`)));
+    expect(annulations.map((x) => x.statut).sort()).toEqual([204, 404, 404]);
+    expect(await stockDe(m.base, id)).toBe(2);
+  });
+  it('corriger le stock ne note aucune vente, et une vente survit à sa taille', async () => {
+    const p = await creer({ variantes: [taille('S', 3)] });
+    const { id } = p.variantes[0]!;
+    await admin('PATCH', `/products/${p.id}`, { variantes: [garder(p.variantes[0]!, -2)] });
+    expect(await m.base.directSale.count({ where: { produitId: p.id } })).toBe(0);
+    const { venteId } = (await admin<VenteNotee>('POST', `/variants/${id}/vendu`)).corps;
+    await admin('PATCH', `/products/${p.id}`, { variantes: [taille('XL', 9)] });
+    expect(await m.base.directSale.findUnique({ where: { id: venteId } })).toMatchObject({ varianteId: null, taille: 'S' });
+    expect((await admin('DELETE', `/ventes/${venteId}`)).statut).toBe(204);
+    expect((await admin('POST', '/variants/partie/vendu')).statut).toBe(404);
   });
   it('n’écrit pas « taille Taille unique » dans l’alerte ni dans l’erreur de stock', async () => {
     const p = await creer({ nom: 'Ensemble Unique', variantes: [taille('Taille unique', 3)] });
@@ -156,7 +180,7 @@ describe('stock et promos', () => {
     const messages = async () => (await m.base.notification.findMany({ where: { produitId: p.id } })).map((a) => a.message);
     await admin('PATCH', `/products/${p.id}`, { variantes: [garder(p.variantes[0]!, -2)] });
     expect(await messages()).toEqual(['Plus que 2 : Robe Alerte, taille S']);
-    await admin('POST', `/variants/${p.variantes[0]!.id}/stock`, { changement: -1 });
+    await admin('POST', `/variants/${p.variantes[0]!.id}/vendu`);
     expect(await messages()).toEqual(['Plus que 1 : Robe Alerte, taille S']);
     await admin('PATCH', `/products/${p.id}`, { variantes: [taille('XL', 9)] });
     expect(await messages()).toEqual([]);
