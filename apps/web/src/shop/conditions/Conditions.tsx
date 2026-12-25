@@ -42,7 +42,7 @@ export function Conditions() {
       </Partie>
       <Partie titre="Vos informations">
         <p>Nous gardons seulement ce qui sert à votre commande : votre prénom, votre numéro de téléphone, votre quartier ou votre ville, les articles choisis et le total. Votre numéro sert seulement à suivre votre commande. Vos échanges et vos captures restent dans WhatsApp.</p>
-        <p>Pour améliorer la boutique, le site note aussi les pages et les articles regardés, les recherches, les ajouts au panier et le site d’où vous venez. Tout est rangé sous un numéro anonyme, pendant 30 jours. Le site n’y associe ni votre position, ni votre adresse internet.</p>
+        <p>Pour améliorer la boutique, le site note aussi les pages et les articles regardés, les recherches, les ajouts au panier et le site d’où vous venez. Votre visite est rangée sous un numéro, sans votre nom. Si vous commandez, elle est reliée à votre commande pendant 30 jours. Dans tous les cas, elle s’efface après 30 jours. Le site n’y associe ni votre position, ni votre adresse internet.</p>
         <p>{refuse ? 'Vos visites ne sont pas comptées.' : 'Vous pouvez refuser ce suivi.'} <ChoixSuivi /></p>
         <ul className="grid list-disc gap-1.5 pl-[22px]">
           <li>Vos informations ne sont ni vendues, ni données à des publicitaires.</li>
