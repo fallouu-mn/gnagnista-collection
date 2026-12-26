@@ -88,7 +88,7 @@ Le logo, la phrase et le bouton « Voir la collection » restent en place pendan
 
 Le téléphone est la version principale du site. Une barre reste fixée en bas, sous le pouce : Accueil, Boutique, Promos, WhatsApp et Panier avec son compteur. Le logo est centré en haut. Le bouton Musique est à sa gauche, sur toutes les pages de la boutique ; la carte « Un peu de musique ? » s’ouvre sous lui et s’y range.
 
-Sur ordinateur, le menu est en haut et un bouton WhatsApp flottant apparaît après l’ouverture.
+Sur ordinateur, le menu est en haut et un bouton WhatsApp flottant est là dès l’arrivée sur l’accueil. Sur les autres pages, il apparaît au défilement. Aucun bouton flottant ne cache un prix, un texte ou un bouton.
 
 ### Les autres pages
 

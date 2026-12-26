@@ -8,7 +8,7 @@ paths:
 - Couleurs : rose vif `#D81159`, ruban `#F5508F`, tendre `#FBC4D6`, voile `#FDEEF3`, noir, blanc. Pas d'autre couleur, sauf le bleu et l'orange des deux moyens de paiement.
 - Titres en Gloock, textes en Figtree, servis par le site (paquets `@fontsource`). Jamais de titre tout en majuscules.
 - Photos produit au format 3:4, angles droits. Boutons arrondis.
-- Téléphone : logo centré en haut, barre en bas (Accueil, Boutique, Promos, WhatsApp, Panier). Ordinateur : menu en haut, bouton WhatsApp flottant après l'ouverture.
+- Téléphone : logo centré en haut, barre en bas (Accueil, Boutique, Promos, WhatsApp, Panier). Ordinateur : menu en haut, bouton WhatsApp flottant dès l'arrivée sur l'accueil, au défilement ailleurs. Un bouton flottant se réduit, puis s'efface, plutôt que de cacher un prix, un texte ou un bouton (`cadre/useDegage.ts`).
 - Filtres et recherche vivent dans l'adresse de la page.
 - Le panier, le prénom, le quartier et le mode de livraison sont gardés sur l'appareil. Le panier garde des identifiants, jamais des prix.
 - Livraison : prénom et quartier obligatoires. Retrait sur place : prénom seulement.

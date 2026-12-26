@@ -308,6 +308,27 @@ L’accueil reste le plus juste : un essai sur quatre à 78. Aucun ajout n’a d
 
 **Pas vérifié** : la base de production (ni lue ni touchée), Render, un vrai téléphone (surtout la musique sur iPhone). Si la ligne de réglages est vierge, les textes d’À propos, TikTok et Snapchat manquent aussi : à remplir dans l’admin.
 
+## Contrôle final avec la maquette, 26 décembre 2026
+
+Maquette et site côte à côte, mêmes articles, à 390, 768 et 1 366 px, puis boutique vide sur une base jetable.
+
+**Ce qui manquait**
+- **Accueil vide** : la carte rose, le nœud, la bulle verte et le ruban sont toujours là.
+- **Bande** : elle défile sur les anciens iPhone aussi. Cause et solution dans `docs/decisions.md`.
+- **Boutons flottants** : ils se réduisent ou s'effacent au lieu de cacher un prix, un texte ou un bouton.
+- **« En promo »** : la vidéo de fond ne dépend plus des réglages, une image reste derrière, et le bouton pause arrête aussi son zoom.
+- **Petits rideaux** : ils attendent la photo. Une photo refusée laisse « Photo indisponible pour le moment ».
+- **2e photo et duos** : dans Chrome, la photo cachée ne se chargeait qu'au moment de la montrer, d'où un cadre vide.
+- **Grille** : sans trou de 1 à 8 articles. Sur ordinateur, un article seul n'avait plus de hauteur.
+- **« Bientôt »** n'est plus coupé à côté de « Ensembles ».
+- **Témoignages** : l'accord de la cliente est obligatoire pour enregistrer.
+- **Alertes** : « Dernière pièce » au lieu de « Plus que 1 ».
+- Petits écarts de taille, de graisse et d'interligne, et le lien « Espace vendeuse » du pied de page.
+
+**Essais du soir** : `npm run check` : 280 tests. Navigateur : 598 réussis (208 dans l'espace vendeuse, 125 à 390 px, 134 à 820 px, 131 à 1280 px) et 27 non joués, parce qu'ils ne concernent pas cette largeur. Recette avec le vrai serveur : 34 sur 34. Boutique, espace vendeuse et recette ont aussi été joués à 1366 px. Le disque externe D: s'est coupé quelques secondes à 5 h 20 : l'essai en cours et la base d'essai ont été refaits à neuf.
+
+**Pas vérifié** : un vrai iPhone, Safari 15, Render, la base de production, de vrais paiements Wave et Orange Money, un vrai envoi WhatsApp.
+
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock

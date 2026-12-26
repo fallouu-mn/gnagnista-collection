@@ -108,6 +108,15 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Motion** : seulement pour les panneaux, le panier, les messages et l'admin. Le reste de la boutique s'anime en CSS, ou avec `animate()` du navigateur. Ne l'importe pas ailleurs dans la boutique : il reviendrait dans le premier fichier. `useReduit()` remplace son `useReducedMotion()`.
 - **« Aller au contenu »** est dans `index.html`, pas dans la boutique : un appui sur Tab avant l'arrivée du JavaScript était perdu.
 
+## Comme la maquette, décidé le 26 décembre 2026
+
+- **Bande sous les vidéos** : chaque mot suit la vague avec son propre `transform`, confié au téléphone. Avant, un script déplaçait un `textPath` : jusqu'à Safari 18.5, l'iPhone ne compte que les lettres déjà posées sur la courbe, le script attendait un compte jamais atteint, et la bande restait fixe. Ne reviens pas à un `textPath` animé. Un mouvement se vérifie sur des captures à 1 s d'écart, pas sur un attribut.
+- **Exemple de message** : écrit dans `accueil/exemple.ts`, toujours visible, sans lien. Il garde la forme du vrai message, ligne vide après la référence comprise : un essai compare les deux.
+- **Décor de « En promo »** : toujours la 2e vidéo du site, avec son image derrière. Il ne suit ni les articles, ni les vidéos choisies par la vendeuse.
+- **« Vient d'arriver »** : la place qui reste au bout de la grille devient « Voir toute la collection ». Avec 5 articles, c'est la maquette.
+- **Avis** : pas d'enregistrement sans l'accord de la cliente.
+- **Mieux que la maquette, gardé** : le ruban ne passe pas sur les étapes à 768 px, et rejoint le nœud sans coude sur ordinateur. Le titre des conditions tient sur deux lignes. Le nom d'une catégorie laisse toujours sa place à « Bientôt ».
+
 ## À porter à deux, décidé le 25 décembre 2026
 
 - **Rangement** : les duos sont dans `site_settings.accueil.aDeux`, donc sans migration. Une base d'avant n'a aucun duo : la section reste cachée jusqu'à ce que la vendeuse en ajoute un.
