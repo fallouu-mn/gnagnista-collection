@@ -11,7 +11,7 @@ import { Commandes } from './commandes/Commandes';
 import { Cadre } from './cadre/Cadre';
 import { Connexion } from './cadre/Connexion';
 import { Plus } from './cadre/Plus';
-import { useSurveillance } from './cadre/session';
+import { sessionInterrompue, useSurveillance } from './cadre/session';
 import { Page } from './composants/Page';
 import { messageErreur, requetes } from './donnees';
 import { ModifierFiche, NouvelleFiche } from './fiche/Fiche';
@@ -33,7 +33,15 @@ export function Admin() {
   const moi = useQuery(requetes.moi());
   useSurveillance(moi.data === undefined ? undefined : moi.data !== null);
   if (moi.data === undefined) return moi.isError ? <EcranErreur message={messageErreur(moi.error)} reessayer={() => { void moi.refetch(); }} /> : <Chargement />;
-  if (moi.data === null) return <Connexion />;
+  const interrompue = moi.data === null && sessionInterrompue();
+  if (moi.data === null && !interrompue) return <Connexion />;
+  return <>
+    {interrompue && <Connexion />}
+    <div hidden={interrompue}><Ecrans /></div>
+  </>;
+}
+
+function Ecrans() {
   return (
     <Routes>
       <Route element={<Cadre />}>
