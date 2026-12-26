@@ -431,6 +431,8 @@ Sur la branche `videos`. Rien sur `main` avant que l'image d'une vraie vidéo de
 - Promos : la rangée « En vidéo ». Quand la promo finit, tout disparaît seul, même pendant la lecture.
 - Recette, avec le vrai serveur : de l'envoi à la commande, puis la suppression.
 
+**Essais** : `npm run check` : 343. Parcours : 730 réussis sur 731 en une fois ; le dernier, un envoi de vidéo d'accueil, attendait 5 secondes sur un PC chargé. Délai aligné sur celui de l'écran, puis relancé et réussi. Recette : 44 sur 44.
+
 **Pas vérifié** : un vrai iPhone et un vrai Android, les navigateurs de TikTok et de Snapchat, la beauté de l'image avec une vraie vidéo de téléphone, et Render. Le moteur de Safari sur PC lit les vidéos très lentement : il montre que ça marche, pas que c'est fluide.
 
 ## En attente de Gnagna

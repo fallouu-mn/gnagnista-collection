@@ -78,7 +78,8 @@ test('sans vidéo à elle, la page dit que celles du site s’affichent ; une se
   await expect(mot).toBeVisible();
   await verifierEcran(page);
   await page.getByLabel('Ajouter une vidéo').setInputFiles('apps/web/public/videos/v1.mp4');
-  await expect(page.getByRole('listitem', { name: /^Vidéo/ })).toHaveCount(1);
+  // L'écran se laisse 15 secondes pour ouvrir la vidéo : un PC chargé en prend plus de 5.
+  await expect(page.getByRole('listitem', { name: /^Vidéo/ })).toHaveCount(1, { timeout: 15_000 });
   await expect(mot).toHaveCount(0);
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await toastDit(page, 'L’accueil est à jour');
