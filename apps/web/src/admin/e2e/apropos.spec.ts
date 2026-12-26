@@ -34,6 +34,22 @@ test('changer puis retirer la photo', async ({ page }) => {
   await expect(page.getByText('Complété à 85 %')).toBeVisible();
 });
 
+test('photo choisie puis « Enregistrer » aussitôt : c’est bien la nouvelle photo qui est gardée', async ({ page }) => {
+  // Une grande photo sur un téléphone modeste : la réduire prend du temps.
+  await page.addInitScript(() => {
+    const lire = window.createImageBitmap.bind(window);
+    window.createImageBitmap = (async (...a: Parameters<typeof lire>) => { await new Promise((o) => { setTimeout(o, 1500); }); return lire(...a); }) as typeof window.createImageBitmap;
+  });
+  await ouvrir(page, '/admin/apropos');
+  await page.getByLabel('Changer la photo').setInputFiles('apps/web/public/photos/duo1.jpg');
+  // Pendant la préparation, rien ne s'enregistre et rien n'annonce le contraire.
+  await expect(page.getByRole('button', { name: 'Envoi…' })).toBeVisible({ timeout: 1000 });
+  await expect(page.getByRole('button', { name: 'Enregistrer' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await toastDit(page, 'Votre page À propos est à jour');
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('gc-exemple')!) as { reglages: { apropos: { photo: string } } }).reglages.apropos.photo)).toMatch(/^blob:/);
+});
+
 test('hors ligne, la photo se renvoie et les textes restent', async ({ page, context }) => {
   await ouvrir(page, '/admin/apropos');
   await titre(page, 'À propos');

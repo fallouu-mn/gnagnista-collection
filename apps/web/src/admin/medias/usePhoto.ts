@@ -10,9 +10,13 @@ export function usePhoto(depart: string | null) {
   const [valeur, setValeur] = useState(depart);
   const [image, setImage] = useState(depart);
   const [envoi, setEnvoi] = useState<Envoi>(null);
+  /** Le téléphone réduit la photo, une seconde parfois : c'est déjà l'envoi. Sinon « Enregistrer » garderait l'ancienne. */
+  const [reduction, setReduction] = useState(false);
+  /** Le dernier choix : un autre, ou « Retirer », l'annule. */
+  const choix = useRef(0);
   const photo = useRef<Blob>(null);
   const arret = useRef<AbortController>(null);
-  useEffect(() => () => { arret.current?.abort(); arret.current = null; }, []);
+  useEffect(() => () => { choix.current++; arret.current?.abort(); arret.current = null; }, []);
 
   const envoyer = async () => {
     if (!photo.current) return;
@@ -29,21 +33,33 @@ export function usePhoto(depart: string | null) {
     }
   };
   const choisir = async (fichier: File) => {
+    const moi = ++choix.current;
+    setReduction(true);
+    let reduite: Blob;
     try {
-      photo.current = await reduirePhoto(fichier);
+      reduite = await reduirePhoto(fichier);
     } catch {
+      if (moi !== choix.current) return;
+      setReduction(false);
       toast({ texte: 'Cette image ne s’ouvre pas', detail: 'Essayez une photo JPG ou PNG.', erreur: true });
       return;
     }
-    setImage(URL.createObjectURL(photo.current));
-    await envoyer();
+    if (moi !== choix.current) return;
+    photo.current = reduite;
+    setImage(URL.createObjectURL(reduite));
+    const envoye = envoyer();
+    setReduction(false);
+    await envoye;
   };
   const retirer = () => {
+    choix.current++;
+    setReduction(false);
     arret.current?.abort();
     setValeur(null);
     setImage(null);
     setEnvoi(null);
   };
-  return { valeur, image, envoi, choisir, retirer, reessayer: () => { void envoyer(); }, prete: envoi === null, change: valeur !== depart };
+  const etat: Envoi = reduction ? { etat: 'envoi', part: 0 } : envoi;
+  return { valeur, image, envoi: etat, choisir, retirer, reessayer: () => { void envoyer(); }, prete: etat === null, change: valeur !== depart };
 }
 export type Photo = ReturnType<typeof usePhoto>;
