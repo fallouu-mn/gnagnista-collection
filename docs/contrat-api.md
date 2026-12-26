@@ -103,6 +103,12 @@ Point = { x: number, y: number }       // en pour cent de la photo entière, dep
 
 Le serveur retire un duo dès qu'un de ses articles n'est plus en ligne ou n'a plus de stock, et le remet tout seul. `duos` vide : la section reste cachée. L'interrupteur éteint donne aussi une liste vide.
 
+### `GET /api/version`
+
+`{ version: number }`. Le numéro de ce que montre la boutique. Il change après chaque écriture qui peut se voir (article, stock, promo, catégorie, réglage, avis, commande confirmée ou payée), à la fin ou au début d'une promo, et au redémarrage du serveur. Gardé en mémoire : la demande ne touche pas à la base, n'est pas écrite dans le journal, et ne se garde dans aucun cache (`no-store`).
+
+Chaque `GET` de la boutique répond aussi avec l'en-tête `X-Version`, le numéro pris juste avant la lecture. Une page ouverte et visible demande `/api/version` toutes les 15 secondes, à chaque changement de page et au retour sur l'onglet. Elle ne relit ses données que si le numéro a changé.
+
 ### `GET /api/testimonials`
 
 `{ avis: { id, nom, message }[] }`, publiés seulement.
