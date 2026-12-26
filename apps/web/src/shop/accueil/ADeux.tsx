@@ -26,7 +26,8 @@ export function ADeux() {
           </div>
         ))}
       </div>
-      <div className="flex flex-col items-start justify-center gap-[22px] px-bord py-[clamp(40px,6vw,96px)]">
+      {/* Le bouton WhatsApp reste en bas à droite : rien ne passe dessous. */}
+      <div className="flex flex-col items-start justify-center gap-[22px] px-bord py-[clamp(40px,6vw,96px)] min-[1180px]:pr-[200px]">
         <Titre lignes={deuxLignes(data.titre)} />
         {data.phrase && <p className="max-w-[44ch]">{data.phrase}</p>}
         {duos.length > 1
@@ -69,9 +70,9 @@ const Plus = ({ produit: p, style, className }: { produit: ProduitCarte; style: 
 
 const Ligne = ({ produit: p }: { produit: ProduitCarte }) => (
   <li>
-    <Link to={`/produit/${p.slug}`} className="flex justify-between gap-4 border-b border-noir/13 py-4 hover:text-vif">
+    <Link to={`/produit/${p.slug}`} className="flex justify-between gap-x-4 gap-y-1 border-b border-noir/13 py-4 hover:text-vif min-[861px]:max-[1180px]:flex-col">
       <b className="font-semibold">{p.nom}</b>
-      <Prix produit={p} className="justify-end text-noir" />
+      <Prix produit={p} className="justify-end text-noir min-[861px]:max-[1180px]:max-w-[calc(100%-150px)] min-[861px]:max-[1180px]:justify-start" />
     </Link>
   </li>
 );

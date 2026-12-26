@@ -153,6 +153,21 @@ test('avec la photo des deux tenues, chaque bouton reste à la place choisie sur
   await sansDebordement(page);
 });
 
+test('sur ordinateur, le bouton WhatsApp ne cache aucun prix du duo', async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 1280, 'Le bouton flottant et les deux colonnes : écrans larges.');
+  await page.goto('/');
+  const prix = section(page).locator('ul').last().getByText(/FCFA/);
+  const whatsapp = page.locator('a.fixed', { hasText: 'WhatsApp' });
+  for (const largeur of [861, 1024, 1180, 1280, 1366, 1920]) {
+    await page.setViewportSize({ width: largeur, height: 768 });
+    await section(page).evaluate((s) => { s.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+    await expect(whatsapp).toBeVisible();
+    const droites = await prix.evaluateAll((e) => e.map((x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().right; }));
+    expect(droites.length).toBeGreaterThan(1);
+    expect(Math.max(...droites), `à ${largeur} px`).toBeLessThan((await whatsapp.boundingBox())!.x);
+  }
+});
+
 test('sans photo du duo, les deux photos sont entières et côte à côte', async ({ page }) => {
   await avecEtat(page, (e) => { const a = e.reglages.accueil.aDeux; a.titre = 'Deux belles tenues pour deux grandes amies'; a.phrase = ''; a.duos = [{ ...a.duos[0]!, photo: null, points: null }]; });
   await page.goto('/');

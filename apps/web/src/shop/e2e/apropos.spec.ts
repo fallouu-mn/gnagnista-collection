@@ -33,6 +33,12 @@ test('le nom tient dans l’écran et passe derrière la tête', async ({ page }
     expect(b.x).toBeGreaterThanOrEqual(0);
     expect(b.x + b.width).toBeLessThanOrEqual(largeur);
   }
+  // Les lettres gardent une marge, à toutes les largeurs de téléphone.
+  if (largeur < 761) for (const l of [320, 360, 390, 485, 600, 760]) {
+    await page.setViewportSize({ width: l, height: 844 });
+    const marges = await titre.locator('i').evaluateAll((e) => e.flatMap((x) => { const r = document.createRange(); r.selectNodeContents(x); const b = r.getBoundingClientRect(); return [b.left, document.documentElement.clientWidth - b.right]; }));
+    expect(Math.min(...marges), `à ${l} px`).toBeGreaterThan(l * 0.025);
+  }
   // La silhouette vient après le nom : elle est dessinée devant.
   expect(await titre.evaluate((h) => h.nextElementSibling?.className)).toBe('couverture-devant');
 });
