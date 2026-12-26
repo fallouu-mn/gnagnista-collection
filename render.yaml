@@ -31,5 +31,5 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
-      # À ajouter à la main dans Render > Environment, seulement si la page /essai le demande :
-      # - RELAIS : le nombre de relais entre la visiteuse et le serveur (1 si elle est absente).
+      - key: RELAIS # relais entre la visiteuse et le serveur, donné par /essai le 26 décembre 2026 ; à refaire si on change d'offre ou si on ajoute un nom de domaine
+        value: '3'
