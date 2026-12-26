@@ -2,10 +2,11 @@
 import { z } from 'zod';
 import { DUOS_MAX } from './duos';
 import { lienWaveValide } from './paiement';
+import { PROMO_SANS_FIN } from './promos';
 
 const texte = (max: number) => z.string().trim().max(max);
 const vide = (max: number) => texte(max).nullable();
-const jour = z.iso.date('Choisissez une date.');
+const jour = z.iso.date(PROMO_SANS_FIN);
 const numero = z.string().regex(/^\d{9,15}$/, 'Écrivez le numéro avec l’indicatif, en chiffres seulement.');
 const prix = z.int('Écrivez le prix en chiffres.').min(1, 'Écrivez le prix.').max(100_000_000);
 
@@ -34,7 +35,7 @@ const champsProduit = {
   categorieId: z.string().min(1, 'Choisissez une catégorie.'),
   prix,
   prixPromo: prix.nullable(),
-  /** Dernier jour de la promo, "2026-12-31". Elle finit à 23 h 59. */
+  /** Dernier jour de la promo, "2026-12-31". Elle finit à 23 h 59. Obligatoire avec un prix promo : voir erreurFin(), que le serveur applique avec son horloge. */
   promoFin: jour.nullable(),
   misEnAvant: z.boolean(),
   medias: z.array(z.object({ type: z.enum(['PHOTO', 'VIDEO']), cloudinaryId: texte(200).min(1), alt: texte(160) })).max(9),
@@ -56,11 +57,9 @@ export const ModifProduitSchema = z.object({ ...champsProduit, variantes: z.arra
   .refine((p) => p.prixPromo == null || p.prix == null || p.prixPromo < p.prix, PROMO_TROP_CHERE);
 export type ModifProduit = z.infer<typeof ModifProduitSchema>;
 
-const cibles = { produits: z.array(z.string()).min(1, 'Choisissez au moins un article.').max(200), fin: jour.nullable().optional() };
-export const PromoSchema = z.union([
-  z.object({ ...cibles, prixPromo: prix }),
-  z.object({ ...cibles, pourcentage: z.int().min(1).max(90) }),
-]);
+/** À part de la réduction : les messages des articles et de la date restent lisibles. */
+export const PromoSchema = z.object({ produits: z.array(z.string()).min(1, 'Choisissez au moins un article.').max(200), fin: jour })
+  .and(z.union([z.object({ prixPromo: prix }), z.object({ pourcentage: z.int().min(1).max(90) })]));
 export type Promo = z.infer<typeof PromoSchema>;
 
 export const NouvelleCategorieSchema = z.object({ nom: texte(40).min(1, 'Donnez un nom à la catégorie.') });

@@ -169,7 +169,7 @@ Session obligatoire, sinon `401`.
 | `GET /api/admin/ventes?periode=jour, semaine, mois ou mois-precedent` | Total, moyens de paiement, articles les plus vendus et ventes hors du site. Seules les commandes confirmées ou livrées comptent, à la date de confirmation, sans la livraison |
 | `POST /api/admin/variants/:id/vendu` | Bouton « Vendu » : retire une pièce et note une vente hors du site, au prix du moment. `409 STOCK_INSUFFISANT` à zéro |
 | `DELETE /api/admin/ventes/:id` | « Annuler » : efface cette vente et rend la pièce. `404` si c'est déjà fait. Corriger le stock passe par `PATCH products/:id`, avec un écart par taille, et ne note aucune vente |
-| `POST /api/admin/promos` | `{ produits: string[], prixPromo ou pourcentage, fin? }` |
+| `POST /api/admin/promos` | `{ produits: string[], prixPromo ou pourcentage, fin }`. `fin` est obligatoire |
 | `GET`, `POST /api/admin/categories`, `PATCH`, `DELETE …/:id`, `POST …/ordre` | Renommer garde l'ancien `slug`, pour ne casser aucun lien. `DELETE` accepte `?vers=:id` : les produits y sont déplacés dans la même transaction. Sans `vers`, une catégorie pleine répond `409` avec `nombre`. La dernière catégorie ne se supprime pas |
 | `GET /api/admin/orders?statut=&q=` | Recherche par référence ou prénom. `PAIEMENT_ATTENDU` n'apparaît que si on le demande |
 | `GET /api/admin/orders/:id`, `POST …/:id/statut` | Passages permis : `PASSAGES` de `packages/shared` |
@@ -260,7 +260,7 @@ VisiteuseDetail = VisiteuseResume & {
 
 Le serveur ajoute `changement` au stock du moment, en une seule opération : une vente faite pendant la saisie est gardée. Si le stock passait sous zéro, il répond `409 STOCK_INSUFFISANT` et ne change rien dans la fiche.
 
-Dans un formulaire, `promoFin` et `fin` s'envoient comme un jour, `"2026-12-31"` : la promo finit ce jour-là à 23 h 59. La réponse donne la date complète.
+Dans un formulaire, `promoFin` et `fin` s'envoient comme un jour, `"2026-12-31"` : la promo finit ce jour-là à 23 h 59, heure de Dakar. Ce jour est obligatoire dès qu'il y a un prix promo, et ne peut pas être passé ; sinon, `400` avec le message sur ce champ. Sans prix promo, il s'efface. Une ancienne promo sans date continue : elle est demandée quand la fiche change. Changer seulement `statut`, `variantes` ou `categorieId` ne la demande pas. La réponse donne la date complète.
 
 ## Tâches du serveur
 

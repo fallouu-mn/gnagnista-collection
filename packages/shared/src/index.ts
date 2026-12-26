@@ -1,4 +1,5 @@
 export * from './prix';
+export * from './promos';
 export * from './message';
 export * from './paiement';
 export * from './telephone';

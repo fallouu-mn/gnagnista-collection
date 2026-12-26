@@ -47,7 +47,7 @@ describe('numéro de version de la boutique', () => {
     const fait: [string, () => Promise<{ statut: number; corps: { id?: string } }>][] = [
       ['article ajouté', () => admin('POST', '/products', { nom: 'Robe Awa', categorieId: robes, prix: 20000, statut: 'EN_LIGNE', medias: [{ type: 'PHOTO', cloudinaryId: '/photos/awa1.jpg', alt: '' }], variantes })],
       ['prix', () => admin('PATCH', `/products/${id}`, { prix: 21000 })],
-      ['promo', () => admin('POST', '/promos', { produits: [id], pourcentage: 20, fin: null })],
+      ['promo', () => admin('POST', '/promos', { produits: [id], pourcentage: 20, fin: '2090-01-05' })],
       ['masqué', () => admin('PATCH', `/products/${id}`, { statut: 'MASQUE' })],
       ['supprimé', () => admin('DELETE', `/products/${id}`)],
       ['remis', () => admin('POST', `/products/${id}/restaurer`, { statut: 'EN_LIGNE' })],

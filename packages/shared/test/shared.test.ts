@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  avecIndicatif, detailTaille, fcfa, finDeJournee, lienWave, lienWaveValide, lienWhatsApp, lireTelephone, messageCommande, messageVendeuse, NouvelleCommandeSchema, numeroAffiche, numeroLocal,
+  avecIndicatif, detailTaille, erreurFin, fcfa, finDeJournee, finsRapides, jourDakar, lienWave, lienWaveValide, lienWhatsApp, lireTelephone, messageCommande, messageVendeuse, NouvelleCommandeSchema, numeroAffiche, numeroLocal, PromoSchema,
   optionPaiement, PASSAGES, pourcentage, prixActif, prixReduit, reference, total,
 } from '../src';
 
@@ -136,5 +136,31 @@ describe('commande', () => {
     expect((PASSAGES.PAIEMENT_ATTENDU.A_VERIFIER ?? 0) + (PASSAGES.A_VERIFIER.ANNULEE ?? 0)).toBe(0);
     expect((PASSAGES.NOUVELLE.CONFIRMEE ?? 0) + (PASSAGES.CONFIRMEE.ANNULEE ?? 0)).toBe(0);
     expect((PASSAGES.PAIEMENT_ATTENDU.A_VERIFIER ?? 0) + (PASSAGES.A_VERIFIER.CONFIRMEE ?? 0) + (PASSAGES.CONFIRMEE.ANNULEE ?? 0)).toBe(0);
+  });
+});
+
+describe('dernier jour d’une promo', () => {
+  it('est obligatoire, et jamais passé ; aujourd’hui convient', () => {
+    const jour = '2026-12-24';
+    expect(['', null, undefined, '24/12/2026', '20266-12-31'].map((f) => erreurFin(f, jour))).toEqual(Array(5).fill('Choisissez le dernier jour de la promo.'));
+    expect(erreurFin('2026-12-23', jour)).toBe('Choisissez aujourd’hui ou une date à venir.');
+    expect([erreurFin('2026-12-24', jour), erreurFin('2027-01-01', jour)]).toEqual([null, null]);
+  });
+  it('suit l’heure de Dakar, quel que soit le fuseau de l’appareil', () => {
+    // À Paris, il est déjà minuit trente le 25.
+    expect(jourDakar(new Date('2026-12-25T00:30:00+01:00'))).toBe('2026-12-24');
+    const p = { prix: 10000, prixPromo: 8000, promoFin: finDeJournee('2026-12-24') };
+    expect([prixActif(p, new Date('2026-12-24T23:59:59.999Z')), prixActif(p, new Date('2026-12-25T00:00:00Z'))]).toEqual([8000, 10000]);
+  });
+  it('se choisit en un toucher : aujourd’hui compte', () => {
+    const jours = (d: string) => finsRapides(new Date(d)).map((x) => x.jour);
+    expect(finsRapides(new Date('2026-12-24T23:50:00Z'))).toEqual([{ nom: '3 jours', jour: '2026-12-26' }, { nom: '7 jours', jour: '2026-12-30' }, { nom: 'Fin du mois', jour: '2026-12-31' }]);
+    expect(jours('2026-12-31T08:00:00Z')).toEqual(['2027-01-02', '2027-01-06', '2026-12-31']);
+    expect(jours('2028-02-10T08:00:00Z')).toEqual(['2028-02-12', '2028-02-16', '2028-02-29']);
+  });
+  it('la demande de promo l’exige', () => {
+    const lire = (p: object) => { const r = PromoSchema.safeParse({ produits: ['a'], pourcentage: 20, ...p }); return r.success ? r.data : r.error.issues.map((i) => [i.path.join('.'), i.message]); };
+    for (const fin of [undefined, null, '']) expect(lire({ fin })).toEqual([['fin', 'Choisissez le dernier jour de la promo.']]);
+    expect(lire({ fin: '2026-12-31' })).toEqual({ produits: ['a'], pourcentage: 20, fin: '2026-12-31' });
   });
 });
