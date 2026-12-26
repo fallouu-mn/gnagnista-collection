@@ -423,7 +423,15 @@ Sur la branche `videos`. Rien sur `main` avant que l'image d'une vraie vidéo de
 - Envoi de 65 Mo en morceaux : 45 s sur la connexion du PC. Quota lu : 5 % pris. Tous les essais sont effacés de Cloudinary.
 - Trouvé par ces essais, et corrigé : Cloudinary ne donnait pas la durée, refaisait les petites vidéos en deux fois plus lourd, et n'avait pas encore l'image de la vignette juste après l'envoi.
 
-**Fait** : le serveur, la base (quatre tables en plus), et Menu > Vidéos.
+**Fait**
+
+- Le serveur, la base (quatre tables en plus), et Menu > Vidéos.
+- L'accueil : la section après « Vient d'arriver », cachée sans vidéo. Aucune vidéo ne se charge avant un toucher.
+- Le lecteur : glisser, son, pause, partage, « Commander » sans quitter la vidéo, « Sold out », « Demander sur WhatsApp ». Un lien partagé s'ouvre sans rideau. La musique se tait si la vidéo a du son, et reprend à la fermeture si elle jouait avant.
+- Promos : la rangée « En vidéo ». Quand la promo finit, tout disparaît seul, même pendant la lecture.
+- Recette, avec le vrai serveur : de l'envoi à la commande, puis la suppression.
+
+**Pas vérifié** : un vrai iPhone et un vrai Android, les navigateurs de TikTok et de Snapchat, la beauté de l'image avec une vraie vidéo de téléphone, et Render. Le moteur de Safari sur PC lit les vidéos très lentement : il montre que ça marche, pas que c'est fluide.
 
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)

@@ -8,6 +8,8 @@ import { CarteProduit } from '../composants/CarteProduit';
 import { Titre } from '../composants/Titre';
 import { DessinPanier, DessinRecherche, PageVide } from '../dessins/Dessins';
 import { noter, noterRecherche } from '../visites/visites';
+import { PARAMETRE } from '../videos/etat';
+import { useVideosEnPromo, VideosEnPromo } from '../videos/Vignettes';
 import { avecFiltre, type CleFiltre, lireFiltres, NOM_FILTRE, nombreActifs } from './filtres';
 import { Recherche } from './Recherche';
 import { useGlisse } from './useGlisse';
@@ -54,6 +56,8 @@ function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
   const actifs = nombreActifs(filtres);
   const categorie = categories?.find((c) => c.slug === filtres.categorie);
   const { produits, total, premiere } = liste;
+  const enVideo = useVideosEnPromo();
+  const avecVideos = promo && enVideo.videos.length > 0;
   const grille = useRef<HTMLUListElement>(null);
   useGlisse(grille, produits.map((p) => p.id).join());
 
@@ -65,8 +69,8 @@ function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
     if (ligne) ligne.scrollLeft += active.getBoundingClientRect().left - ligne.getBoundingClientRect().left - 24;
   }, [filtres.categorie, categories]);
 
-  return (
-    <section className="page min-h-svh pt-7 pb-[90px] tablette:pt-[clamp(34px,5vw,70px)]">
+  return (<>
+    <section className={classes('page pt-7 pb-[90px] tablette:pt-[clamp(34px,5vw,70px)]', !avecVideos && 'min-h-svh')}>
       <title>{`${categorie ? categorie.nom : titre} | Gnagnista Collection`}</title>
       <Titre niveau="h1" lignes={[titre]} className="text-geant" />
       <div className="mt-4 mb-5 flex flex-wrap items-center gap-x-7 gap-y-3 tablette:mt-[30px] tablette:mb-[34px]">
@@ -94,7 +98,7 @@ function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
       <p role="status" className="sr-only">{total === undefined ? '' : total === 0 ? 'Aucun article' : `${total} article${total > 1 ? 's' : ''}`}</p>
       {premiere.isPending ? <Attente />
         : premiere.isError && !premiere.data ? <EcranErreur message={premiere.error.message} reessayer={() => void premiere.refetch()} />
-          : produits.length === 0 ? <Vide promo={promo} filtre={adresse.size > 0} categorie={categorie?.nombre === 0 ? categorie.nom : undefined} effacer={effacer} />
+          : produits.length === 0 ? <Vide promo={promo} filtre={adresse.size > Number(adresse.has(PARAMETRE))} categorie={categorie?.nombre === 0 ? categorie.nom : undefined} effacer={effacer} />
             : (
               <ul ref={grille} className={classes('relative', GRILLE)}>
                 {produits.map((p, i) => <li key={p.id} data-cle={p.id}><CarteProduit produit={p} tot={i < 4} /></li>)}
@@ -108,7 +112,8 @@ function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
       )}
       {Filtres && <Filtres ouvert={panneau} fermer={() => setPanneau(false)} filtres={filtres} changer={changer} effacer={effacer} total={total} />}
     </section>
-  );
+    {avecVideos && <VideosEnPromo {...enVideo} />}
+  </>);
 }
 
 export const Boutique = () => <Catalogue key="boutique" titre="Boutique" promo={false} />;
