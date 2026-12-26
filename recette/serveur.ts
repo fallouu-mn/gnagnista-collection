@@ -38,7 +38,7 @@ async function principal(): Promise<void> {
   mkdirSync(new URL('.', ACCES), { recursive: true });
   writeFileSync(ACCES, JSON.stringify({ databaseUrl }));
 
-  const serveur = spawn(process.execPath, ['apps/api/dist/serveur.js'], { cwd: racine, stdio: ['ignore', 'ignore', 'inherit'], env: { ...env, NODE_ENV: 'production' } });
+  const serveur = spawn(process.execPath, ['--import', './recette/faux-cloudinary.mjs', 'apps/api/dist/serveur.js'], { cwd: racine, stdio: ['ignore', 'ignore', 'inherit'], env: { ...env, NODE_ENV: 'production' } });
   const finir = () => { serveur.kill(); arreter(); process.exit(0); };
   for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, finir);
   serveur.once('exit', (code) => { arreter(); process.exit(code ?? 1); });

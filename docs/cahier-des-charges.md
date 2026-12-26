@@ -54,11 +54,31 @@ Dans l’ordre de défilement :
 1. Ouverture en 3 vidéos des collections, avec le logo, une phrase et un bouton « Voir la collection »
 2. Promos en cours, en carrousel à faire glisser ; la section disparaît s’il n’y en a aucune
 3. Nouveautés : les 8 derniers produits publiés
-4. « À porter à deux » : un ou deux duos choisis par la vendeuse ; la section disparaît s’il n’y en a aucun à vendre
-5. Catégories : le nom en grand, avec la photo choisie par la vendeuse si elle en a mis une. Jamais la photo d’un article
-6. L’histoire de Gnagnista Collection, avec une grande photo
-7. Comment commander, en 3 étapes : choisir, envoyer, recevoir
-8. Pied de page : WhatsApp, TikTok, Snapchat, zones de livraison, conditions d’échange
+4. « Nouveautés en vidéo » : les 10 vidéos les plus récentes ; la section disparaît s’il n’y en a aucune
+5. « À porter à deux » : un ou deux duos choisis par la vendeuse ; la section disparaît s’il n’y en a aucun à vendre
+6. Catégories : le nom en grand, avec la photo choisie par la vendeuse si elle en a mis une. Jamais la photo d’un article
+7. L’histoire de Gnagnista Collection, avec une grande photo
+8. Comment commander, en 3 étapes : choisir, envoyer, recevoir
+9. Pied de page : WhatsApp, TikTok, Snapchat, zones de livraison, conditions d’échange
+
+### Nouveautés en vidéo
+
+Pour la cliente :
+
+- Des vignettes verticales 9:16, la plus récente d’abord. Ce sont des images : la vidéo ne se charge qu’au toucher.
+- Un toucher ouvre la vidéo en plein écran. On glisse pour passer à la suivante. Le son est coupé au départ, avec un bouton pour l’entendre. La musique du site se met en pause, et revient à la fermeture si elle jouait avant.
+- En bas, chaque article a sa photo, son nom, son prix et « Commander » : la taille, puis le panier, sans quitter la vidéo. « Sold out » s’il n’y a plus de pièce. Sans article, « Demander sur WhatsApp ».
+- Chaque vidéo a son lien à partager.
+- **Promo** : elle reste sur l’article, une vidéo n’a jamais son propre prix. La vignette montre la plus forte réduction. Dans la vidéo, chaque article garde son ancien prix barré, son prix promo et son dernier jour. La page Promos a une rangée « En vidéo ». À la fin de la promo, tout disparaît seul, même sur une vidéo ouverte.
+
+Pour la vendeuse, dans Menu > Vidéos :
+
+- 30 secondes au plus, 31 acceptées. La durée est lue sur le téléphone avant l’envoi, puis par le serveur. 100 Mo au plus.
+- L’envoi montre sa progression et reprend tout seul après une coupure.
+- 0 à 3 articles, un titre court facultatif. Publier, modifier, masquer, supprimer avec « Annuler ». 20 vidéos en ligne au plus.
+- Elle voit les vues sur 30 jours. Une cliente qui a choisi « Refuser le suivi » n’est pas comptée.
+
+L’offre gratuite de Cloudinary a une limite par mois. À 70 %, une alerte prévient la vendeuse. À 90 %, les vidéos s’arrêtent pour laisser la place aux photos : toucher une vignette ouvre l’article, ou WhatsApp sans article.
 
 ### À porter à deux
 
@@ -97,7 +117,7 @@ Sur ordinateur, le menu est en haut et un bouton WhatsApp flottant est là dès 
 | Page | Adresse | Ce qu’on y fait |
 | --- | --- | --- |
 | Catalogue | `/boutique` | Chercher par nom ; filtrer par catégorie, taille, couleur et prix ; trier par nouveauté ou prix. Les promos sortent en premier par défaut. |
-| Promos | `/promos` | Voir uniquement les articles en promo, avec l’ancien prix barré et le pourcentage. |
+| Promos | `/promos` | Voir uniquement les articles en promo, avec l’ancien prix barré et le pourcentage, puis les vidéos de ces articles. |
 | Fiche produit | `/produit/:slug` | Faire défiler les photos, zoomer, choisir taille et couleur, ajouter au panier, voir 4 articles proches. |
 | Panier | tiroir latéral | Changer une quantité, retirer un article, voir le total et commander. |
 | À propos | `/a-propos` | Lire l’histoire de la marque, la livraison et les échanges. |
@@ -401,6 +421,7 @@ L’espace vendeuse existe dans [la maquette](https://claude.ai/artifact/DEKvGPD
 | Contenu | Changer les vidéos, les duos et les textes de l’accueil, le numéro WhatsApp, les réseaux et la livraison. |
 | Visites | Voir le nombre de visiteuses, leur provenance et les produits les plus regardés. |
 | Journal | Suivre les actions de chaque visiteuse, dans l’ordre. |
+| Vidéos | Ajouter une nouveauté filmée, choisir ses articles, publier, masquer ou supprimer. |
 | Témoignages | Ajouter, publier ou masquer l’avis d’une vraie cliente, avec son accord. |
 | À propos | Changer sa photo, son histoire, l’année de début, la ville, la livraison, les échanges et les horaires. |
 
@@ -446,6 +467,7 @@ Les alertes apparaissent uniquement dans l’admin, sous une cloche avec le nomb
 | Stock bas | « Plus que 2 : Robe Awa, taille M » | Ouvre le stock du produit |
 | Taille épuisée | « Épuisé : Robe Awa, taille S » | Ouvre le stock du produit |
 | Promo bientôt finie | La veille de la date de fin | Ouvre la promo pour la prolonger |
+| Vidéos très regardées | « Vos vidéos sont très regardées ce mois-ci. Prévenez Fallou. » | Ouvre les vidéos |
 
 - Quand l’admin est ouvert, une nouvelle alerte glisse depuis le haut en 30 secondes au plus.
 - Quand il est fermé, c’est le message WhatsApp de la cliente qui prévient la vendeuse ; l’alerte l’attend à sa prochaine visite.
@@ -537,6 +559,10 @@ Le calcul des prix et le message WhatsApp n’existent qu’à un seul endroit, 
 | `visitor_events` | visiteuse, action, produit ou commande concerné, détail, date |
 | `daily_stats` | jour, provenance, visiteuses, produits vus, ajouts au panier, ouvertures de WhatsApp |
 | `testimonials` | nom, message, commande liée, accord de la cliente, publié, ordre |
+| `videos` | identifiant Cloudinary, titre, durée, poids, version montrée, publiée, dates |
+| `video_products` | vidéo, produit, ordre |
+| `video_views` | vidéo, jour, nombre de vues, sans rien sur la personne |
+| `site_alerts` | alerte qui ne concerne ni commande ni produit |
 
 Les prix sont des nombres entiers en FCFA. `order_items` recopie le nom et le prix : une commande passée ne change pas quand un produit est modifié.
 
@@ -555,6 +581,7 @@ Les prix sont des nombres entiers en FCFA. `order_items` recopie le nom et le pr
 | `POST /api/events` | Reçoit les actions de visite par petits groupes, sans ralentir la page |
 | `GET /api/admin/stats`, `GET /api/admin/visitors` | Chiffres de visite et journal, réservés à l’admin connecté |
 | `GET /api/duos` | Les duos de l’accueil encore en vente |
+| `GET /api/videos`, `POST /api/videos/:id/vue`, `/api/admin/videos` | Vidéos en ligne, comptage des vues, et leur gestion dans l’admin |
 | `GET /api/testimonials`, `/api/admin/testimonials` | Avis publiés pour l’accueil, et leur gestion dans l’admin |
 
 ### Hébergement

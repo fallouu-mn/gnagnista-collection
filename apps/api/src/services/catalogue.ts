@@ -111,6 +111,14 @@ export async function lireProduit(ctx: Contexte, slug: string): Promise<ProduitD
   };
 }
 
+/** Les cartes de ces articles, seulement ceux qui sont en ligne, avec le prix du moment. */
+export async function cartesDe(ctx: Contexte, ids: string[]): Promise<Map<string, ProduitCarte>> {
+  if (!ids.length) return new Map();
+  const [produits, { seuilStock }] = await Promise.all([lireEnLigne(ctx, { id: { in: ids } }), lireReglages(ctx.base)]);
+  const maintenant = ctx.maintenant();
+  return new Map(produits.map((p) => [p.id, versCarte(ctx, p, seuilStock, maintenant)]));
+}
+
 /** « À porter à deux » : lu à chaque fois, un duo disparaît et revient donc tout seul avec le stock. */
 export async function lireADeux(ctx: Contexte): Promise<ADeux> {
   const { accueil: { aDeux }, seuilStock } = await lireReglages(ctx.base);

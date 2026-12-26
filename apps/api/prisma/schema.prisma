@@ -343,7 +343,7 @@ model Video {
   recueLe      DateTime?      @map("recue_le")
   /// Vide tant que la version à montrer n'est pas prête.
   preteLe      DateTime?      @map("prete_le")
-  /// Transformation Cloudinary de la version montrée. Vide : l'original, déjà assez léger.
+  /// Transformation Cloudinary de la version montrée. « fl_original » : le fichier envoyé, déjà assez léger.
   reglage      String         @default("")
   /// En secondes, mesurée par Cloudinary.
   duree        Float          @default(0)

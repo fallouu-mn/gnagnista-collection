@@ -131,6 +131,20 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Session finie pendant une saisie** : l'écran reste derrière la page de connexion, et la saisie est là au retour.
 - **Pas de WebSocket** : une demande toutes les 15 secondes suffit, et une connexion ouverte par cliente pèserait plus lourd sur l'offre gratuite.
 
+## Nouveautés en vidéo, décidé le 26 décembre 2026
+
+- **Le chemin** : le téléphone envoie droit à Cloudinary, en morceaux de 6 Mo signés par le serveur. Après une coupure, l'envoi reprend au dernier morceau arrivé. Le serveur ne voit jamais le fichier.
+- **La durée** : lue sur le téléphone, puis demandée à Cloudinary (`video/explicit` avec `media_metadata=true` : sans ce mot, la réponse n'a ni durée ni codec). Trop longue, la vidéo est effacée tout de suite.
+- **La version montrée** : 720p au plus, 30 images par seconde, H.264, 1 200 kbit/s au plus. Elle ne dépasse jamais 6 Mo pour 30 secondes : le poids est vérifié, et le débit baisse s'il le faut.
+- **Une vidéo déjà légère** (H.264 et moins de 6 Mo pour 30 s, comme celles de TikTok) est servie telle quelle, avec `fl_original`. Sans ce mot, Cloudinary la refait de lui-même et livre deux fois plus lourd.
+- **Rare exception** : un petit fichier que tous les téléphones ne lisent pas est refait. Il peut alors dépasser un peu son poids de départ, jamais les 6 Mo pour 30 s.
+- **La vignette** est une image de la vidéo, choisie par Cloudinary (`so_auto`), en `f_auto`. Sans `f_auto`, l'adresse en `.jpg` rend une vidéo. Juste après l'envoi, elle répond 423 : le serveur l'attend avant de montrer la vidéo.
+- **Le quota** se lit chaque heure et au démarrage (`services/quota.ts`). 70 % : une alerte par mois. 90 % : `economie`, les vidéos s'arrêtent seules et reviennent seules. Illisible : elles continuent, et c'est noté dans le journal. Les trois vidéos d'ouverture de l'accueil ne sont pas concernées.
+- **Les vues** : un nombre par vidéo et par jour, compté quand la lecture commence vraiment. Ni la vendeuse, ni les robots, ni une cliente qui refuse le suivi.
+- **La base** : quatre tables en plus, rien de changé dans les autres. L'alerte de quota a sa propre table, pour ne pas toucher à `notifications`.
+- **Effacer** : une vidéo supprimée ou un envoi abandonné quitte Cloudinary après un jour.
+- **Plus tard** : « Garder les 30 premières secondes ».
+
 ## Fin d'une promo, décidé le 26 décembre 2026
 
 - **Le dernier jour est obligatoire.** Une seule règle, `erreurFin` dans `packages/shared/src/promos.ts` : le formulaire et le serveur l'appliquent, chacun avec son horloge. Les messages sont les mêmes.

@@ -46,12 +46,19 @@ export async function oublierStock(tx: Tx, varianteIds: string[]): Promise<void>
 }
 
 const MAX = 100;
+/** Devant l'identifiant d'une alerte de `site_alerts`. */
+const DU_SITE = 'site:';
 
 export async function listerAlertes({ base }: Pick<Contexte, 'base'>): Promise<Alerte[]> {
-  const alertes = await base.notification.findMany({ orderBy: [{ creeLe: 'desc' }, { id: 'desc' }], take: MAX, omit: { cle: true } });
-  return alertes.map((a) => ({ ...a, creeLe: a.creeLe.toISOString() }));
+  const [alertes, duSite] = await Promise.all([
+    base.notification.findMany({ orderBy: [{ creeLe: 'desc' }, { id: 'desc' }], take: MAX, omit: { cle: true } }),
+    base.siteAlert.findMany({ orderBy: { creeLe: 'desc' }, take: MAX }),
+  ]);
+  return [...alertes, ...duSite.map(({ cle, ...a }) => ({ ...a, id: DU_SITE + cle, type: 'VIDEOS_TRES_VUES' as const, commandeId: null, produitId: null }))]
+    .sort((a, b) => b.creeLe.getTime() - a.creeLe.getTime()).slice(0, MAX).map((a) => ({ ...a, creeLe: a.creeLe.toISOString() }));
 }
 
 export async function lireAlertes({ base }: Pick<Contexte, 'base'>, l: LectureAlertes): Promise<void> {
   await base.notification.updateMany({ where: { lue: false, ...('ids' in l && { id: { in: l.ids } }) }, data: { lue: true } });
+  await base.siteAlert.updateMany({ where: { lue: false, ...('ids' in l && { cle: { in: l.ids.filter((id) => id.startsWith(DU_SITE)).map((id) => id.slice(DU_SITE.length)) } }) }, data: { lue: true } });
 }

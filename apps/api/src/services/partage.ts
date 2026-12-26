@@ -2,10 +2,12 @@ import { fcfa, pourcentage, prixActif, promoActive } from '@gnagnista/shared';
 import type { Contexte } from '../contexte';
 import { jourDe } from '../dates';
 import { adresseMedia } from '../medias';
+import { afficheVideo, lireVideos } from './videos';
 
 const MARQUE = 'Gnagnista Collection';
 /** WhatsApp ignore une image trop lourde ou dans un format récent. */
 const POUR_APERCU = 'c_limit,w_800,q_auto,f_jpg';
+const POUR_APERCU_VIDEO = 'so_auto,c_limit,w_800,q_auto,f_jpg';
 
 const ENTITES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const echapper = (texte: string) => texte.replace(/[&<>"']/g, (c) => ENTITES[c]!);
@@ -45,6 +47,27 @@ export async function apercuProduit({ base, config, maintenant }: Contexte, slug
       ...metas.flatMap(([nom, valeur]) => (valeur ? `<meta property="${nom}" content="${echapper(valeur)}" />` : [])),
       `<meta name="twitter:card" content="${images.length ? 'summary_large_image' : 'summary'}" />`,
       `<script type="application/ld+json">${jsonDansPage(donnees)}</script>`,
+    ].join('\n    '),
+  };
+}
+
+/** Une vidéo partagée : son image, son titre, et le prix du moment de ses articles. null si elle n'est plus en ligne. */
+export async function apercuVideo(ctx: Contexte, id: string): Promise<{ titre: string; description: string; entete: string } | null> {
+  const v = (await lireVideos(ctx)).videos.find((x) => x.id === id);
+  if (!v) return null;
+  const { cloudinaryId } = await ctx.base.video.findUniqueOrThrow({ where: { id }, select: { cloudinaryId: true } });
+  const url = `${ctx.config.siteUrl}/video/${encodeURIComponent(id)}`;
+  const titre = v.titre || v.articles[0]?.nom || 'Nouveauté en vidéo';
+  const prix = v.articles.map((p) => `${p.nom} : ${fcfa(p.prixActif)}${p.pourcentage ? ` au lieu de ${fcfa(p.prix)}` : ''}`).join('. ');
+  const description = prix ? `${prix}.` : 'À voir sur le site de Gnagnista Collection.';
+  const image = afficheVideo(ctx, cloudinaryId, POUR_APERCU_VIDEO);
+  const metas = [['og:type', 'website'], ['og:site_name', MARQUE], ['og:locale', 'fr_FR'], ['og:title', titre], ['og:description', description], ['og:url', url], ['og:image', image], ['og:image:alt', titre]] as const;
+  return {
+    titre: `${titre} | ${MARQUE}`, description,
+    entete: [
+      `<link rel="canonical" href="${echapper(url)}" />`,
+      ...metas.map(([nom, valeur]) => `<meta property="${nom}" content="${echapper(valeur)}" />`),
+      '<meta name="twitter:card" content="summary_large_image" />',
     ].join('\n    '),
   };
 }

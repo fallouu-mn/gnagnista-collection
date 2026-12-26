@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {
-  ConnexionSchema, LectureAlertesSchema, ModifAvisSchema, ModifCategorieSchema, ModifProduitSchema, ModifReglagesSchema, NouveauProduitSchema, NouvelAvisSchema, NouvelleCategorieSchema,
+  ConnexionSchema, EnvoiVideoSchema, LectureAlertesSchema, ModifAvisSchema, ModifCategorieSchema, ModifProduitSchema, ModifReglagesSchema, ModifVideoSchema, NouveauProduitSchema, NouvelAvisSchema, NouvelleCategorieSchema,
   OrdreSchema, PERIODES_VENTES, PromoSchema, STATUTS,
 } from '@gnagnista/shared';
 import { z } from 'zod';
@@ -17,6 +17,7 @@ import {
 } from '../services/produits';
 import { modifierReglages, reglagesAdmin } from '../services/reglages';
 import { annulerVente, lireVentes, noterVente } from '../services/ventes';
+import { listerVideos, modifierVideo, preparerEnvoi, recevoirVideo, restaurerVideo, supprimerVideo } from '../services/videos';
 import { lireStatistiques, lireVisiteuse, listerVisiteuses } from '../services/visites';
 import { effacerCookie, exigerOrigine, exigerSession, poserCookie, vendeuse } from '../session';
 
@@ -81,6 +82,12 @@ export function routesAdmin(ctx: Contexte): Router {
   r.post('/testimonials', async (req, res) => { res.status(201).json(await creerAvis(ctx, NouvelAvisSchema.parse(req.body))); });
   r.patch('/testimonials/:id', async (req, res) => { res.json(await modifierAvis(ctx, req.params.id, ModifAvisSchema.parse(req.body))); });
   r.delete('/testimonials/:id', async (req, res) => { await supprimerAvis(ctx, req.params.id); res.status(204).end(); });
+  r.get('/videos', async (_req, res) => { res.json({ videos: await listerVideos(ctx) }); });
+  r.post('/videos/envoi', async (req, res) => { res.status(201).json(await preparerEnvoi(ctx, EnvoiVideoSchema.parse(req.body ?? {}).id)); });
+  r.post('/videos/:id/recue', async (req, res) => { res.json(await recevoirVideo(ctx, req.params.id)); });
+  r.patch('/videos/:id', async (req, res) => { res.json(await modifierVideo(ctx, req.params.id, ModifVideoSchema.parse(req.body))); });
+  r.delete('/videos/:id', async (req, res) => { await supprimerVideo(ctx, req.params.id); res.status(204).end(); });
+  r.post('/videos/:id/restaurer', async (req, res) => { res.json(await restaurerVideo(ctx, req.params.id)); });
   r.post('/uploads/sign', (_req, res) => { res.json(signerEnvoi(ctx)); });
 
   r.get('/notifications', async (_req, res) => { res.json({ alertes: await listerAlertes(ctx) }); });

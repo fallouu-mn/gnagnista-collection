@@ -5,6 +5,7 @@ import { cleAdresse, cleAppareil } from '../limites';
 import { chercherProduits, FiltresSchema, lireADeux, lireAvis, lireCategories, lireProduit } from '../services/catalogue';
 import { abandonner, capturer, confirmerEnvoi, creerCommande, suivreCommande } from '../services/commandes';
 import { reglagesPublics } from '../services/reglages';
+import { lireVideos, noterVue } from '../services/videos';
 import { estRobot, recevoirEvenements } from '../services/visites';
 import { vendeuseDe } from '../session';
 
@@ -18,6 +19,14 @@ export function routesBoutique(ctx: Contexte): Router {
   r.get('/categories', async (_req, res) => { res.json({ categories: await lireCategories(ctx) }); });
   r.get('/settings', async (_req, res) => { res.json(await reglagesPublics(ctx)); });
   r.get('/duos', async (_req, res) => { res.json(await lireADeux(ctx)); });
+  r.get('/videos', async (_req, res) => { res.json(await lireVideos(ctx)); });
+  r.post('/videos/:id/vue', async (req, res) => {
+    if (!estRobot(req.get('user-agent'))) {
+      ctx.limites.evenements.prendre(cleAdresse(req));
+      if (!(await vendeuseDe(ctx, req))) await noterVue(ctx, req.params.id);
+    }
+    res.status(204).end();
+  });
   r.get('/testimonials', async (_req, res) => { res.json({ avis: await lireAvis(ctx) }); });
 
   // Une commande ne se garde dans aucun cache.

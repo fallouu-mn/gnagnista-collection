@@ -23,18 +23,24 @@ export function signerEnvoi({ config, maintenant }: Contexte): SignatureEnvoi {
   return { cloudName, apiKey, timestamp, dossier: DOSSIER, signature: signer({ folder: DOSSIER, timestamp }, apiSecret) };
 }
 
-/** Efface une photo ou une vidéo. Faux si Cloudinary n'a pas confirmé : la tâche réessaiera une heure plus tard. */
-export async function effacerMedia({ config, maintenant, reseau }: Contexte, cloudinaryId: string, genre: 'image' | 'video'): Promise<boolean> {
-  if (!config.cloudinary) return false;
+/** Un appel signé. « absente » : Cloudinary ne connaît pas ce fichier. null : pas de réponse utilisable. */
+export async function demanderCloudinary<T>({ config, maintenant, reseau }: Contexte, chemin: string, demande: Record<string, string>, delai = 10_000): Promise<T | 'absente' | null> {
+  if (!config.cloudinary) return null;
   const { cloudName, apiKey, apiSecret } = config.cloudinary;
-  const parametres = { invalidate: 'true', public_id: cloudinaryId, timestamp: Math.floor(maintenant().getTime() / 1000) };
-  const corps = new URLSearchParams({ ...parametres, timestamp: String(parametres.timestamp), api_key: apiKey, signature: signer(parametres, apiSecret) });
+  const signes = { ...demande, timestamp: String(Math.floor(maintenant().getTime() / 1000)) };
+  const corps = new URLSearchParams({ ...signes, api_key: apiKey, signature: signer(signes, apiSecret) });
   try {
-    const r = await reseau(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${genre}/destroy`, { method: 'POST', body: corps, signal: AbortSignal.timeout(10_000) });
-    const lu = (await r.json()) as { result?: string };
-    // Déjà effacée lors d'un essai précédent : c'est aussi réussi.
-    return r.ok && (lu.result === 'ok' || lu.result === 'not found');
+    const r = await reseau(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${chemin}`, { method: 'POST', body: corps, signal: AbortSignal.timeout(delai) });
+    if (r.status === 404) return 'absente';
+    return r.ok ? (await r.json()) as T : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Efface une photo ou une vidéo. Faux si Cloudinary n'a pas confirmé : la tâche réessaiera une heure plus tard. */
+export async function effacerMedia(ctx: Contexte, cloudinaryId: string, genre: 'image' | 'video'): Promise<boolean> {
+  const lu = await demanderCloudinary<{ result?: string }>(ctx, `${genre}/destroy`, { invalidate: 'true', public_id: cloudinaryId });
+  // Déjà effacée lors d'un essai précédent : c'est aussi réussi.
+  return lu !== null && lu !== 'absente' && (lu.result === 'ok' || lu.result === 'not found');
 }

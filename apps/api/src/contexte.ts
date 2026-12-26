@@ -20,11 +20,13 @@ export interface Contexte {
   reseau: typeof fetch;
   /** Fichiers du site servis par Cloudinary : « /videos/v1.mp4 » et son adresse. */
   mediasDuSite: Map<string, string>;
+  /** Part de l'offre Cloudinary déjà prise, en pour cent. null : pas encore lue, ou illisible. Voir services/quota.ts. */
+  quota: { part: number | null };
 }
 
 export type OptionsContexte = Pick<Contexte, 'base' | 'config' | 'journal'> & Partial<Contexte>;
 
 export function creerContexte(o: OptionsContexte): Contexte {
   const maintenant = o.maintenant ?? (() => new Date());
-  return { maintenant, limites: creerLimites(maintenant), version: creerVersion(maintenant), orange: creerOrange(o.config.orange), reseau: fetch, mediasDuSite: new Map(), ...o };
+  return { maintenant, limites: creerLimites(maintenant), version: creerVersion(maintenant), orange: creerOrange(o.config.orange), reseau: fetch, mediasDuSite: new Map(), quota: { part: null }, ...o };
 }

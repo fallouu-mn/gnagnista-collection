@@ -7,7 +7,7 @@ import type { Contexte } from './contexte';
 import { introuvable } from './erreurs';
 import { resumeErreur } from './journal';
 import { reglagesPublics } from './services/reglages';
-import { apercuProduit, consignesRobots, echapper, habillerPage, planDuSite } from './services/partage';
+import { apercuProduit, apercuVideo, consignesRobots, echapper, habillerPage, planDuSite } from './services/partage';
 
 /** Base muette : la page part quand même, avec l'affiche d'avant. */
 const PATIENCE = 1500;
@@ -123,6 +123,19 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
       res.type('html').send(habillerPage((await lirePage()).replace('<!--affiche-->', () => photo), apercu));
     });
   }
+
+  // Le lien partagé d'une vidéo. Le site l'ouvre par-dessus l'accueil.
+  if (contexte) site.get('/video/:id', async (req, res, suite) => {
+    let apercu;
+    try {
+      apercu = await apercuVideo(contexte, req.params.id);
+    } catch (erreur) {
+      contexte.journal.error(resumeErreur(erreur), 'aperçu de partage impossible');
+      return suite();
+    }
+    const html = await readFile(join(dossier, 'index.html'), 'utf8');
+    res.set({ 'Cache-Control': 'no-cache', Link: `${code('/')}</api/videos>; rel=preload; as=fetch; crossorigin, ${avance}` }).status(apercu ? 200 : 404).type('html').send(apercu ? habillerPage(html, apercu) : html);
+  });
 
   site.get('/{*chemin}', (req, res) => {
     if (extname(req.path)) throw introuvable('Ce fichier n’existe pas.');

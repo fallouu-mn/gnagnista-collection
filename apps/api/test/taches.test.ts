@@ -17,7 +17,11 @@ let reponse: () => Response = () => Response.json({ result: 'ok' });
 beforeAll(async () => {
   m = await creerMonde({
     env: { CLOUDINARY_CLOUD_NAME: 'gc', CLOUDINARY_API_KEY: 'cle', CLOUDINARY_API_SECRET: 'secret' },
-    reseau: async (url, init) => { effaces.push({ url: String(url), corps: init!.body as URLSearchParams }); return reponse(); },
+    reseau: async (url, init) => {
+      if (String(url).endsWith('/usage')) return Response.json({ credits: { used_percent: 5 } });
+      effaces.push({ url: String(url), corps: init!.body as URLSearchParams });
+      return reponse();
+    },
   });
   m.horloge.regler(new Date('2027-03-10T10:00:00Z'));
   robes = (await creerCategorie(m.base, 'Robes')).id;
@@ -85,7 +89,7 @@ describe('tâches de l’heure', () => {
     await m.base.$executeRawUnsafe('ALTER TABLE "ailleurs" RENAME TO "notifications"');
     expect(await m.base.session.count({ where: { id: 'vieille' } })).toBe(0);
     // Les deux tâches qui créent une alerte ont échoué ; les sessions, plus loin dans la liste, sont bien effacées.
-    expect(m.journal.map((l) => JSON.parse(l).tache)).toEqual(['rappelerPaiements', 'annoncerFinsDePromo']);
+    expect(m.journal.flatMap((l) => JSON.parse(l).tache ?? [])).toEqual(['rappelerPaiements', 'annoncerFinsDePromo']);
     await m.base.order.deleteMany();
   });
 });

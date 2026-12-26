@@ -408,6 +408,23 @@ Le plus long, tous passages confondus : 15,1 s. Changer de page : moins de 3 s.
 - Le soir venu, l'article reste en ligne à son prix normal et quitte la page Promos et « En promo ». Les pages ouvertes et le panier suivent seuls : essayé dans la recette, avec le vrai serveur.
 - Trouvé en chemin : si le réseau coupait pendant l'envoi d'une nouvelle date, l'écran pouvait la croire enregistrée. Corrigé.
 
+## Nouveautés en vidéo, 26 décembre 2026
+
+Sur la branche `videos`. Rien sur `main` avant que l'image d'une vraie vidéo de téléphone soit jugée.
+
+**Mesuré avec le vrai Cloudinary, sur une base jetable**
+
+| Vidéo | Envoyée | Montrée | Prête en |
+| --- | --- | --- | --- |
+| 20 s, venue de TikTok | 1,39 Mo | 1,39 Mo, le même fichier | 1 s |
+| 30 s, 1080 x 1920, tout bouge (le pire cas) | 65,4 Mo | 4,53 Mo | 18 s |
+| 49 s | 3,66 Mo | refusée et effacée, avec le bon message | |
+
+- Envoi de 65 Mo en morceaux : 45 s sur la connexion du PC. Quota lu : 5 % pris. Tous les essais sont effacés de Cloudinary.
+- Trouvé par ces essais, et corrigé : Cloudinary ne donnait pas la durée, refaisait les petites vidéos en deux fois plus lourd, et n'avait pas encore l'image de la vignette juste après l'envoi.
+
+**Fait** : le serveur, la base (quatre tables en plus), et Menu > Vidéos.
+
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock

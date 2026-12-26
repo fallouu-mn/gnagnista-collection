@@ -41,7 +41,7 @@ export function creerVersion(maintenant: () => Date): Version {
 }
 
 /** Ces envois ne changent rien à la boutique. Une commande ne prend une pièce qu'avec « J'ai payé » (`capture`) ou quand la vendeuse la confirme (`statut`). */
-const SANS_EFFET = /^\/orders$|\/(login|logout|sign|read|events|envoye|abandon|effacer-cliente)$/;
+const SANS_EFFET = /^\/orders$|\/(login|logout|sign|read|events|envoye|abandon|effacer-cliente|envoi|recue|vue)$/;
 
 /**
  * Chaque lecture dit de quel numéro elle date, pris avant de lire la base : un changement fait pendant la lecture se voit donc à la demande suivante.

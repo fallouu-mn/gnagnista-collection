@@ -7,6 +7,8 @@ import { fichierDuSite } from '../medias';
 import { creerAlertes } from './alertes';
 import { effacerMedia } from './cloudinary';
 import { passerStatut } from './stock';
+import { surveillerQuota } from './quota';
+import { rangerVideos } from './videos';
 import { cumulerVisites, effacerVisites } from './visites';
 
 const CORBEILLE = 30 * JOUR;
@@ -83,7 +85,7 @@ export async function lancerTaches(ctx: Contexte): Promise<void> {
     await cumulerVisites(ctx);
     await effacerVisites(ctx);
   };
-  for (const tache of [annulerPaiementsOublies, rappelerPaiements, annoncerFinsDePromo, visites, viderCorbeille, effacerSessions]) {
+  for (const tache of [surveillerQuota, annulerPaiementsOublies, rappelerPaiements, annoncerFinsDePromo, visites, viderCorbeille, effacerSessions, rangerVideos]) {
     try {
       await tache(ctx);
     } catch (erreur) {
