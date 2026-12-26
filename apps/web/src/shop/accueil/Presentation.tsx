@@ -14,7 +14,7 @@ export function Presentation({ reglages }: { reglages: Reglages }) {
         <div>
           <Titre lignes={['Derrière', 'la collection']} />
           <p className="mt-5 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-xl">
-            <b>{a.nom}</b>{a.titre && <span className="rounded-full bg-noir px-4 py-[5px] text-base font-semibold text-blanc">{a.titre}</span>}
+            <b className="leading-[1.55]">{a.nom}</b>{a.titre && <span className="rounded-full bg-noir px-4 py-[5px] text-base font-semibold text-blanc">{a.titre}</span>}
           </p>
           {a.histoire.split(/\n+/).filter(Boolean).map((p) => <p key={p} className="mt-5 max-w-[52ch]">{p}</p>)}
           <Faits faits={faitsAccueil(reglages)} />

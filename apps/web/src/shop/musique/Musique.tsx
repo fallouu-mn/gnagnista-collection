@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bouton, classes, useReduit } from '../../ui';
 import { useRideau } from '../cadre/etatRideau';
+import { useDegage } from '../cadre/useDegage';
 import { aProposer, couper, garderChoix, jouer, lireChoix, suivrePage, useMusique } from './lecteur';
 
 /** Au téléphone, en haut à gauche, dans l'en-tête : il n'y cache rien. Dès la tablette, dans le coin du bas. */
@@ -15,6 +16,7 @@ export function Musique() {
   const charge = voulue && !joue;
   const rideau = useRideau((s) => s.etat);
   const reduit = useReduit();
+  const forme = useDegage('gauche', 140);
   const [vue, setVue] = useState<'attente' | 'carte' | 'sortie' | 'bouton'>('attente');
   const bouton = useRef<HTMLButtonElement>(null);
   useEffect(suivrePage, []);
@@ -51,7 +53,7 @@ export function Musique() {
   return (
     <div data-musique>
       <button
-        ref={bouton} type="button" aria-pressed={joue} aria-busy={charge} aria-label="Musique"
+        ref={bouton} type="button" data-flottant={forme} aria-pressed={joue} aria-busy={charge} aria-label="Musique"
         onClick={() => { garderChoix(voulue ? 'non' : 'oui'); if (voulue) couper(); else jouer(); if (vue === 'carte') ranger(); }}
         className={classes(COIN, 'top-[5px] left-2 z-31 flex size-[46px] items-center justify-center gap-2 rounded-full bg-blanc font-semibold transition-[transform,visibility,bottom] duration-500 ease-doux tablette:top-auto tablette:z-29 tablette:h-14 tablette:w-auto tablette:pr-5 tablette:pl-2 tablette:shadow-[0_6px_24px_#3a001a2e]', vue === 'attente' && 'invisible -translate-y-[180%] tablette:translate-y-[180%]')}
       >

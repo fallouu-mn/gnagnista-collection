@@ -20,7 +20,7 @@ export function Ruban() {
     const dessiner = () => {
       image = 0;
       if (!hauteurs.length) return;
-      const part = reduit ? 1 : partDessinee(hauteurs, innerHeight * 0.72 - page.getBoundingClientRect().top);
+      const part = reduit ? 1 : partDessinee(hauteurs, scrollY + innerHeight * 0.72);
       chemin.style.strokeDashoffset = String(longueur * (1 - part));
       page.toggleAttribute('data-noue', part > 0.985);
     };
@@ -31,7 +31,7 @@ export function Ruban() {
       hauteurs = [];
       chemin.removeAttribute('d');
       page.removeAttribute('data-noue');
-      // Sans article, il n'y a ni grille ni message : pas de ruban.
+      // Les étapes attendent les réglages : pas de ruban sans elles.
       if (!nouveautes || !grille || !etapes || !noeud) return;
       const o = page.getBoundingClientRect();
       const telephone = innerWidth <= 760;

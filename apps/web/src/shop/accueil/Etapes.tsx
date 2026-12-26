@@ -1,13 +1,11 @@
-import { messageCommande, type Reglages } from '@gnagnista/shared';
+import type { Reglages } from '@gnagnista/shared';
 import { minuscule } from '../apropos/textesApropos';
 import { Bulle } from '../commande/Bulle';
 import { Titre } from '../composants/Titre';
 import { Noeud } from '../ruban/Ruban';
-import { useNouveautes } from './Nouveautes';
+import { MESSAGE_EXEMPLE } from './exemple';
 
 export function Etapes({ reglages }: { reglages: Reglages }) {
-  const produits = useNouveautes().data?.produits ?? [];
-  const article = produits.find((p) => p.stockTotal > 0 && !p.pourcentage) ?? produits[0];
   const { retrait, apropos } = reglages;
   const livraison = apropos.delai ? `Chez vous ${minuscule(apropos.delai)}, partout ailleurs sur demande.` : 'Chez vous, partout dans le monde.';
   const etapes = [
@@ -29,17 +27,12 @@ export function Etapes({ reglages }: { reglages: Reglages }) {
             ))}
           </ol>
         </div>
-        {/* Le vrai message, avec un vrai article. Seules la cliente et la référence sont des exemples. */}
-        {article && (
-          <figure data-ruban="fin" className="relative bg-tendre p-[clamp(24px,4vw,56px)]">
-            <Bulle message={messageCommande({
-              reference: 'GNA-0042', prenom: 'Fatou', telephone: '+221771234567', livraison: { mode: 'LIVRAISON', quartier: 'Mermoz' },
-              lignes: [{ nom: article.nom, taille: 'M', promo: article.pourcentage > 0, quantite: 1, prixUnitaire: article.prixActif, url: `${location.origin}/produit/${article.slug}` }],
-            })} />
-            <Noeud />
-            <figcaption className="mt-3 text-center text-note">Un exemple de message, prêt à envoyer.</figcaption>
-          </figure>
-        )}
+        {/* Toujours là, même sans article : le ruban y finit en nœud. */}
+        <figure data-ruban="fin" className="relative bg-tendre p-[clamp(24px,4vw,56px)]">
+          <Bulle message={MESSAGE_EXEMPLE} />
+          <Noeud />
+          <figcaption className="mt-3 text-center text-note">Un exemple de message, prêt à envoyer.</figcaption>
+        </figure>
       </div>
     </section>
   );

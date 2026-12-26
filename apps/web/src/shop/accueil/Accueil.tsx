@@ -21,7 +21,6 @@ export function Accueil() {
   const promosAttendues = useQuery(requetes.produits({ promo: true })).isPending;
   const parties = useParties(PARTIES, promosAttendues ? 2 : PARTIES);
   const reglages = useReglages();
-  const videos = reglages?.accueil.videos;
   return (
     // Tant que tout n'est pas posé, le pied de page reste sous l'écran.
     <div className={classes('relative', parties < PARTIES && 'min-h-[200svh]')}>
@@ -29,7 +28,7 @@ export function Accueil() {
       <Ouverture accueil={reglages?.accueil} texte={parties > 0} />
       {parties > 1 && <>
         {reglages && <RubanDefilant reglages={reglages} />}
-        <EnPromo video={(videos?.[1] ?? videos?.[0])?.id} />
+        <EnPromo />
       </>}
       {/* Avant les sections, pour passer dessous. Il se mesure une fois tout en place. */}
       {parties > 6 && <Ruban />}
