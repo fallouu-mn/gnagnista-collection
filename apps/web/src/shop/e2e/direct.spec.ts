@@ -2,7 +2,7 @@ import type { ProduitAdmin } from '@gnagnista/shared';
 import type { Page } from '@playwright/test';
 import { avecEtat, bouge, expect, test } from './outils';
 
-interface Etat { produits: ProduitAdmin[]; avis: { id: string; nom: string; message: string; commandeId: null; accord: boolean; publie: boolean }[]; reglages: { accueil: { videos: { id: string }[]; phrases: string[] } } }
+interface Etat { categories: { image: string | null }[]; produits: ProduitAdmin[]; avis: { id: string; nom: string; message: string; commandeId: null; accord: boolean; publie: boolean }[]; reglages: { accueil: { videos: { id: string }[]; phrases: string[] } } }
 
 /** La vendeuse enregistre dans un autre onglet. La page de la cliente redemande alors le numéro, comme elle le fait toutes les 15 secondes. */
 async function vendeuseChange(page: Page, changer: (e: Etat) => void): Promise<void> {
@@ -126,4 +126,18 @@ test('un avis publié ou retiré pendant la lecture laisse celui qu’elle lit, 
   // L'avis lu est retiré : celui d'à côté prend sa place, sans vide.
   await vendeuseChange(page, (e) => { e.avis = e.avis.filter((a) => a.id !== 'Trois'); });
   await expect.poll(lu).toBe('Deux');
+});
+
+test('la photo d’une catégorie arrive, change et part sur l’accueil ouvert, sans laisser celle d’un article', async ({ page }) => {
+  await avecEtat(page, () => {});
+  await page.goto('/');
+  const ligne = page.getByRole('region', { name: 'Catégories' }).getByRole('link', { name: 'Ensembles' });
+  await expect(ligne).toBeAttached();
+  await expect(ligne.locator('img')).toHaveCount(0);
+  await vendeuseChange(page, (e) => { e.categories[0]!.image = '/photos/rouge1.jpg'; });
+  await expect(ligne.locator('img')).toHaveAttribute('src', '/photos/rouge1.jpg');
+  await vendeuseChange(page, (e) => { e.categories[0]!.image = '/photos/awa1.jpg'; });
+  await expect(ligne.locator('img')).toHaveAttribute('src', '/photos/awa1.jpg');
+  await vendeuseChange(page, (e) => { e.categories[0]!.image = null; });
+  await expect(ligne.locator('img')).toHaveCount(0);
 });

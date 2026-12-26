@@ -115,8 +115,15 @@ describe('catégories, réglages et avis', () => {
   it('compte les articles en ligne et cache une catégorie invisible', async () => {
     const { categories } = (await m.appeler<{ categories: Categorie[] }>('/api/categories')).corps;
     expect(categories.map((c) => [c.nom, c.nombre])).toEqual([['Robes', 2], ['Jupes', 1], ['Sacs', 0]]);
-    expect(categories[0]!.image).toContain('gnagnista/a%201');
-    expect(categories[2]!.image).toBeNull();
+  });
+  it('montre l’image choisie par la vendeuse, jamais la photo d’un article', async () => {
+    const images = async () => (await m.appeler<{ categories: Categorie[] }>('/api/categories')).corps.categories.map((c) => c.image);
+    // Robes et Jupes ont des articles avec photo.
+    expect(await images()).toEqual([null, null, null]);
+    await m.base.category.update({ where: { slug: 'sacs' }, data: { imageId: 'gnagnista/sac 1' } });
+    expect(await images()).toEqual([null, null, expect.stringContaining('gnagnista/sac%201')]);
+    await m.base.category.update({ where: { slug: 'sacs' }, data: { imageId: null } });
+    expect(await images()).toEqual([null, null, null]);
   });
   it('ne laisse sortir aucun réglage de paiement', async () => {
     const vide = await m.appeler<Reglages>('/api/settings');

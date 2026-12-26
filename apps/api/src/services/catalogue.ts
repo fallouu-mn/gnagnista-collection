@@ -123,19 +123,10 @@ export async function lireADeux(ctx: Contexte): Promise<ADeux> {
 export async function lireCategories({ base, config }: Contexte): Promise<Categorie[]> {
   const categories = await base.category.findMany({
     where: { visible: true }, orderBy: [{ ordre: 'asc' }, { nom: 'asc' }],
-    include: {
-      _count: { select: { produits: { where: { statut: 'EN_LIGNE' } } } },
-      // Sans image choisie, la photo du dernier article publié.
-      produits: {
-        where: { statut: 'EN_LIGNE', medias: { some: { type: 'PHOTO' } } }, orderBy: { publieLe: { sort: 'desc', nulls: 'last' } }, take: 1,
-        select: { medias: { where: { type: 'PHOTO' }, orderBy: { ordre: 'asc' }, take: 1 } },
-      },
-    },
+    include: { _count: { select: { produits: { where: { statut: 'EN_LIGNE' } } } } },
   });
-  return categories.map((c) => {
-    const image = c.imageId ?? c.produits[0]?.medias[0]?.cloudinaryId;
-    return { id: c.id, nom: c.nom, slug: c.slug, image: image ? adresseMedia(config, image) : null, nombre: c._count.produits };
-  });
+  // L'image choisie par la vendeuse, ou rien : jamais la photo d'un article.
+  return categories.map((c) => ({ id: c.id, nom: c.nom, slug: c.slug, image: c.imageId ? adresseMedia(config, c.imageId) : null, nombre: c._count.produits }));
 }
 
 export const lireAvis = ({ base }: Contexte): Promise<Avis[]> => base.testimonial.findMany({

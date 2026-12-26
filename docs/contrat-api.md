@@ -62,7 +62,7 @@ ProduitCarte = {
 
 ### `GET /api/categories`
 
-`{ categories: { id, nom, slug, image, nombre }[] }`. Une catégorie avec `nombre: 0` s'affiche avec « Bientôt ».
+`{ categories: { id, nom, slug, image, nombre }[] }`. `image` est la photo choisie par la vendeuse, ou `null` : jamais celle d'un article. Une catégorie avec `nombre: 0` s'affiche avec « Bientôt », même si elle a une photo.
 
 ### `GET /api/settings`
 

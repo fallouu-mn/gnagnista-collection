@@ -55,7 +55,7 @@ Dans l’ordre de défilement :
 2. Promos en cours, en carrousel à faire glisser ; la section disparaît s’il n’y en a aucune
 3. Nouveautés : les 8 derniers produits publiés
 4. « À porter à deux » : un ou deux duos choisis par la vendeuse ; la section disparaît s’il n’y en a aucun à vendre
-5. Catégories, en grandes images
+5. Catégories : le nom en grand, avec la photo choisie par la vendeuse si elle en a mis une. Jamais la photo d’un article
 6. L’histoire de Gnagnista Collection, avec une grande photo
 7. Comment commander, en 3 étapes : choisir, envoyer, recevoir
 8. Pied de page : WhatsApp, TikTok, Snapchat, zones de livraison, conditions d’échange

@@ -13,7 +13,7 @@ paths:
 - Le panier, le prénom, le quartier et le mode de livraison sont gardés sur l'appareil. Le panier garde des identifiants, et le dernier prix vu (`prixVu`) seulement pour dire qu'il a changé, jamais pour calculer.
 - Ce que la vendeuse change arrive seul sur la page ouverte (`shop/cadre/useDirect.ts`). Un composant doit supporter que ses données changent sous lui : moins de vidéos, une taille ou un article en moins, sans perdre la saisie.
 - Livraison : prénom et quartier obligatoires. Retrait sur place : prénom seulement.
-- Une catégorie vide s'affiche avec « Bientôt ».
+- Une catégorie vide s'affiche avec « Bientôt », même si elle a une photo. Sa photo est celle choisie par la vendeuse, ou rien : jamais celle d'un article.
 - « Plus que 2 » et « Dernière pièce » suivent la taille choisie et le vrai stock.
 - Témoignages : sans photo, un toutes les 7 secondes, pause au toucher et au survol, texte de 28 à 44 px jamais coupé. Section cachée s'il n'y en a aucun.
 - Musique d'ambiance : après l'ouverture, une carte propose « Écouter », « Plus tard » ou « Non merci ». Elle ne bloque pas la page et se range dans le bouton Musique si la cliente fait défiler. Ce bouton reste fixe, en haut à gauche dans l’en-tête sur téléphone, en bas à gauche au-delà, pour couper ou remettre la musique.

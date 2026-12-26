@@ -38,6 +38,7 @@ test('créer, ordonner, renommer', async ({ page }) => {
 test('image, visibilité et guide des tailles', async ({ page }) => {
   await ouvrir(page, '/admin/categories/cat-robes', (e) => { e.categories[1]!.guideTailles = null; });
   await titre(page, 'Catégorie');
+  await expect(page.getByText('Facultatif. C’est la seule photo affichée à côté du nom sur l’accueil.')).toBeVisible();
   await page.getByLabel('Choisir une photo').setInputFiles('apps/web/public/photos/awa1.jpg');
   await expect(page.getByRole('img', { name: 'Image' })).toBeVisible();
   await page.getByText('Visible dans la boutique').click();
@@ -58,6 +59,31 @@ test('image, visibilité et guide des tailles', async ({ page }) => {
   await page.getByRole('link', { name: 'Modifier Robes' }).click();
   await expect(page.getByRole('img', { name: 'Image' })).toBeVisible();
   await expect(page.getByLabel('Hanches, ligne 2')).toHaveValue('95-100');
+});
+
+test('la liste montre la photo choisie, ou rien ; elle se retire et revient avec « Annuler »', async ({ page }) => {
+  await ouvrir(page, '/admin/categories', (e) => { e.categories[0]!.image = '/photos/rouge1.jpg'; });
+  const photos = page.getByRole('main').locator('img');
+  // Robes a un article avec photo : la sienne ne sert pas pour la catégorie.
+  await expect(photos).toHaveCount(1);
+  await expect(photos).toHaveAttribute('src', '/photos/rouge1.jpg');
+  await page.getByRole('link', { name: 'Modifier Ensembles' }).click();
+  await page.getByRole('button', { name: 'Retirer la photo' }).click();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await toastDit(page, '« Ensembles » est à jour');
+  await ordre(page, 'Ensembles', 'Robes', 'Jupes');
+  await expect(photos).toHaveCount(0);
+  await annuler(page);
+  await expect(photos).toHaveCount(1);
+});
+
+test('après la création, « Compléter » mène à la photo', async ({ page }) => {
+  await ouvrir(page, '/admin/categories');
+  await page.getByLabel('Nouvelle catégorie').fill('Foulards');
+  await page.getByRole('button', { name: 'Ajouter' }).click();
+  await page.getByRole('button', { name: 'Compléter' }).click();
+  await titre(page, 'Catégorie');
+  await expect(page.getByLabel('Choisir une photo')).toBeAttached();
 });
 
 test('supprimer en choisissant où ranger, puis annuler', async ({ page }) => {

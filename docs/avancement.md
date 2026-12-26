@@ -395,6 +395,12 @@ Le plus long, tous passages confondus : 15,1 s. Changer de page : moins de 3 s.
 - Trouvé en vérifiant le bouton Retour : sur le moteur du Safari récent, la place gardée glissait au retour, surtout après une actualisation. Corrigé.
 - Trouvé par la recette : dans l'espace vendeuse, « Enregistrer » restait actif pendant que le téléphone réduisait une photo (À propos, catégorie, duo). Un toucher rapide gardait l'ancienne photo. Le bouton dit maintenant « Envoi… » dès le choix.
 
+## Photo des catégories, 26 décembre 2026
+
+- L'accueil montrait jusqu'à trois photos d'articles à côté du nom d'une catégorie. Il montre maintenant la seule photo choisie par Gnagna, ou le nom seul. Vérifié à 360, 390, 768 et 1366 px, avec 1, 3 et 8 catégories et des noms longs.
+- Une catégorie sans article dit « Bientôt », avec sa photo si elle en a une. Avant, la photo restait cachée.
+- Changer ou retirer la photo se voit seul sur l'accueil déjà ouvert.
+
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock

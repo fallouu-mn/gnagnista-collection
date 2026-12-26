@@ -2,8 +2,8 @@ import { classes } from '../../ui';
 import { LIEN } from '../composants/Page';
 import type { Photo } from './usePhoto';
 
-/** Toucher l'image en choisit une autre. `arche` : la forme de la page À propos. */
-export function ChoixPhoto({ label, aide, photo, arche }: { label: string; aide?: string; photo: Photo; arche?: boolean }) {
+/** Toucher l'image en choisit une autre. `aide` s'écrit au-dessus, `sous` en dessous. `arche` : la forme de la page À propos. */
+export function ChoixPhoto({ label, aide, sous, photo, arche }: { label: string; aide?: string; sous?: string; photo: Photo; arche?: boolean }) {
   const { image, envoi } = photo;
   const part = envoi?.etat === 'envoi' ? Math.round(envoi.part * 100) : 0;
   return (
@@ -31,6 +31,7 @@ export function ChoixPhoto({ label, aide, photo, arche }: { label: string; aide?
           </div>
         )}
       </div>
+      {sous && <p className="mt-2 text-note text-doux">{sous}</p>}
     </div>
   );
 }

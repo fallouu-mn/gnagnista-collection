@@ -79,3 +79,27 @@ function etatDepart() {
 }
 
 export const ouvrirPanier = (page: Page) => page.getByRole('button', { name: surTelephone(page) ? /^Panier/ : /^Ouvrir le panier/ }).click();
+
+/** Le tracé du ruban qui suit la page. */
+export const TRACE = 'svg:has(#satin-ruban) > path';
+/** Les textes que le ruban touche. Une section à fond plein le cache : seuls comptent les textes posés sur le même fond que lui. */
+export const textesTouches = (page: Page) => page.locator(TRACE).evaluate((element) => {
+  const trace = element as SVGPathElement;
+  const { left, top } = trace.ownerSVGElement!.getBoundingClientRect();
+  const marge = parseFloat(trace.getAttribute('stroke-width')!) / 2 + 3;
+  const points: [number, number][] = [];
+  for (let d = 0; d <= trace.getTotalLength(); d += 2) { const p = trace.getPointAtLength(d); points.push([p.x + left, p.y + top]); }
+  const cache = (e: Element | null): boolean => !!e && e !== trace.ownerSVGElement!.parentElement && (getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' || cache(e.parentElement));
+  const touches: string[] = [];
+  const textes = document.createTreeWalker(trace.ownerSVGElement!.parentElement!, NodeFilter.SHOW_TEXT);
+  let vus = 0;
+  while (textes.nextNode()) {
+    const n = textes.currentNode;
+    if (!n.textContent!.trim() || n.parentElement!.closest('svg, [data-bande], .sr-only') || cache(n.parentElement)) continue;
+    vus++;
+    const mots = document.createRange();
+    mots.selectNodeContents(n);
+    if ([...mots.getClientRects()].some((r) => r.width > 1 && points.some(([x, y]) => x > r.left - marge && x < r.right + marge && y > r.top - marge && y < r.bottom + marge))) touches.push(n.textContent!.trim());
+  }
+  return { vus, touches };
+});

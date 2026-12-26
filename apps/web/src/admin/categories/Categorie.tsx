@@ -68,7 +68,7 @@ function Formulaire({ c, toutes, siens }: { c: CategorieAdmin; toutes: Categorie
     <Page titre="Catégorie" parent={PARENT}>
       <div className="mt-2 grid gap-6">
         <Champ label="Nom de la catégorie" forme="carre" autoComplete="off" maxLength={40} value={nom} erreur={erreurs.nom} onChange={(e) => { setErreurs({}); setNom(e.target.value); }} />
-        <ChoixPhoto label="Image" aide="Facultatif" photo={photo} />
+        <ChoixPhoto label="Image" sous="Facultatif. C’est la seule photo affichée à côté du nom sur l’accueil." photo={photo} />
         <label className="flex min-h-touche cursor-pointer items-center gap-3 font-semibold"><input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="size-[26px] shrink-0 accent-vif" />Visible dans la boutique</label>
       </div>
       <Guide lignes={guide} changer={(l) => { setErreurs({}); setGuide(l); }} proposer={() => guideDepart(siens)} />

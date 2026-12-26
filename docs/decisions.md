@@ -131,6 +131,13 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Session finie pendant une saisie** : l'écran reste derrière la page de connexion, et la saisie est là au retour.
 - **Pas de WebSocket** : une demande toutes les 15 secondes suffit, et une connexion ouverte par cliente pèserait plus lourd sur l'offre gratuite.
 
+## Photo d'une catégorie, décidé le 26 décembre 2026
+
+- Dans la section noire de l'accueil, une seule photo par catégorie : celle choisie par Gnagna, jamais celle d'un article. Le serveur n'en envoie pas d'autre. **Autre choix que la maquette**, qui montre jusqu'à trois photos d'articles.
+- Elle est facultative : sans photo, le nom reste seul et la ligne garde la même hauteur.
+- Sans article, « Bientôt » s'affiche toujours : sur le bas de la photo jusqu'à 860 px, à côté sur ordinateur.
+- À la création, seulement le nom. « Compléter » mène à la photo.
+
 ## À porter à deux, décidé le 25 décembre 2026
 
 - **Rangement** : les duos sont dans `site_settings.accueil.aDeux`, donc sans migration. Une base d'avant n'a aucun duo : la section reste cachée jusqu'à ce que la vendeuse en ajoute un.

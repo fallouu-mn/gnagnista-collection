@@ -227,6 +227,10 @@ test('catégories, avis et page À propos', async ({ context, vendeuse, probleme
   const creer = (nom: string) => vendeuse.api<CategorieAdmin>('POST', '/categories', { nom });
   const neuve = unique('Boubous');
   const [renommee, supprimee, basse, haute] = [await creer(unique('Ancien')), await creer(unique('Partie')), await creer(unique('Haute')), await creer(unique('Basse'))];
+  const [illustree, depouillee] = [await creer(unique('Voiles')), await creer(unique('Pagnes'))];
+  await vendeuse.api('PATCH', `/categories/${depouillee.id}`, { imageId: '/photos/rouge1.jpg' });
+  await vendeuse.article({ nom: unique('Pagne'), prix: 9000, categorieId: depouillee.id });
+  const ligneNoire = (c: Page, nom: string) => c.getByRole('region', { name: 'Catégories' }).getByRole('link', { name: new RegExp(nom) });
   const [nouveauNom, client, echanges] = [unique('Nouveau'), unique('Essai Awa'), unique('Sous 3 jours, essai')];
   const puce = (c: Page, nom: string) => c.getByRole('group', { name: 'Catégories' }).getByRole('button', { name: new RegExp(nom) });
   const rangs = (c: Page) => c.getByRole('group', { name: 'Catégories' }).getByRole('button').evaluateAll((l, noms) => noms.map((n) => l.findIndex((b) => b.textContent!.includes(n))), [basse.nom, haute.nom]);
@@ -235,6 +239,28 @@ test('catégories, avis et page À propos', async ({ context, vendeuse, probleme
       action: 'Catégorie créée', adresse: '/boutique', avant: (c) => expect(puce(c, neuve)).toHaveCount(0),
       faire: async () => { await v.goto('/admin/categories'); await v.getByLabel('Nouvelle catégorie').fill(neuve); await v.getByRole('button', { name: 'Ajouter' }).click(); await vendeuse.toast(neuve); },
       apres: (c) => expect(puce(c, neuve)).toBeAttached(),
+    },
+    {
+      action: 'Photo de catégorie choisie', adresse: '/', avant: async (c) => { await expect(ligneNoire(c, illustree.nom)).toBeAttached(); await expect(ligneNoire(c, illustree.nom).locator('img')).toHaveCount(0); },
+      faire: async () => {
+        await v.goto(`/admin/categories/${illustree.id}`);
+        await v.getByLabel('Choisir une photo').setInputFiles(PHOTOS[0]!);
+        await v.getByRole('button', { name: 'Enregistrer' }).click();
+        await vendeuse.toast('est à jour');
+      },
+      // Elle n'a aucun article : la photo et « Bientôt » se voient ensemble.
+      apres: async (c) => { await expect(ligneNoire(c, illustree.nom).locator('img')).toHaveAttribute('src', /res\.cloudinary\.com/); await expect(ligneNoire(c, illustree.nom)).toContainText('Bientôt'); },
+    },
+    {
+      action: 'Photo de catégorie retirée', adresse: '/', avant: (c) => expect(ligneNoire(c, depouillee.nom).locator('img')).toHaveCount(1),
+      faire: async () => {
+        await v.goto(`/admin/categories/${depouillee.id}`);
+        await v.getByRole('button', { name: 'Retirer la photo' }).click();
+        await v.getByRole('button', { name: 'Enregistrer' }).click();
+        await vendeuse.toast('est à jour');
+      },
+      // Son article a une photo : elle ne prend pas la place.
+      apres: async (c) => { await expect(ligneNoire(c, depouillee.nom)).toBeAttached(); await expect(ligneNoire(c, depouillee.nom).locator('img')).toHaveCount(0); },
     },
     {
       action: 'Catégorie renommée', adresse: '/boutique', avant: (c) => expect(puce(c, renommee.nom)).toBeAttached(),

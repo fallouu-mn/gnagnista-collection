@@ -102,7 +102,7 @@ export const boutiqueExemple: ApiBoutique = {
     const e = lire();
     return e.categories.filter((c) => c.visible).map((c) => {
       const siens = enLigne(e).filter((p) => p.categorieId === c.id);
-      return { id: c.id, nom: c.nom, slug: c.slug, image: c.image ?? siens[0]?.medias[0]?.url ?? null, nombre: siens.length };
+      return { id: c.id, nom: c.nom, slug: c.slug, image: c.image, nombre: siens.length };
     });
   }),
 
