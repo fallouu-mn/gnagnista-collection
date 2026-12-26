@@ -13,6 +13,8 @@ export function journalRequetes(journal: Journal): RequestHandler {
   return (req, res, suite) => {
     const debut = performance.now();
     const chemin = req.originalUrl.split('?', 1)[0];
+    // Chaque page ouverte la demande plusieurs fois par minute : elle noierait le reste.
+    if (chemin === '/api/version') return suite();
     res.on('finish', () => {
       journal.info({ methode: req.method, chemin, statut: res.statusCode, ms: Math.round(performance.now() - debut) });
     });

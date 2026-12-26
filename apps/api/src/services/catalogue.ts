@@ -34,8 +34,10 @@ export const FiltresSchema = z.object({
 });
 export type Filtres = z.infer<typeof FiltresSchema>;
 
-function versCarte({ config }: Contexte, p: ProduitLu, seuil: number, maintenant: Date): ProduitCarte {
+function versCarte({ config, version }: Contexte, p: ProduitLu, seuil: number, maintenant: Date): ProduitCarte {
   const reduction = pourcentage(p, maintenant);
+  // Le prix changera seul à ces dates : les pages ouvertes le sauront.
+  if (p.prixPromo !== null) { version.jusqua(p.promoDebut); version.jusqua(p.promoFin); }
   return {
     id: p.id, nom: p.nom, slug: p.slug, categorie: { nom: p.categorie.nom, slug: p.categorie.slug },
     prix: p.prix, prixActif: prixActif(p, maintenant), pourcentage: reduction,

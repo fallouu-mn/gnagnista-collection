@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { Contexte } from './contexte';
 import { routesAdmin } from './routes/admin';
 import { routesBoutique } from './routes/boutique';
+import { suivreVersion } from './version';
 
 /** Toutes les routes de l'API. Une route lit la demande et appelle un service ; la logique est dans src/services. */
 export function routesApi(contexte?: Contexte): Router {
@@ -13,6 +14,9 @@ export function routesApi(contexte?: Contexte): Router {
   });
 
   if (contexte) {
+    // Demandé souvent par chaque page ouverte : ni base, ni ligne de journal (journal.ts).
+    api.get('/version', (_req, res) => { res.set('Cache-Control', 'no-store').json({ version: contexte.version.lire() }); });
+    api.use(suivreVersion(contexte.version));
     api.use('/admin', routesAdmin(contexte));
     api.use(routesBoutique(contexte));
   }

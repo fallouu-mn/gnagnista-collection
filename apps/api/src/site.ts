@@ -9,11 +9,14 @@ import { resumeErreur } from './journal';
 import { reglagesPublics } from './services/reglages';
 import { apercuProduit, consignesRobots, echapper, habillerPage, planDuSite } from './services/partage';
 
+/** Base muette : la page part quand même, avec l'affiche d'avant. */
+const PATIENCE = 1500;
+
 /** Ce que lisent WhatsApp et Google. */
 export function referencement(ctx: Contexte): Router {
   const r = Router();
   r.get('/robots.txt', (_req, res) => { res.type('text/plain').send(consignesRobots(ctx.config)); });
-  r.get('/sitemap.xml', async (_req, res) => { res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(await planDuSite(ctx)); });
+  r.get('/sitemap.xml', async (_req, res) => { res.type('application/xml').set('Cache-Control', 'no-cache').send(await planDuSite(ctx)); });
   return r;
 }
 
@@ -74,19 +77,30 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
     const lirePage = () => (page ??= readFile(join(dossier, 'index.html'), 'utf8'));
 
     // L'accueil part avec l'affiche de la première vidéo : elle se voit avant l'arrivée du JavaScript.
-    // Gardée en mémoire, relue en arrière-plan : la page n'attend jamais la base.
+    // Gardée en mémoire, et relue dès que la vendeuse change quelque chose : la page n'attend pas la base, et ne montre jamais une ancienne affiche.
     let affiche = '';
     let avanceAccueil = code('/') + LOGO + avance;
-    let relue = 0;
-    const relireAffiche = async (): Promise<void> => {
-      if (Date.now() - relue < 60_000) return;
-      relue = Date.now();
-      const adresse = (await reglagesPublics(contexte)).accueil.videos[0]?.affiche;
-      affiche = adresse ? `<div class="brume affiche-avance"><img src="${echapper(adresse)}" alt="" fetchpriority="high" /></div>` : '';
-      avanceAccueil = annonceImage(adresse) + code('/') + LOGO + avance;
+    /** Le numéro de la boutique au moment de la lecture. 0 : pas encore lue. */
+    let lue = 0;
+    let enCours: Promise<unknown> | undefined;
+    const relireAffiche = (): void => {
+      const numero = contexte.version.lire();
+      const lecture = reglagesPublics(contexte).then(({ accueil }) => {
+        // Une lecture plus récente est déjà passée.
+        if (numero < lue) return;
+        lue = numero;
+        const adresse = accueil.videos[0]?.affiche;
+        affiche = adresse ? `<div class="brume affiche-avance"><img src="${echapper(adresse)}" alt="" fetchpriority="high" /></div>` : '';
+        avanceAccueil = annonceImage(adresse) + code('/') + LOGO + avance;
+      }).catch((erreur: unknown) => { contexte.journal.error(resumeErreur(erreur), 'affiche de l’accueil illisible'); }).finally(() => { if (enCours === lecture) enCours = undefined; });
+      enCours = lecture;
     };
+    contexte.version.ecouter(() => { if (lue) relireAffiche(); });
     site.get('/', async (_req, res) => {
-      relireAffiche().catch((erreur: unknown) => { contexte.journal.error(resumeErreur(erreur), 'affiche de l’accueil illisible'); });
+      const premiere = lue === 0;
+      if (contexte.version.lire() !== lue && !enCours) relireAffiche();
+      // Au réveil du serveur, la page n'attend pas la base. Ensuite, la relecture est presque toujours déjà finie.
+      if (!premiere && enCours) await Promise.race([enCours, new Promise((ok) => setTimeout(ok, PATIENCE))]);
       const html = await lirePage();
       res.set({ 'Cache-Control': 'no-cache', Link: avanceAccueil }).type('html').send(html.replace('<!--affiche-->', () => affiche));
     });
