@@ -95,7 +95,7 @@ export const test = base.extend<{ problemes: string[]; vendeuse: EspaceVendeuse 
 export const tiroir = (page: Page) => page.getByRole('dialog');
 export const toast = (page: Page) => page.getByRole('status', { name: 'Messages' });
 export const messageOuvert = (page: Page) => new URL(page.url()).searchParams.get('text') ?? '';
-export const ouvrirPanier = (page: Page) => page.getByRole('button', { name: /^Panier/ }).click();
+export const ouvrirPanier = (page: Page) => page.getByRole('button', { name: /^(Panier|Ouvrir le panier)/ }).click();
 
 export async function ajouter(page: Page, p: ProduitAdmin, taille = 'M'): Promise<void> {
   await page.goto(`/produit/${p.slug}`);

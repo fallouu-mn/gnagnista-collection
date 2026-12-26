@@ -6,7 +6,7 @@ test('une visite complète venue de TikTok : les actions dans l’ordre, la prov
   const prenom = unique('Aminata');
   await page.goto('/?src=tiktok');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Boutique' }).click();
+  await page.getByRole('navigation', { name: /^(Navigation|Pages)$/ }).getByRole('link', { name: 'Boutique' }).click();
   await page.getByRole('searchbox').fill(robe.nom);
   await expect(page.locator('main [data-carte]')).toHaveCount(1);
   // La recherche se note quand la frappe s'arrête.

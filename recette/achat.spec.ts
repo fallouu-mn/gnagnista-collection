@@ -221,7 +221,7 @@ test('retirer puis « Annuler » : même taille, même quantité', async ({ page
 
 test('naviguer vite puis Retour : aucune transition ne reste bloquée', async ({ page }) => {
   await page.goto('/');
-  const menu = page.getByRole('navigation', { name: 'Navigation' });
+  const menu = page.getByRole('navigation', { name: /^(Navigation|Pages)$/ });
   for (const nom of ['Boutique', 'Promos', 'Accueil', 'Boutique', 'Promos']) await menu.getByRole('link', { name: nom }).click({ noWaitAfter: true });
   await page.goBack();
   await page.goBack();

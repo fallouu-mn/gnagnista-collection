@@ -131,7 +131,7 @@ test('À propos : le texte changé se voit dans la boutique, au rechargement et 
   // Elle a déjà ouvert sa boutique : l'ancien texte est en mémoire.
   await v.goto('/');
   await expect(v.locator('footer')).not.toContainText(echanges);
-  await v.getByRole('link', { name: /Espace vendeuse/ }).click();
+  await v.getByRole('banner').getByRole('link', { name: /Espace vendeuse/ }).click();
   await v.getByRole('link', { name: 'Plus' }).click();
   await v.getByRole('link', { name: /À propos/ }).click();
   await v.getByLabel('Échanges et retours').fill(echanges);
