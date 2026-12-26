@@ -410,7 +410,7 @@ Le plus long, tous passages confondus : 15,1 s. Changer de page : moins de 3 s.
 
 ## Nouveautés en vidéo, 26 décembre 2026
 
-Sur la branche `videos`. Rien sur `main` avant que l'image d'une vraie vidéo de téléphone soit jugée.
+Fusionnée dans `main` le 26 décembre 2026. La branche `videos` reste sur GitHub.
 
 **Mesuré avec le vrai Cloudinary, sur une base jetable**
 
@@ -435,9 +435,9 @@ Sur la branche `videos`. Rien sur `main` avant que l'image d'une vraie vidéo de
 - Promos : la rangée « En vidéo ». Quand la promo finit, tout disparaît seul, même pendant la lecture.
 - Recette, avec le vrai serveur : de l'envoi à la commande, puis la suppression.
 
-**Essais** : `npm run check` : 343. Parcours : 730 réussis sur 731 en une fois ; le dernier, un envoi de vidéo d'accueil, attendait 5 secondes sur un PC chargé. Délai aligné sur celui de l'écran, puis relancé et réussi. Recette : 44 sur 44.
+**Essais** : `npm run check` : 346. Parcours : 735 sur 735, en une fois. Recette : 45 sur 45. Un parcours a trouvé un défaut plus ancien, corrigé : avec une connexion lente, « Annuler » pouvait remettre un prix promo trop ancien.
 
-**Pas vérifié** : un vrai iPhone et un vrai Android, les navigateurs de TikTok et de Snapchat, la beauté de l'image avec une vraie vidéo de téléphone, et Render. Le moteur de Safari sur PC lit les vidéos très lentement : il montre que ça marche, pas que c'est fluide.
+**Pas vérifié** : un vrai iPhone et un vrai Android, les navigateurs de TikTok et de Snapchat, une vidéo prise par le téléphone de Gnagna, et Render. Le moteur de Safari sur PC lit les vidéos très lentement : il montre que ça marche, pas que c'est fluide.
 
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
