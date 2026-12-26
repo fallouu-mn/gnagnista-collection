@@ -35,6 +35,15 @@
 .rail { --debut: max(var(--spacing-bord), calc((100vw - var(--container-site)) / 2 + var(--spacing-bord))); padding-inline: var(--debut); scroll-padding-inline: var(--debut); scrollbar-width: none; }
 .rail::-webkit-scrollbar { display: none; }
 
+/* Le lecteur de vidéos. */
+.sans-barre { scrollbar-width: none; }
+.sans-barre::-webkit-scrollbar { display: none; }
+.apparait { animation: apparait .25s var(--ease-doux); }
+@keyframes apparait { from { opacity: 0; transform: scale(.96); } }
+/* La roue d'attente ne se montre que si la vidéo tarde. */
+.tarde { animation: spin 1s linear infinite, tarde .5s steps(1) backwards; }
+@keyframes tarde { from { opacity: 0; } }
+
 /* Un petit rideau de cabine devant chaque nouveauté, levé une seule fois. */
 .cabine > a > span:first-child::after {
   content: ''; position: absolute; inset: -1px; z-index: 2; transform-origin: 50% 0;

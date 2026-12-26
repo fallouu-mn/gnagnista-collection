@@ -11,7 +11,7 @@ export function useVisites(page: string): void {
     const clic = (e: MouseEvent) => {
       const lien = e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a[href^="https://wa.me/"]');
       // « Me prévenir » se note sur la fiche.
-      if (lien && !lien.hasAttribute('data-prevenir')) noter('WHATSAPP_OUVERT', { detail: lien.closest('[role=dialog]') ? useCommande.getState().commande?.reference : undefined });
+      if (lien && !lien.hasAttribute('data-prevenir')) noter('WHATSAPP_OUVERT', { detail: lien.closest('[role=dialog]:not([data-lecteur])') ? useCommande.getState().commande?.reference : undefined });
     };
     document.addEventListener('visibilitychange', cachee);
     addEventListener('pagehide', envoyer);

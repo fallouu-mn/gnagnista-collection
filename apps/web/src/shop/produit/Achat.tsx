@@ -12,8 +12,8 @@ import { choixDeDepart, couleursDe, messagePrevenir, messageRetour, taillesDe } 
 const CHOIX = 'cote-musique max-tablette:flex max-tablette:gap-2';
 const NOM_CHOIX = 'max-tablette:w-[58px] max-tablette:flex-none max-tablette:pt-2.5';
 
-/** Couleur, taille, stock restant. `children` se place entre le choix et le bouton, qui reste sous le pouce. */
-export function Achat({ produit: p, children }: { produit: ProduitDetail; children: ReactNode }) {
+/** Couleur, taille, stock restant. `children` se place entre le choix et le bouton, qui reste sous le pouce. `feuille` : dans un panneau, qu'il ferme une fois l'article ajouté. */
+export function Achat({ produit: p, children, feuille }: { produit: ProduitDetail; children?: ReactNode; feuille?: () => void }) {
   const [choix, setChoix] = useState(() => choixDeDepart(p.variantes));
   const [oubli, setOubli] = useState(false);
   const [ajoute, setAjoute] = useState(false);
@@ -44,6 +44,7 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
       return;
     }
     if (!ajouterAuPanier(p, choisie, cache, document.querySelector('[data-galerie]'), reduit)) return;
+    if (feuille) return feuille();
     setAjoute(true);
     clearTimeout(minuterie.current);
     minuterie.current = setTimeout(() => setAjoute(false), 1300);
@@ -79,7 +80,7 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
       </div>
       <p id="reste" role="status" className="min-h-[26px] font-semibold text-vif">{message}</p>
       {children}
-      <div data-achat className="sticky bottom-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] z-2 -mx-bord mt-auto bg-blanc px-bord py-3 tablette:bottom-0 tablette:pb-[18px] min-[861px]:mx-0 min-[861px]:px-0">
+      <div data-achat={feuille ? undefined : ''} className={feuille ? undefined : 'sticky bottom-[calc(var(--spacing-barre)+env(safe-area-inset-bottom))] z-2 -mx-bord mt-auto bg-blanc px-bord py-3 tablette:bottom-0 tablette:pb-[18px] min-[861px]:mx-0 min-[861px]:px-0'}>
         {estFini(p)
           ? <BoutonExterne variante="noir" large data-prevenir onClick={() => noter('ME_PREVENIR', { produitId: p.id })} href={whatsapp ? lienWhatsApp(whatsapp, messageRetour(p)) : '#'}>Me prévenir de son retour</BoutonExterne>
           : choisie && choisie.stock <= 0

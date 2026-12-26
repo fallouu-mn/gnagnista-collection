@@ -10,6 +10,7 @@ export const PAGES = {
   introuvable: () => import('./Introuvable'),
 };
 export const chargerPanier = () => import('../panier/Panier');
+export const chargerLecteur = () => import('../videos/Lecteur');
 export const chargerCommande = () => import('../commande/PanneauCommande');
 
 /** Une fois la page posée, les autres arrivent une par une, quand le téléphone a un moment : on change de page sans attendre, même si le réseau tombe. Rend de quoi arrêter. */

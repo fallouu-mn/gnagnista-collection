@@ -8,6 +8,7 @@ import { tenirLaPlace } from '../cadre/garderLaPlace';
 import { useReglages } from '../outils';
 import { Ruban } from '../ruban/Ruban';
 import { RubanDefilant } from '../ruban/RubanDefilant';
+import { NouveautesEnVideo } from '../videos/Vignettes';
 import { ADeux } from './ADeux';
 import { Avis } from './Avis';
 import { Categories } from './Categories';
@@ -43,7 +44,7 @@ export function Accueil() {
       {/* Avant les sections, pour passer dessous. Il se mesure une fois tout en place. */}
       {parties > 6 && <Ruban />}
       {parties > 2 && <Nouveautes />}
-      {parties > 3 && <ADeux />}
+      {parties > 3 && <><NouveautesEnVideo /><ADeux /></>}
       {parties > 4 && <Categories />}
       {parties > 5 && <>
         {reglages && <><Presentation reglages={reglages} /><Etapes reglages={reglages} /></>}

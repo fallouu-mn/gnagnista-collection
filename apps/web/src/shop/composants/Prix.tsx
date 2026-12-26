@@ -10,6 +10,12 @@ export function Prix({ produit: p, className }: { produit: Pick<ProduitCarte, 'p
   );
 }
 
+/** Le dernier jour, écrit avec le prix. Une promo finit à minuit, heure de Dakar. */
+export function FinPromo({ produit: p }: { produit: Pick<ProduitCarte, 'pourcentage' | 'promoFin'> }) {
+  if (!p.pourcentage || !p.promoFin) return null;
+  return <span className="text-note text-doux">Jusqu’au {new Date(p.promoFin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>;
+}
+
 export const reduction = (pourcentage: number) => `−${pourcentage} %`;
 
 export const SOLD_OUT = 'Sold out';

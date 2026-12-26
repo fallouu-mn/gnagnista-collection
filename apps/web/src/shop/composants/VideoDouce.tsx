@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRideau } from '../cadre/etatRideau';
 import { secours } from '../outils';
+import { useLecteur } from '../videos/etat';
 import { useAnimations } from './animations';
 
 const economie = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
@@ -26,7 +27,8 @@ export function VideoDouce({ src, jouer, dire, className }: Props) {
   /** L'adresse qui a échoué : on passe au fichier du site. */
   const [echec, setEchec] = useState<string>();
   const adresse = echec === src ? secours(src) ?? src : src;
-  const cachee = useRideau((r) => r.etat !== 'fini');
+  const derriere = useLecteur((l) => l.ouvert);
+  const cachee = useRideau((r) => r.etat !== 'fini') || derriere;
   const demandee = useAnimations((a) => a.demandees);
   useEffect(() => {
     const v = video.current!;

@@ -89,9 +89,23 @@ export function couper(): void {
   taire();
 }
 
+/** Une vidéo joue avec son propre son : la musique lui laisse la place. */
+let cedee = false;
+export function ceder(): void {
+  if (cedee || !useMusique.getState().voulue) return;
+  cedee = true;
+  taire();
+}
+/** La vidéo est fermée : la musique revient, seulement si elle jouait avant. */
+export function reprendre(): void {
+  if (!cedee) return;
+  cedee = false;
+  if (useMusique.getState().voulue && !document.hidden) jouer();
+}
+
 /** Page cachée (WhatsApp, Wave, écran verrouillé) ou quittée : silence. Au retour, elle reprend si la cliente ne l'avait pas coupée. */
 export function suivrePage(): () => void {
-  const change = () => { if (document.hidden) taire(); else if (useMusique.getState().voulue) jouer(); };
+  const change = () => { if (document.hidden) taire(); else if (useMusique.getState().voulue && !cedee) jouer(); };
   document.addEventListener('visibilitychange', change);
   addEventListener('pagehide', taire);
   return () => {

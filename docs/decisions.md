@@ -143,6 +143,9 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Les vues** : un nombre par vidéo et par jour, compté quand la lecture commence vraiment. Ni la vendeuse, ni les robots, ni une cliente qui refuse le suivi.
 - **La base** : quatre tables en plus, rien de changé dans les autres. L'alerte de quota a sa propre table, pour ne pas toucher à `notifications`.
 - **Effacer** : une vidéo supprimée ou un envoi abandonné quitte Cloudinary après un jour.
+- **Le lecteur** est dans l'adresse, `?video=`, par-dessus la page : le bouton Retour ferme, et la page retrouve sa place. Le lien partagé est `/video/:id`.
+- **Un seul élément vidéo**, qui passe d'une vidéo à l'autre : l'iPhone lui garde le droit au son. Il est chargé à part, et la vidéo seulement au toucher.
+- **La liste ne bouge plus** une fois le lecteur ouvert : une promo qui finit change le prix, elle ne retire pas la vidéo regardée.
 - **Plus tard** : « Garder les 30 premières secondes ».
 
 ## Fin d'une promo, décidé le 26 décembre 2026

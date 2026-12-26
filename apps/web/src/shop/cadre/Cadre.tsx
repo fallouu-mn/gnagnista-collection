@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ScrollRestoration, useLocation, useOutlet } from 'react-router';
+import { ScrollRestoration, useLocation, useOutlet, useSearchParams } from 'react-router';
 import { useVue } from '../commande/store';
 import { useDevoilement } from '../composants/useDevoilement';
 import { useProfondeur } from '../composants/useProfondeur';
@@ -7,11 +7,12 @@ import { Musique } from '../musique/Musique';
 import { fermerPanier, suivreAutresOnglets, useTiroir } from '../panier/store';
 import { cleDefilement, useCharge, useReduit } from '../../ui';
 import '../shop.css';
+import { PARAMETRE } from '../videos/etat';
 import { useVisites } from '../visites/useVisites';
 import { useParties } from './arrivee';
 import { Barre } from './Barre';
 import { Entete } from './Entete';
-import { chargerCommande, chargerPanier, preparerLaSuite } from './pages';
+import { chargerCommande, chargerLecteur, chargerPanier, preparerLaSuite } from './pages';
 import { Pied } from './Pied';
 import { TransitionPages } from './TransitionPages';
 import { useDirect } from './useDirect';
@@ -51,10 +52,12 @@ export function Cadre() {
   );
 }
 
-/** Le panier et la commande arrivent après la page, avec les animations des panneaux. Touchés avant, ils s'ouvrent dès leur arrivée. */
+/** Le panier, la commande et les vidéos arrivent après la page, avec les animations des panneaux. Touchés avant, ils s'ouvrent dès leur arrivée. */
 function Tiroirs() {
   const Panier = useCharge(chargerPanier, useTiroir((s) => s.ouvert))?.Panier;
   const PanneauCommande = useCharge(chargerCommande, useVue((s) => s.panneau))?.PanneauCommande;
+  const enVideo = useSearchParams()[0].has(PARAMETRE);
+  const Lecteur = useCharge(chargerLecteur, enVideo)?.Lecteur;
   useEffect(preparerLaSuite, []);
-  return <>{Panier && <Panier />}{PanneauCommande && <PanneauCommande />}</>;
+  return <>{Lecteur && enVideo && <Lecteur />}{Panier && <Panier />}{PanneauCommande && <PanneauCommande />}</>;
 }

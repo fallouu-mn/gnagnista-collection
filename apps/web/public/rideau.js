@@ -8,7 +8,8 @@
   // L'espace vendeuse n'a pas ce lien (index.html).
   const horsBoutique = /^\/(admin|ui)(\/|$)/.test(location.pathname);
   document.getElementById('evitement').hidden = horsBoutique;
-  if (location.pathname !== '/') return;
+  // Une vidéo partagée s'ouvre tout de suite, sans rideau.
+  if (location.pathname !== '/' || new URLSearchParams(location.search).has('video')) return;
 
   // Le rideau s'ouvre toujours sur les vidéos : ni le navigateur, ni le site (<ScrollRestoration />, cleDefilement) ne remettent la page où elle était.
   // Le bouton Retour n'est pas concerné : il ne recharge pas la page, donc ce fichier ne repasse pas.

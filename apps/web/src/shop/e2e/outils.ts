@@ -1,4 +1,5 @@
 import { CATEGORIES_EXEMPLE, produitsExemple, REGLAGES_EXEMPLE } from '@gnagnista/shared/exemples';
+import type { VideoAdmin } from '@gnagnista/shared';
 import { expect, type Page, test as base } from '@playwright/test';
 
 /** Chaque test échoue si la page signale une erreur. */
@@ -68,12 +69,19 @@ export async function avecEtat(page: Page, changer: (e: ReturnType<typeof etatDe
   await page.addInitScript((texte) => { if (!localStorage.getItem('gc-exemple')) localStorage.setItem('gc-exemple', texte); }, JSON.stringify(etat));
 }
 
+/** Une vidéo d'exemple, en ligne : celles de l'ouverture, livrées avec le site. La numéro 1 est la plus récente. */
+export const video = (n: number, plus: Partial<ReturnType<typeof etatDepart>['videos'][number]> = {}): ReturnType<typeof etatDepart>['videos'][number] => ({
+  id: `video-${n}`, titre: '', affiche: `/photos/p${((n - 1) % 3) + 1}.jpg`, url: `/videos/v${((n - 1) % 3) + 1}.mp4`, duree: 12, prete: true, publiee: true, vues: 0, articles: [], largeur: 720, hauteur: 1280, sonore: true,
+  publieeLe: new Date(Date.now() - n * 3_600_000).toISOString(), creeLe: new Date(Date.now() - n * 3_600_000).toISOString(), ...plus,
+});
+
 /** Retire toutes les pièces d'un article : il devient « Sold out ». */
 export const vider = (e: ReturnType<typeof etatDepart>, id: string) => e.produits.find((p) => p.id === id)!.variantes.forEach((v) => { v.stock = 0; });
 
 function etatDepart() {
   return {
     v: 3, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [], ventes: [],
+    videos: [] as (VideoAdmin & { largeur: number; hauteur: number; sonore: boolean })[], economie: false,
     avis: [] as { id: string; nom: string; message: string; commandeId: null; accord: boolean; publie: boolean }[], alertesLues: [], connectee: null, prochainNumero: 42,
   };
 }

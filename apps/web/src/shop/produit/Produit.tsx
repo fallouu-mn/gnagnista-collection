@@ -4,9 +4,10 @@ import { type MouseEvent, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { requetes } from '../../donnees/requetes';
 import { ErreurAffichable } from '../../donnees/transport';
-import { BoutonLien, EcranErreur, Icone, toast } from '../../ui';
+import { BoutonLien, EcranErreur, Icone } from '../../ui';
 import { CarteProduit } from '../composants/CarteProduit';
-import { estFini, Prix, reduction, SOLD_OUT } from '../composants/Prix';
+import { partager } from '../composants/partager';
+import { estFini, FinPromo, Prix, reduction, SOLD_OUT } from '../composants/Prix';
 import { Titre } from '../composants/Titre';
 import { DessinPerdu, PageVide } from '../dessins/Dessins';
 import { noter } from '../visites/visites';
@@ -52,7 +53,7 @@ function Fiche({ produit: p, complet }: { produit: ProduitDetail; complet: boole
           <div className="cote-musique flex flex-wrap items-center gap-x-4 gap-y-1">
             <Prix produit={p} />
             {enPromo && <span className="rounded-full bg-vif px-[11px] py-[3px] text-note font-bold text-blanc">{reduction(p.pourcentage)}</span>}
-            {enPromo && p.promoFin && <span className="text-note text-doux">Jusqu’au {new Date(p.promoFin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>}
+            {enPromo && <FinPromo produit={p} />}
           </div>
           {!complet ? <AttenteDetails /> : (
             <Achat produit={p}>
@@ -117,24 +118,9 @@ function Guide({ lignes }: { lignes: LigneGuide[] }) {
   );
 }
 
-/** Au doigt, le partage du téléphone. Sinon, ou s'il échoue, on copie le lien. */
 function Partager({ produit: p }: { produit: ProduitDetail }) {
-  const partager = async () => {
-    const url = `${location.origin}/produit/${p.slug}`;
-    const text = `${p.nom}, ${fcfa(p.prixActif)} chez Gnagnista Collection`;
-    if (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches) {
-      try { await navigator.share({ title: p.nom, text, url }); return; } catch (e) {
-        // Fermer le partage n'est pas une erreur.
-        if (e instanceof DOMException && e.name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(`${text}\n${url}`);
-      toast({ texte: 'Lien copié', detail: 'Collez-le dans une discussion' });
-    } catch { toast({ texte: 'Le lien n’a pas pu être copié', detail: 'Copiez l’adresse de la page', erreur: true }); }
-  };
   return (
-    <button type="button" onClick={() => void partager()} className="group inline-flex min-h-touche items-center gap-2 self-start font-semibold">
+    <button type="button" onClick={() => void partager({ titre: p.nom, texte: `${p.nom}, ${fcfa(p.prixActif)} chez Gnagnista Collection`, url: `${location.origin}/produit/${p.slug}` })} className="group inline-flex min-h-touche items-center gap-2 self-start font-semibold">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="size-[22px] transition-transform duration-250 ease-doux group-hover:-translate-y-[3px]"><path d="M12 15V3.500M7.500 8 12 3.500 16.500 8M5 13v6.500h14V13" /></svg>
       Partager
     </button>
