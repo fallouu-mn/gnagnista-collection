@@ -13,7 +13,7 @@ const EN_MEME_TEMPS = 4;
  */
 export const requeteFacettes = (cache: QueryClient) => queryOptions({
   queryKey: ['boutique', 'facettes'],
-  staleTime: 5 * 60_000,
+  staleTime: Infinity,
   queryFn: async ({ signal }): Promise<Facettes> => {
     const premiere = await boutique.produits({}, signal);
     const autres = await Promise.all(Array.from({ length: premiere.pages - 1 }, (_, i) => boutique.produits({ page: i + 2 }, signal)));

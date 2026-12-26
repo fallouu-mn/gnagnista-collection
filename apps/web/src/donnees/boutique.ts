@@ -3,6 +3,7 @@ import type {
 } from '@gnagnista/shared';
 import { boutiqueExemple } from './exemple/boutique';
 import { parametres, requete } from './transport';
+import { noterVersion, prendreRang } from './version';
 
 /** Tout ce que la boutique peut demander. Une seule interface, deux versions : serveur et exemple. */
 export interface ApiBoutique {
@@ -12,6 +13,8 @@ export interface ApiBoutique {
   reglages(signal?: AbortSignal): Promise<Reglages>;
   aDeux(signal?: AbortSignal): Promise<ADeux>;
   avis(signal?: AbortSignal): Promise<Avis[]>;
+  /** Dit seulement si la boutique a changé : le numéro va à `noterVersion`. */
+  version(): Promise<void>;
   /** Une erreur 409 porte `panier`, la version corrigée à afficher. */
   creerCommande(commande: NouvelleCommande): Promise<CommandeCreee>;
   commande(reference: string, jeton: string): Promise<CommandeSuivie>;
@@ -32,6 +35,10 @@ const boutiqueServeur: ApiBoutique = {
   reglages: (signal) => requete('/settings', { signal }),
   aDeux: (signal) => requete('/duos', { signal }),
   avis: async (signal) => (await requete<{ avis: Avis[] }>('/testimonials', { signal })).avis,
+  version: async () => {
+    const rang = prendreRang();
+    noterVersion(String((await requete<{ version: number }>('/version')).version), rang);
+  },
   creerCommande: (corps) => requete('/orders', { methode: 'POST', corps }),
   commande: (reference, jeton) => requete(`/orders/${e(reference)}`, { jeton }),
   capture: (reference, jeton) => requete(`/orders/${e(reference)}/capture`, { methode: 'POST', jeton }),

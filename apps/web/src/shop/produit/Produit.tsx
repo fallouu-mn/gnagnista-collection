@@ -26,7 +26,9 @@ export function Produit() {
   const { data: p, isPlaceholderData, error, refetch } = useQuery({ ...requetes.produit(slug), placeholderData: () => dejaVu(cache, slug) });
   // Une autre page n'en veut pas.
   useEffect(() => retirerPhotoAvance, []);
-  if (error && !p) return <Absent erreur={error} reessayer={() => void refetch()} />;
+  // Retiré de la vente pendant qu'on le regarde : l'ancienne fiche est encore en mémoire, mais il ne s'achète plus.
+  const retire = error instanceof ErreurAffichable && error.statut === 404;
+  if (error && (!p || retire)) return <Absent erreur={error} reessayer={() => void refetch()} />;
   if (!p) return <Attente />;
   return <Fiche key={p.id} produit={p} complet={!isPlaceholderData} />;
 }

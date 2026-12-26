@@ -1,4 +1,5 @@
 import type { ErreurContrat, PanierCorrige } from '@gnagnista/shared';
+import { noterVersion, prendreRang } from './version';
 
 /** Toute erreur montrable à l'écran : `message` s'affiche tel quel. */
 export class ErreurAffichable extends Error {
@@ -25,6 +26,7 @@ interface Options { methode?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; corps?: unkno
 
 export async function requete<T>(chemin: string, { methode = 'GET', corps, jeton, signal }: Options = {}): Promise<T> {
   const delai = AbortSignal.timeout(DELAI);
+  const rang = prendreRang();
   let reponse: Response;
   try {
     reponse = await fetch(`/api${chemin}`, {
@@ -37,6 +39,8 @@ export async function requete<T>(chemin: string, { methode = 'GET', corps, jeton
     if (signal?.aborted) throw cause;
     throw new ErreurAffichable('Pas de connexion. Vérifiez votre réseau, puis réessayez.', HORS_LIGNE, 0);
   }
+  const version = reponse.headers.get('x-version');
+  if (version) noterVersion(version, rang);
   if (reponse.status === 204) return undefined as T;
   const lu: unknown = await reponse.json().catch(() => null);
   if (reponse.ok && lu !== null) return lu as T;

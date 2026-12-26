@@ -14,7 +14,7 @@ const NOM_CHOIX = 'max-tablette:w-[58px] max-tablette:flex-none max-tablette:pt-
 
 /** Couleur, taille, stock restant. `children` se place entre le choix et le bouton, qui reste sous le pouce. */
 export function Achat({ produit: p, children }: { produit: ProduitDetail; children: ReactNode }) {
-  const [{ couleur, taille }, setChoix] = useState(() => choixDeDepart(p.variantes));
+  const [choix, setChoix] = useState(() => choixDeDepart(p.variantes));
   const [oubli, setOubli] = useState(false);
   const [ajoute, setAjoute] = useState(false);
   const groupe = useRef<HTMLDivElement>(null);
@@ -25,6 +25,8 @@ export function Achat({ produit: p, children }: { produit: ProduitDetail; childr
   useEffect(() => () => clearTimeout(minuterie.current), []);
 
   const couleurs = couleursDe(p.variantes);
+  // La vendeuse vient de retirer la couleur choisie : on repart d'une autre.
+  const { couleur, taille } = couleurs.some((c) => c.nom === choix.couleur) ? choix : choixDeDepart(p.variantes);
   const tailles = taillesDe(p.variantes, couleur);
   const choisie = tailles.find((v) => v.taille === taille);
   const choisir = (suite: { couleur: string; taille: string | null }) => { setChoix(suite); setOubli(false); setAjoute(false); };

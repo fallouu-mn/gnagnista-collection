@@ -6,7 +6,8 @@ export function Titre({ niveau: Niveau = 'h2', lignes, className }: { niveau?: '
     <Niveau className={className ?? 'text-grand'}>
       {lignes.map((ligne, i) => (
         <span key={`${i}-${ligne}`} ref={entree} className="ligne block overflow-clip pb-[.12em]">
-          <span className="block">{ligne}{i < lignes.length - 1 && ' '}</span>
+          {/* Safari récent prendrait ce texte qui monte comme repère, et ferait glisser la page avec lui. */}
+          <span className="block [overflow-anchor:none]">{ligne}{i < lignes.length - 1 && ' '}</span>
         </span>
       ))}
     </Niveau>

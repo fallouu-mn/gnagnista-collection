@@ -21,7 +21,7 @@ const assembler = (pages: UseQueryResult<PageProduits>[]) => {
     // Un article ajouté entre deux pages peut apparaître deux fois : on garde le premier.
     produits: [...new Map(lues.flatMap((p) => p.produits).map((p) => [p.id, p])).values()],
     total: lues[0]?.total, pages: lues[0]?.pages ?? 1,
-    premiere: pages[0]!, suiteEnCours: pages.slice(1).some((p) => p.isPending || p.isPlaceholderData), suiteRatee: pages.slice(1).find((p) => p.isError),
+    premiere: pages[0]!, suiteEnCours: pages.slice(1).some((p) => p.isPending || p.isPlaceholderData), suiteRatee: pages.slice(1).find((p) => p.isError && !p.data),
   };
 };
 
@@ -93,7 +93,7 @@ function Catalogue({ titre, promo }: { titre: string; promo: boolean }) {
 
       <p role="status" className="sr-only">{total === undefined ? '' : total === 0 ? 'Aucun article' : `${total} article${total > 1 ? 's' : ''}`}</p>
       {premiere.isPending ? <Attente />
-        : premiere.isError ? <EcranErreur message={premiere.error.message} reessayer={() => void premiere.refetch()} />
+        : premiere.isError && !premiere.data ? <EcranErreur message={premiere.error.message} reessayer={() => void premiere.refetch()} />
           : produits.length === 0 ? <Vide promo={promo} filtre={adresse.size > 0} categorie={categorie?.nombre === 0 ? categorie.nom : undefined} effacer={effacer} />
             : (
               <ul ref={grille} className={classes('relative', GRILLE)}>

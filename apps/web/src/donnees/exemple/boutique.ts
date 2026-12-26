@@ -5,7 +5,16 @@ import {
 import { versCarte, versDetail } from '@gnagnista/shared/exemples';
 import type { ApiBoutique } from '../boutique';
 import { ErreurAffichable } from '../transport';
-import { attendre, type CommandeGardee, ecrire, type Etat, introuvable, lire, nouvelId, retirerStock, trouverVariante } from './magasin';
+import { attendre as attendreEtat, type CommandeGardee, ecrire, type Etat, introuvable, lire, nouvelId, retirerStock, trouverVariante, version } from './magasin';
+import { noterVersion, prendreRang } from '../version';
+
+/** Comme le serveur, qui donne son numéro avec chaque lecture. */
+const attendre: typeof attendreEtat = async (action) => {
+  const [rang, numero] = [prendreRang(), version()];
+  const lu = await attendreEtat(action);
+  noterVersion(numero, rang);
+  return lu;
+};
 
 const PAR_PAGE = 24;
 const sansAccent = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -113,6 +122,8 @@ export const boutiqueExemple: ApiBoutique = {
   }),
 
   avis: () => attendre(() => lire().avis.filter((a) => a.publie).map(({ id, nom, message }) => ({ id, nom, message }))),
+
+  version: () => attendre(() => undefined),
 
   creerCommande: (corps) => attendre(() => ecrire((e) => {
     const lu = NouvelleCommandeSchema.safeParse(corps);

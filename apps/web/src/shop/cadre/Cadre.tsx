@@ -14,6 +14,7 @@ import { Entete } from './Entete';
 import { chargerCommande, chargerPanier, preparerLaSuite } from './pages';
 import { Pied } from './Pied';
 import { TransitionPages } from './TransitionPages';
+import { useDirect } from './useDirect';
 import { useReseau } from './useReseau';
 import { WhatsAppFlottant } from './WhatsAppFlottant';
 
@@ -30,6 +31,7 @@ export function Cadre() {
   const { pathname } = useLocation();
   useProfondeur(pathname);
   useVisites(pathname);
+  useDirect(pathname);
   const parties = useParties(3);
   // Le bouton Retour du téléphone, panier ouvert : la page change et le tiroir se ferme.
   useEffect(() => fermerPanier, [pathname]);

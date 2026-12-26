@@ -1,6 +1,6 @@
 import type { Avis as UnAvis } from '@gnagnista/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { requetes } from '../../donnees/requetes';
 import { classes, useReduit } from '../../ui';
 import { BoutonPause } from '../composants/BoutonPause';
@@ -25,6 +25,8 @@ function Section({ avis }: { avis: UnAvis[] }) {
   const doigt = useRef(false);
   /** Début de la lecture en cours. Un toucher, un survol ou un autre avis la fait repartir. */
   const debut = useRef(0);
+  /** L'avis sous les yeux. */
+  const lu = useRef<string>(undefined);
   const alEcran = useAlEcran(cadre, 0.25);
   const plusieurs = avis.length > 1;
   useEffect(() => tirer(rangee.current), []);
@@ -39,11 +41,23 @@ function Section({ avis }: { avis: UnAvis[] }) {
       if (doigt.current || r.matches(souris ? ':hover, :focus-visible' : ':focus-visible') || document.getElementById('racine')?.inert) debut.current = t;
       if (t - debut.current < LECTURE) return;
       debut.current = t;
-      r.scrollTo({ left: ((Math.round(r.scrollLeft / r.clientWidth) + 1) % avis.length) * r.clientWidth, behavior: 'smooth' });
+      r.scrollTo({ left: ((Math.round(r.scrollLeft / r.clientWidth) + 1) % r.childElementCount) * r.clientWidth, behavior: 'smooth' });
     }, 200);
     return () => clearInterval(minuterie);
-  }, [pause, alEcran, plusieurs, avis.length]);
-  useEffect(() => { debut.current = performance.now(); }, [vu]);
+  }, [pause, alEcran, plusieurs]);
+  // Un avis publié ou retiré pendant la lecture se pose à côté : celui qu'elle lit reste là, et son temps de lecture aussi.
+  useLayoutEffect(() => {
+    const r = rangee.current!;
+    const place = avis.findIndex((a) => a.id === lu.current);
+    if (place >= 0) { if (place !== Math.round(r.scrollLeft / r.clientWidth)) r.scrollTo({ left: place * r.clientWidth, behavior: 'instant' }); return; }
+    lu.current = avis[Math.min(Math.round(r.scrollLeft / r.clientWidth), avis.length - 1)]?.id;
+    debut.current = performance.now();
+  }, [avis]);
+  const defiler = (r: HTMLDivElement) => {
+    const i = Math.round(r.scrollLeft / r.clientWidth);
+    setVu(i);
+    if (avis[i] && avis[i].id !== lu.current) { lu.current = avis[i].id; debut.current = performance.now(); }
+  };
   const toucher = (pose: boolean) => { doigt.current = pose; debut.current = performance.now(); };
   return (
     <section ref={cadre} className="relative bg-tendre py-[clamp(56px,8vw,110px)]">
@@ -52,7 +66,7 @@ function Section({ avis }: { avis: UnAvis[] }) {
           <Titre lignes={['Elles en parlent']} />
           {plusieurs && <BoutonPause pause={pause} basculer={() => setPause(!pause)} quoi="le défilement" />}
         </div>
-        <div ref={rangee} role="group" tabIndex={0} aria-label="Avis des clientes" onTouchStart={() => toucher(true)} onTouchEnd={() => toucher(false)} onTouchCancel={() => toucher(false)} onKeyDown={() => toucher(false)} onScroll={(e) => setVu(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto">
+        <div ref={rangee} role="group" tabIndex={0} aria-label="Avis des clientes" onTouchStart={() => toucher(true)} onTouchEnd={() => toucher(false)} onTouchCancel={() => toucher(false)} onKeyDown={() => toucher(false)} onScroll={(e) => defiler(e.currentTarget)} className="flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto">
           {avis.map((a) => (
             <figure key={a.id} className="flex min-h-[clamp(210px,24vw,330px)] flex-[0_0_100%] snap-start flex-col justify-between gap-[26px] pr-[4vw]">
               <blockquote className="max-w-[38ch] font-titre text-[clamp(28px,calc(20px+2vw),44px)] leading-[1.2] text-pretty wrap-anywhere">{a.message}</blockquote>

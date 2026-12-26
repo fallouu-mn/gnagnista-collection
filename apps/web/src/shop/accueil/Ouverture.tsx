@@ -35,7 +35,9 @@ export function Ouverture({ accueil, texte }: { accueil?: Accueil; /** À la pre
   const [joue, setJoue] = useState(true);
   const relance = useRef(false);
   const dire = useCallback((vrai: boolean) => { if (vrai) relance.current = false; setJoue(vrai); }, []);
-  const [active, setActive] = useState(0);
+  const [demandee, setActive] = useState(0);
+  // La vendeuse vient de retirer cette vidéo : on repart de la première.
+  const active = demandee < videos.length ? demandee : 0;
   // L'image principale passe avant tout le reste : les autres affiches et les vidéos se chargent ensuite.
   const [vue, setVue] = useState(false);
   // Repart de zéro à chaque passage, même si on revient sur la même vidéo.

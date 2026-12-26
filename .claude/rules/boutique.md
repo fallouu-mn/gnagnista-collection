@@ -10,7 +10,8 @@ paths:
 - Photos produit au format 3:4, angles droits. Boutons arrondis.
 - Téléphone : logo centré en haut, barre en bas (Accueil, Boutique, Promos, WhatsApp, Panier). Ordinateur : menu en haut, bouton WhatsApp flottant dès l'arrivée sur l'accueil, au défilement ailleurs. Un bouton flottant se réduit, puis s'efface, plutôt que de cacher un prix, un texte ou un bouton (`cadre/useDegage.ts`).
 - Filtres et recherche vivent dans l'adresse de la page.
-- Le panier, le prénom, le quartier et le mode de livraison sont gardés sur l'appareil. Le panier garde des identifiants, jamais des prix.
+- Le panier, le prénom, le quartier et le mode de livraison sont gardés sur l'appareil. Le panier garde des identifiants, et le dernier prix vu (`prixVu`) seulement pour dire qu'il a changé, jamais pour calculer.
+- Ce que la vendeuse change arrive seul sur la page ouverte (`shop/cadre/useDirect.ts`). Un composant doit supporter que ses données changent sous lui : moins de vidéos, une taille ou un article en moins, sans perdre la saisie.
 - Livraison : prénom et quartier obligatoires. Retrait sur place : prénom seulement.
 - Une catégorie vide s'affiche avec « Bientôt ».
 - « Plus que 2 » et « Dernière pièce » suivent la taille choisie et le vrai stock.

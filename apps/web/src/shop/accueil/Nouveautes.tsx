@@ -49,7 +49,7 @@ export function Nouveautes() {
           <Link to="/boutique?tri=nouveautes" className="py-2.5 font-semibold underline decoration-ruban decoration-3 underline-offset-7">Tout voir</Link>
         </div>
         {isPending ? <Attente />
-          : error ? <EcranErreur message={error.message} reessayer={() => void refetch()} />
+          : error && !data ? <EcranErreur message={error.message} reessayer={() => void refetch()} />
             : !produits?.length ? <p className="py-12 text-xl">{data?.total ? 'Tout est vendu pour le moment.' : 'Les premiers articles arrivent bientôt.'}</p>
               : (
                 <ul className={classes(GRILLE, produits.length === PEU && 'min-[861px]:grid-rows-[auto_1fr]')}>

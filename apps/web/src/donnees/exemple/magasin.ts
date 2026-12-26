@@ -66,9 +66,19 @@ function depart(): Etat {
 }
 
 let etat: Etat | null = null;
+let changements = 0;
+export const version = (): string => String(changements);
+
+// La vendeuse et la cliente dans deux onglets : l'un voit ce que l'autre change.
+if (typeof addEventListener === 'function') addEventListener('storage', (e) => {
+  if (e.key !== CLE) return;
+  etat = null;
+  changements += 1;
+});
 
 function garder(e: Etat): void {
   etat = e;
+  changements += 1;
   try { localStorage.setItem(CLE, JSON.stringify(e)); } catch { /* navigation privée ou mémoire pleine : on continue sans garder */ }
 }
 
