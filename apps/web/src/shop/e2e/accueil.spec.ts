@@ -646,6 +646,7 @@ for (const cas of ['vides', 'remplies'] as const) {
   test(`catégories ${cas}, même au nom long : ni pastille ni photo coupée`, async ({ page }) => {
     await avecEtat(page, (e) => {
       if (cas === 'vides') { e.produits = []; e.reglages.accueil.aDeux.duos = []; }
+      else e.categories.forEach((c) => { c.image = '/photos/awa1.jpg'; });
       e.categories[1]!.nom = 'Accessoires';
     });
     await page.goto('/');
