@@ -279,6 +279,35 @@ L’accueil reste le plus juste : un essai sur quatre à 78. Aucun ajout n’a d
 
 **Pas vérifié** : un vrai téléphone, un vrai lecteur d’écran, et la vitesse depuis Render.
 
+## Duos, vidéos et corrections au téléphone, 26 décembre 2026
+
+**Duos (« À porter à deux »)**
+- La vendeuse les choisit dans Réglages, « Vidéos, duos et textes de l’accueil » : deux au plus, avec deux articles, un nom, une photo facultative et ses deux boutons à placer. Titre, phrase et interrupteur.
+- Un article « Sold out », masqué ou supprimé : le duo disparaît, l’admin dit pourquoi, et il revient seul.
+- Une base déjà en service n’a aucun duo : la section reste cachée jusqu’au premier.
+- « Compléter la tenue » reste sur la fiche. La vendeuse y choisissait déjà les articles : fiche produit, étape Infos.
+- Défaut trouvé et corrigé : une erreur en quittant l’accueil de l’admin pendant que les montants défilaient.
+
+**Vidéos d’ouverture**
+- Cause de leur disparition en ligne : elles n’existaient que dans la ligne de réglages de la base. Sans elle, ou vierge, il restait le fond rose. Reproduit sur une base jetable, vidée pendant que le site tournait : le site recrée une ligne vierge, et la préparation croit la base prête.
+- Les trois vidéos sont maintenant dans le code. Mêmes fichiers que la maquette, sans motif « FF », 3,9 Mo en tout. Elles partent de Cloudinary, pas de Render.
+- Essayé avec le vrai serveur sur trois bases jetables : neuve, vidée, et avec les articles d’exemple.
+
+**Deux défauts d’affichage**
+- « À porter à deux » : aucun prix sous le bouton WhatsApp, de 861 à 1 920 px.
+- À propos : le nom garde une marge égale des deux côtés, de 320 à 760 px. La barre de défilement de l’ordinateur le poussait dehors.
+
+**Corrections vues au téléphone**
+- **Musique** : elle ne se coupait pas sur iPhone. Le site baissait le volume avant d'arrêter, et l'iPhone interdit à un site de changer le volume. Un toucher fait maintenant `pause()` tout de suite. L'icône suit le lecteur : touchers rapides, chargement, pause venue du téléphone. Page cachée ou téléphone verrouillé : silence.
+- **Bande et vidéos** : elles avancent même avec « réduire les animations », la bande plus lentement. Le bouton pause arrête les deux, et ne touche jamais à la musique.
+- **Voile** : une règle de style le décalait, il ne couvrait pas l'écran et disparaissait d'un coup. Il couvre, la vidéo change dessous, puis il sort de l'autre côté.
+- **Rideau** : à chaque vrai chargement de l'accueil, jamais ailleurs, 1,8 s, sans être coupé par un toucher. Un fondu avec « réduire les animations ».
+- **Vidéos** : elles repartent au retour sur la page et au premier toucher, sauf pause voulue. Lecture refusée : l'image reste, et la suivante arrive.
+
+**Essais du 26 décembre** : `npm run check` (276 tests), 534 parcours à 390, 820 et 1280 px, et les 32 essais de `npm run recette` avec le vrai serveur. Le moteur de Safari, essayé sur l'ordinateur à 390 px : 27 contrôles sur 27.
+
+**Pas vérifié** : la base de production (ni lue ni touchée), Render, un vrai téléphone (surtout la musique sur iPhone). Si la ligne de réglages est vierge, les textes d’À propos, TikTok et Snapchat manquent aussi : à remplir dans l’admin.
+
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock

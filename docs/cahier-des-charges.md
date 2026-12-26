@@ -74,7 +74,7 @@ Les 3 vidéos sont la première image de la marque : elles montrent les vêtemen
 - **Sur téléphone** : une vidéo remplit l’écran. Elle laisse la place à la suivante après 6 à 8 secondes, ou quand la cliente fait glisser l’écran.
 - **Sur ordinateur** : les 3 vidéos se tiennent côte à côte, comme trois miroirs de cabine. Chacune s’élargit à son tour.
 - **Passage d’une vidéo à l’autre** : un voile rose traverse l’image, comme un tissu qu’on tire.
-- **Repères** : 3 traits fins montrent la progression, et un bouton met en pause.
+- **Repères** : 3 traits fins montrent la progression, et un bouton met en pause les vidéos et la bande défilante. Il ne touche pas à la musique.
 - **Lien** : chaque vidéo peut mener à une catégorie ou à un produit choisi par la vendeuse. Si le produit n’est plus en ligne, elle mène à la boutique.
 - **Au départ** : les 3 vidéos livrées avec le site s’affichent tant que la vendeuse n’en a pas mis. Dès la première, seules les siennes se voient.
 
@@ -225,7 +225,7 @@ On garde deux des sept transitions : le rideau avec le logo et la pile de couleu
 
 ### Comment elles se déroulent
 
-- **Rideau (2,8 s, une fois par visite)** : un rideau rose plissé couvre l’écran. Les feuilles du logo poussent, la silhouette entre en marchant, la couronne se pose, puis le rideau monte et dévoile la première vidéo.
+- **Rideau (1,8 s, à chaque chargement de l’accueil)** : un rideau rose plissé couvre l’écran. Les feuilles du logo poussent, la silhouette entre en marchant, la couronne se pose, puis le rideau monte et dévoile la première vidéo.
 - **Pile (600 ms)** : la page quittée descend, rétrécit à 94 % et s’efface. En même temps, la nouvelle monte par le bas, précédée d’une bande rose tendre puis rose ruban.
 - **Du catalogue à la fiche (400 ms)** : la photo touchée s’agrandit jusqu’à sa place dans la fiche. Au retour, elle reprend sa place dans la grille.
 

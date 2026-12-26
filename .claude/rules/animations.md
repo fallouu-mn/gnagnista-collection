@@ -13,7 +13,7 @@ La maquette donne les durées et les courbes. Motion est la seule bibliothèque.
 - Une seule chose attire l'œil à la fois. Le reste s'assombrit quand un panneau s'ouvre.
 - Ce qui sert souvent bouge peu : la photo vole vers le panier au premier ajout seulement.
 - Toute boucle (vidéos, ruban défilant, titre lettre par lettre, étoiles) s'arrête hors de l'écran et quand l'onglet est caché.
-- `prefers-reduced-motion` : plus de boucle ni de grand mouvement, tout le contenu reste visible.
+- `prefers-reduced-motion` : plus de grand mouvement, tout le contenu reste visible. Le rideau et le voile deviennent des fondus. Les vidéos d'accueil jouent, et la bande défile plus lentement : l'économie de batterie de certains téléphones active ce réglage sans que la cliente le sache. Le bouton pause arrête les deux.
 - Écran tactile : pas de survol. La deuxième photo se dévoile seule, un article à la fois.
 - Garde le rebond naturel du téléphone. Ne remplace jamais le défilement du navigateur.
 - Vise 60 images par seconde avec le processeur ralenti 4 fois dans Chrome.
