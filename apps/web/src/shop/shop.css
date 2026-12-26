@@ -22,6 +22,10 @@
 /* Une vidéo refusée par l'iPhone laisse voir son image, sans le gros bouton de lecture de Safari. */
 .video-douce::-webkit-media-controls, .video-douce::-webkit-media-controls-start-playback-button { display: none !important; }
 
+/* Le nouveau duo recouvre l'ancien, de la droite vers la gauche. */
+.entre-droite { animation: entre-droite .7s var(--ease-doux); }
+@keyframes entre-droite { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+
 .progression { transform-origin: 0; animation: ruban linear forwards; }
 
 .curseur::after { content: ''; position: absolute; left: .05em; bottom: -.2em; width: .05em; height: 1em; background: var(--color-vif); animation: curseur .9s steps(1) infinite; }
@@ -128,8 +132,20 @@
   .une-ligne > * { flex: none; padding-inline: 15px; }
 }
 
-/* « Elles en parlent », dès la tablette : le nom de la cliente est à gauche, le bouton glisse à droite pendant qu'il passe, et s'arrête avant le bouton WhatsApp. */
-@media (min-width: 47.5625rem) { body:has([data-avis-en-bas]) [data-musique] > button { transform: translateX(calc(100vw - 100% - 232px)); } }
+/* Boutons flottants, dès la tablette : Musique à gauche, WhatsApp à droite. Un texte, un prix ou un bouton passe dessous : ils se rangent en rond dans la marge de la page. Même la marge est prise : ils s'effacent. Voir cadre/useDegage.ts. */
+@media (min-width: 47.5625rem) {
+  [data-flottant] { --rond: min(44px, calc(var(--spacing-bord) - 6px)); --cote: calc((var(--spacing-bord) - var(--rond)) / 2); }
+  [data-flottant='rond'] { bottom: calc(50px - var(--rond) / 2); width: var(--rond); height: var(--rond); padding: 0; gap: 0; justify-content: center; animation: range .35s var(--ease-rebond); }
+  /* À toucher, il garde 44 px. */
+  [data-flottant='rond']::after { content: ''; position: absolute; inset: calc((var(--rond) - 44px) / 2); }
+  [data-flottant='rond'] > span:last-child { display: none; }
+  [data-flottant='rond'] > span { width: 100%; height: 100%; }
+  [data-flottant='rond'] svg { width: 60%; height: auto; }
+  button[data-flottant='rond'] { left: var(--cote); }
+  a[data-flottant='rond'] { right: var(--cote); }
+  [data-flottant='cache'] { visibility: hidden; transform: translateY(160%); }
+}
+@keyframes range { from { transform: scale(.6); } }
 @media (min-width: 47.5625rem) { body:has([data-musique]) > [role='status'][aria-label='Messages'] { bottom: calc(92px + var(--achat, 0px)); } }
 
 /* La photo que le serveur met dans la page (apps/api/src/site.ts), à la place exacte de la première de la galerie, qui vient se poser dessus. Sur ordinateur, la mise en page est autre : la galerie suffit. */

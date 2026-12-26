@@ -12,6 +12,8 @@ import { deuxLignes } from './titre';
 export function ADeux() {
   const { data } = useQuery(requetes.aDeux());
   const [choisi, setChoisi] = useState(0);
+  // Le duo quitté reste dessous, pendant que le nouveau entre par la droite. Les autres attendent derrière : cachés d'une autre façon, leur photo ne se chargerait pas.
+  const [quitte, setQuitte] = useState<number>();
   const duos = data?.duos ?? [];
   const duo = duos[choisi] ?? duos[0];
   if (!data || !duo) return null;
@@ -21,7 +23,7 @@ export function ADeux() {
     <section className="relative grid items-stretch bg-voile min-[861px]:grid-cols-[1.1fr_1fr]">
       <div className={classes('relative overflow-clip min-[861px]:aspect-auto', hauteur)}>
         {duos.map((d, i) => (
-          <div key={i} inert={d !== duo} aria-hidden={d !== duo} className={classes('absolute inset-0 bg-voile transition-[clip-path] duration-600 ease-doux', d === duo ? 'z-1 [clip-path:inset(0)]' : '[clip-path:inset(0_0_100%_0)]')}>
+          <div key={i} inert={d !== duo} aria-hidden={d !== duo} className={classes('absolute inset-0 bg-voile', d === duo ? classes('z-2', quitte !== undefined && 'entre-droite') : i === quitte && 'z-1')}>
             {d.photo ? <PhotoADeux duo={d} photo={d.photo} /> : <DeuxPhotos duo={d} />}
           </div>
         ))}
@@ -31,9 +33,9 @@ export function ADeux() {
         <Titre lignes={deuxLignes(data.titre)} />
         {data.phrase && <p className="max-w-[44ch]">{data.phrase}</p>}
         {duos.length > 1
-          ? <GroupePuces nom="Les duos">{duos.map((d, i) => <Puce key={i} active={d === duo} onClick={() => setChoisi(i)}>{d.nom}</Puce>)}</GroupePuces>
+          ? <GroupePuces nom="Les duos">{duos.map((d, i) => <Puce key={i} active={d === duo} onClick={() => { if (d !== duo) { setQuitte(duos.indexOf(duo)); setChoisi(i); } }}>{d.nom}</Puce>)}</GroupePuces>
           : <p className="font-titre text-moyen">{duo.nom}</p>}
-        <ul className="w-full max-w-[480px]">{duo.produits.map((p) => <Ligne key={p.id} produit={p} />)}</ul>
+        <ul className="grid w-full max-w-[480px] gap-[22px]">{duo.produits.map((p) => <Ligne key={p.id} produit={p} />)}</ul>
       </div>
     </section>
   );
@@ -44,10 +46,11 @@ function PhotoADeux({ duo: { photo: _photo, points, produits }, photo }: { duo: 
   // La forme de la photo se sait une fois chargée. 0 : elle ne s'est pas chargée, les boutons prennent leur place de départ.
   const [ratio, setRatio] = useState<number>();
   const place = (i: 0 | 1) => (points && ratio ? placer(points[i], ratio) : { left: `${POINTS_DEPART[i].x}%`, top: `${POINTS_DEPART[i].y}%` });
+  // La photo est agrandie de 12 % pour pouvoir bouger : le bouton, lui, garde ses 44 px.
   return (
     <div data-profondeur=".06" className="absolute inset-0 scale-112" style={{ containerType: 'size' }}>
       <img src={photo} alt={`${produits[0].nom} et ${produits[1].nom}, portés ensemble`} loading="lazy" onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} onError={() => setRatio(0)} className={PHOTO_CADREE} />
-      {([0, 1] as const).map((i) => <Plus key={i} produit={produits[i]} style={place(i)} className={points && ratio === undefined ? 'opacity-0' : undefined} />)}
+      {([0, 1] as const).map((i) => <Plus key={i} produit={produits[i]} style={place(i)} className={classes('transform-[scale(.893)]', points && ratio === undefined && 'opacity-0')} />)}
     </div>
   );
 }
@@ -71,7 +74,7 @@ const Plus = ({ produit: p, style, className }: { produit: ProduitCarte; style: 
 const Ligne = ({ produit: p }: { produit: ProduitCarte }) => (
   <li>
     <Link to={`/produit/${p.slug}`} className="flex justify-between gap-x-4 gap-y-1 border-b border-noir/13 py-4 hover:text-vif min-[861px]:max-[1180px]:flex-col">
-      <b className="font-semibold">{p.nom}</b>
+      <b>{p.nom}</b>
       <Prix produit={p} className="justify-end text-noir min-[861px]:max-[1180px]:max-w-[calc(100%-150px)] min-[861px]:max-[1180px]:justify-start" />
     </Link>
   </li>
