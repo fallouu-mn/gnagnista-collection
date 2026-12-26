@@ -421,7 +421,8 @@ test('sans vidéo choisie ni article, les trois vidéos du site s’affichent et
   await expect.poll(() => ouverture.locator('video').first().evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 15_000 }).toBeGreaterThan(0);
   expect(await ouverture.locator('a:has(video)').evaluateAll((a) => a.map((x) => x.getAttribute('href')))).toEqual(['/boutique', '/boutique', '/boutique']);
   await sansDebordement(page);
-  await ouverture.locator('a:has(video)').first().click({ position: { x: 60, y: 200 } });
+  // Celle qui se montre à cet instant : sur téléphone et tablette, les trois se relaient.
+  await ouverture.click({ position: { x: 60, y: 200 } });
   await expect(page).toHaveURL('/boutique');
 });
 
@@ -600,7 +601,8 @@ test('le petit rideau attend la photo, monte une seule fois et ne se referme pas
   const livraison = new Promise<void>((r) => { livrer = r; });
   await page.route('**/photos/rouge1.jpg', async (r) => { await livraison; await r.continue(); });
   await page.goto('/', { waitUntil: 'commit' });
-  await expect(page.locator('.cabine').first()).toBeAttached();
+  // « commit » n'attend rien : le chargement de la page compte ici.
+  await expect(page.locator('.cabine').first()).toBeAttached({ timeout: 15_000 });
   await nouveautes(page).evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
   await page.waitForTimeout(900);
   expect(await montee(page)).toBe(0);
