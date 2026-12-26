@@ -33,7 +33,7 @@ export async function suivreStock(tx: Tx, changements: { varianteId: string; ava
     const precision = couleur && new Set(produit.variantes.map((v) => v.couleur)).size > 1 ? `, ${couleur}` : '';
     return {
       type: apres ? 'STOCK_BAS' : 'EPUISE', cle: `${cleStock(id)}${apres}`, produitId: produit.id, creeLe: maintenant,
-      message: `${apres ? `Plus que ${apres}` : 'Épuisé'} : ${produit.nom}, ${detailTaille(taille)}${precision}`,
+      message: `${apres > 1 ? `Plus que ${apres}` : apres ? 'Dernière pièce' : 'Épuisé'} : ${produit.nom}, ${detailTaille(taille)}${precision}`,
     };
   }));
 }

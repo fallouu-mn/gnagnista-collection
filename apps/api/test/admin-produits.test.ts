@@ -181,7 +181,7 @@ describe('stock et promos', () => {
     await admin('PATCH', `/products/${p.id}`, { variantes: [garder(p.variantes[0]!, -2)] });
     expect(await messages()).toEqual(['Plus que 2 : Robe Alerte, taille S']);
     await admin('POST', `/variants/${p.variantes[0]!.id}/vendu`);
-    expect(await messages()).toEqual(['Plus que 1 : Robe Alerte, taille S']);
+    expect(await messages()).toEqual(['Dernière pièce : Robe Alerte, taille S']);
     await admin('PATCH', `/products/${p.id}`, { variantes: [taille('XL', 9)] });
     expect(await messages()).toEqual([]);
   });

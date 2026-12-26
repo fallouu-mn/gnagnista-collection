@@ -82,7 +82,7 @@ function alertesDe(e: Readonly<Etat>): Alerte[] {
     })),
     ...visibles.flatMap((p) => p.variantes.filter((v) => v.stock <= e.reglages.seuilStock).map((v) => alerte({
       id: `stock:${v.id}:${v.stock}`, type: v.stock ? 'STOCK_BAS' : 'EPUISE', produitId: p.id, creeLe: maintenant,
-      message: `${v.stock ? `Plus que ${v.stock}` : 'Épuisé'} : ${p.nom}, ${detailTaille(v.taille)}`,
+      message: `${v.stock > 1 ? `Plus que ${v.stock}` : v.stock ? 'Dernière pièce' : 'Épuisé'} : ${p.nom}, ${detailTaille(v.taille)}`,
     }))),
     ...visibles.filter((p) => p.prixPromo && p.promoFin && Date.parse(p.promoFin) > Date.now() && Date.parse(p.promoFin) - Date.now() < JOUR).map((p) => alerte({
       id: `promo:${p.id}:${p.promoFin}`, type: 'PROMO_BIENTOT_FINIE', produitId: p.id, creeLe: maintenant, message: `Promo bientôt finie : ${p.nom}`,
