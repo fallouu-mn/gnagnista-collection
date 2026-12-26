@@ -120,6 +120,7 @@ model Product {
   alertes     Notification[]
   evenements  VisitorEvent[]
   ventes      DirectSale[]
+  videos      VideoProduct[]
 
   @@index([statut, publieLe])
   @@index([categorieId])
@@ -331,4 +332,70 @@ model DailyStat {
 
   @@id([jour, provenance])
   @@map("daily_stats")
+}
+
+/// « Nouveautés en vidéo ». Une ligne existe dès le début de l'envoi : un envoi abandonné se retrouve, et s'efface de Cloudinary.
+model Video {
+  id           String         @id @default(cuid())
+  cloudinaryId String         @unique @map("cloudinary_id")
+  titre        String         @default("")
+  /// Vide tant que la vidéo n'est pas arrivée chez Cloudinary.
+  recueLe      DateTime?      @map("recue_le")
+  /// Vide tant que la version à montrer n'est pas prête.
+  preteLe      DateTime?      @map("prete_le")
+  /// Transformation Cloudinary de la version montrée. Vide : l'original, déjà assez léger.
+  reglage      String         @default("")
+  /// En secondes, mesurée par Cloudinary.
+  duree        Float          @default(0)
+  largeur      Int            @default(0)
+  hauteur      Int            @default(0)
+  sonore       Boolean        @default(false)
+  /// En octets : le fichier envoyé, puis la version montrée.
+  poids        Int            @default(0)
+  poidsMontre  Int            @default(0) @map("poids_montre")
+  publiee      Boolean        @default(false)
+  publieeLe    DateTime?      @map("publiee_le")
+  /// « Annuler » la remet. Effacée pour de bon un jour après.
+  supprimeeLe  DateTime?      @map("supprimee_le")
+  creeLe       DateTime       @default(now()) @map("cree_le")
+  articles     VideoProduct[]
+  vues         VideoView[]
+
+  @@index([publiee, publieeLe])
+  @@map("videos")
+}
+
+/// Les articles montrés dans une vidéo, 3 au plus. Le prix et la promo restent ceux de l'article.
+model VideoProduct {
+  videoId   String  @map("video_id")
+  produitId String  @map("produit_id")
+  ordre     Int     @default(0)
+  video     Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  produit   Product @relation(fields: [produitId], references: [id], onDelete: Cascade)
+
+  @@id([videoId, produitId])
+  @@index([produitId])
+  @@map("video_products")
+}
+
+/// Un nombre par vidéo et par jour. Rien sur la personne qui regarde.
+model VideoView {
+  videoId String   @map("video_id")
+  jour    DateTime @db.Date
+  vues    Int      @default(0)
+  video   Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@id([videoId, jour])
+  @@map("video_views")
+}
+
+/// Alertes sur le site lui-même, à côté de celles des commandes et du stock.
+model SiteAlert {
+  /// Évite deux fois la même : "quota-videos:2026-12".
+  cle     String   @id
+  message String
+  lue     Boolean  @default(false)
+  creeLe  DateTime @default(now()) @map("cree_le")
+
+  @@map("site_alerts")
 }

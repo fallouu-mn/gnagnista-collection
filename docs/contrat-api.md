@@ -37,6 +37,8 @@ Un article qui n'est plus en vente disparaît de `lignes`.
 | `PASSAGE_REFUSE` | Changement de statut absent de `PASSAGES`, ou `capture` et `abandon` sur une commande qui n'attend plus de paiement | |
 | `CATEGORIE_PLEINE` | Supprimer sans `vers` une catégorie qui contient des articles | `nombre` |
 | `DERNIERE_CATEGORIE` | Supprimer la seule catégorie restante | |
+| `VIDEO_ABSENTE` | `POST /api/admin/videos/:id/recue` avant la fin de l'envoi, ou publier une vidéo jamais arrivée | |
+| `TROP_DE_VIDEOS` | Publier une 21e vidéo | |
 
 ## Boutique
 
@@ -102,6 +104,29 @@ Point = { x: number, y: number }       // en pour cent de la photo entière, dep
 ```
 
 Le serveur retire un duo dès qu'un de ses articles n'est plus en ligne ou n'a plus de stock, et le remet tout seul. `duos` vide : la section reste cachée. L'interrupteur éteint donne aussi une liste vide.
+
+### `GET /api/videos`
+
+« Nouveautés en vidéo », sur l'accueil et dans `/promos`.
+
+```ts
+{
+  videos: {                            // la plus récente d'abord, 20 au plus
+    id, titre: string,                 // titre vide : aucun
+    affiche: string,                   // une image ; la vidéo ne se charge qu'au toucher
+    url: string, largeur: number, hauteur: number,
+    sonore: boolean,                   // faux : vidéo muette, pas de bouton du son
+    articles: ProduitCarte[],          // 0 à 3, seulement ceux en ligne
+  }[],
+  economie: boolean,                   // vrai : 90 % de l'offre Cloudinary sont pris, aucune vidéo ne se charge
+}
+```
+
+Une vidéo n'a jamais de prix : le prix, la promo et le dernier jour sont ceux de chaque article. Une vidéo encore en préparation, masquée ou supprimée n'est pas dans la liste. Le lien à partager est `/video/:id`.
+
+### `POST /api/videos/:id/vue`
+
+La vidéo vient de commencer. Sans corps, répond `204`. Garde un nombre par vidéo et par jour, rien sur la personne. N'est pas appelé si la visiteuse a refusé le suivi.
 
 ### `GET /api/version`
 
@@ -176,6 +201,11 @@ Session obligatoire, sinon `401`.
 | `POST /api/admin/orders/:id/effacer-cliente` | Efface pour toujours prénom, téléphone, quartier et lien avec la visite. `409 PASSAGE_REFUSE` tant que la commande n'est ni livrée ni annulée. Une commande effacée ne change plus de statut |
 | `GET`, `PATCH /api/admin/settings` | Changer `numeroWhatsapp`, `numeroPaiement`, `beneficiaire` ou `lienWave` exige aussi `motDePasse` |
 | `GET`, `POST`, `PATCH`, `DELETE /api/admin/testimonials` | Publier exige `accord: true` |
+| `GET /api/admin/videos` | « Nouveautés en vidéo », la plus récente d'abord, sans celles qui sont supprimées |
+| `POST /api/admin/videos/envoi` | `{ id? }`. Signature pour envoyer une vidéo droit à Cloudinary, par morceaux, valable une heure. `id` reprend un envoi commencé |
+| `POST /api/admin/videos/:id/recue` | L'envoi est fini : le serveur demande la vraie durée à Cloudinary, puis fait préparer la version légère. Plus de 31 s ou de 100 Mo : la vidéo est effacée de Cloudinary, et la réponse est `400` avec `VIDEO_REFUSEE`. Pas encore arrivée : `409 VIDEO_ABSENTE` |
+| `PATCH /api/admin/videos/:id` | `{ titre?, articles?, publiee? }`. 3 articles et 20 vidéos en ligne au plus : `409 TROP_DE_VIDEOS` |
+| `DELETE /api/admin/videos/:id`, `POST …/restaurer` | Invisible tout de suite, effacée de Cloudinary un jour après. « Annuler » la remet |
 | `POST /api/admin/uploads/sign` | Signature d'envoi vers Cloudinary, valable 10 minutes |
 | `GET /api/admin/notifications`, `POST …/read` | `{ ids }` ou `{ toutes: true }` |
 | `GET /api/admin/stats?jours=1,7 ou 30` | Visiteuses, parcours, provenances, produits |
@@ -201,6 +231,9 @@ Les types exacts sont dans `packages/shared/src/contrat.ts`, les corps acceptés
 | `GET testimonials` | `{ avis: AvisAdmin[] }` |
 | `POST testimonials`, `PATCH testimonials/:id` | `AvisAdmin` |
 | `POST uploads/sign` | `{ cloudName, apiKey, timestamp, dossier, signature }` |
+| `GET videos` | `{ videos: VideoAdmin[] }` |
+| `POST videos/envoi` | `201`, `EnvoiVideo` : `{ id, cloudName, apiKey, timestamp, publicId, signature }`. Champs signés : `overwrite=false`, `public_id`, `timestamp` |
+| `POST videos/:id/recue`, `PATCH videos/:id`, `POST videos/:id/restaurer` | `VideoAdmin` |
 | `GET notifications` | `{ alertes: Alerte[] }` |
 | `GET stats` | `Statistiques` |
 | `GET visitors` | `{ visiteuses: VisiteuseResume[] }` |
@@ -225,6 +258,13 @@ CommandeAdmin = {
   envoiConfirme: boolean,              // la cliente a dit que son message WhatsApp est parti
   lignes: { id, varianteId: string | null, nom, taille, couleur, promo, prixUnitaire, quantite, photo }[],
 }
+VideoAdmin = {
+  id, titre, affiche, url, duree: number,              // en secondes
+  prete: boolean,                      // faux : Cloudinary prépare encore la version légère
+  publiee: boolean, publieeLe: string | null, creeLe,
+  articles: string[],                  // identifiants, dans l'ordre
+  vues: number,                        // sur 30 jours
+}
 ReglagesAdmin = {
   numeroWhatsapp, numeroPaiement, beneficiaire, lienWave: string | null,
   orangeActif: boolean,                // les accès Sonatel existent côté serveur
@@ -237,7 +277,7 @@ accueil.aDeux = {                      // absent d'un PATCH : ne change pas
 }
 AvisAdmin = { id, nom, message, commandeId: string | null, accord, publie }
 Alerte = {
-  id, type: "COMMANDE" | "PAIEMENT_A_VERIFIER" | "STOCK_BAS" | "EPUISE" | "PROMO_BIENTOT_FINIE",
+  id, type: "COMMANDE" | "PAIEMENT_A_VERIFIER" | "STOCK_BAS" | "EPUISE" | "PROMO_BIENTOT_FINIE" | "VIDEOS_TRES_VUES",
   message, commandeId, produitId, lue, creeLe,
 }
 Statistiques = {

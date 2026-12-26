@@ -115,6 +115,28 @@ export interface Reglages {
 
 export interface Avis { id: string; nom: string; message: string }
 
+/** « Nouveautés en vidéo ». */
+export interface VideoBoutique {
+  id: string;
+  /** Facultatif : vide s'il n'y en a pas. */
+  titre: string;
+  /** Une image : c'est elle que montrent les vignettes. La vidéo ne se charge qu'au toucher. */
+  affiche: string;
+  url: string;
+  largeur: number;
+  hauteur: number;
+  /** Faux : la vidéo est muette, le bouton du son ne sert à rien. */
+  sonore: boolean;
+  /** 0 à 3, seulement ceux qui sont en ligne. Le prix et la promo sont ceux de l'article : une vidéo n'en a jamais. */
+  articles: ProduitCarte[];
+}
+export interface VideosBoutique {
+  /** La plus récente d'abord. */
+  videos: VideoBoutique[];
+  /** Vrai : l'offre Cloudinary est presque épuisée. Aucune vidéo ne se charge ; un toucher ouvre l'article, ou WhatsApp. */
+  economie: boolean;
+}
+
 export interface CommandeCreee {
   reference: string;
   jeton: string;
@@ -250,7 +272,29 @@ export interface ReglagesAdmin {
 
 export interface AvisAdmin extends Avis { commandeId: string | null; accord: boolean; publie: boolean }
 
-export type TypeAlerte = 'COMMANDE' | 'PAIEMENT_A_VERIFIER' | 'STOCK_BAS' | 'EPUISE' | 'PROMO_BIENTOT_FINIE';
+export interface VideoAdmin {
+  id: string;
+  titre: string;
+  affiche: string;
+  url: string;
+  /** En secondes. */
+  duree: number;
+  /** Faux : Cloudinary prépare encore la version légère. La boutique attend qu'elle soit prête. */
+  prete: boolean;
+  publiee: boolean;
+  /** Date de la première publication. */
+  publieeLe: string | null;
+  creeLe: string;
+  /** Identifiants des articles liés, dans l'ordre. */
+  articles: string[];
+  /** Sur 30 jours, sans les clientes qui ont refusé le suivi. */
+  vues: number;
+}
+
+/** De quoi envoyer une vidéo droit à Cloudinary. L'identifiant est choisi par le serveur : un envoi abandonné se retrouve et s'efface. */
+export interface EnvoiVideo { id: string; cloudName: string; apiKey: string; timestamp: number; publicId: string; signature: string }
+
+export type TypeAlerte = 'COMMANDE' | 'PAIEMENT_A_VERIFIER' | 'STOCK_BAS' | 'EPUISE' | 'PROMO_BIENTOT_FINIE' | 'VIDEOS_TRES_VUES';
 export interface Alerte {
   id: string;
   type: TypeAlerte;

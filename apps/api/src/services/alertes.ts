@@ -3,7 +3,9 @@ import type { Tx } from '../base';
 import type { Contexte } from '../contexte';
 import { lireReglages } from './reglages';
 
-interface NouvelleAlerte { type: TypeAlerte; cle: string; message: string; commandeId?: string; produitId?: string; creeLe: Date }
+/** L'alerte des vidéos a sa propre table, `site_alerts`. */
+export type AlerteBoutique = Exclude<TypeAlerte, 'VIDEOS_TRES_VUES'>;
+interface NouvelleAlerte { type: AlerteBoutique; cle: string; message: string; commandeId?: string; produitId?: string; creeLe: Date }
 
 /** `cle` est unique : la même alerte ne se crée pas deux fois. */
 export async function creerAlertes(tx: Tx, alertes: NouvelleAlerte[]): Promise<void> {

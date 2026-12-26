@@ -10,3 +10,4 @@ export * from './contrat';
 export * from './accueil';
 export * from './duos';
 export * from './ventes';
+export * from './videos';

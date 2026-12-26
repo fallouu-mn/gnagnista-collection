@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Alerte, CommandeAdmin, Statut } from '@gnagnista/shared';
+import type { AlerteBoutique } from '../src/services/alertes';
 import { signer } from '../src/services/cloudinary';
 import { lancerTaches } from '../src/services/taches';
 import { connecter, creerArticle, creerCategorie, creerMonde, type Monde, stockDe } from './outils/monde';
@@ -34,7 +35,7 @@ const commande = (statut: Statut, age: number, plus: { varianteId?: string; reti
   });
 };
 const statutDe = async (id: string) => (await m.base.order.findUniqueOrThrow({ where: { id } })).statut;
-const messages = async (type: Alerte['type']) => (await m.base.notification.findMany({ where: { type }, orderBy: { creeLe: 'asc' } })).map((a) => a.message);
+const messages = async (type: AlerteBoutique) => (await m.base.notification.findMany({ where: { type }, orderBy: { creeLe: 'asc' } })).map((a) => a.message);
 
 describe('tâches de l’heure', () => {
   it('annule les paiements oubliés après 24 heures, sans toucher au stock', async () => {

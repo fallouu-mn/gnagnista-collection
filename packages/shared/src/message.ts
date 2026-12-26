@@ -65,6 +65,10 @@ export function messageVendeuse(c: Pick<CommandeAdmin, 'reference' | 'prenom' | 
   return `Bonjour ${net(c.prenom ?? '')}, ${vendeuse ? `c’est ${net(vendeuse)}, de` : 'ici'} Gnagnista Collection.\n\n${suite}`;
 }
 
+/** Sous une vidéo sans article lié. */
+export const messageVideo = (v: { titre: string; url: string }): string =>
+  `Bonjour Gnagnista Collection, j’ai vu cette vidéo sur votre site${v.titre ? ` : *${net(v.titre)}*` : ''}.\n${v.url}\n\nCet article est-il disponible ?`;
+
 /** Numéro au format international, chiffres seulement : 221783655983. */
 export function lienWhatsApp(numero: string, message?: string): string {
   const chiffres = numero.replace(/\D/g, '');

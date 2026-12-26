@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { DUOS_MAX } from './duos';
 import { lienWaveValide } from './paiement';
 import { PROMO_SANS_FIN } from './promos';
+import { VIDEO_ARTICLES_MAX } from './videos';
 
 const texte = (max: number) => z.string().trim().max(max);
 const vide = (max: number) => texte(max).nullable();
@@ -126,6 +127,15 @@ export type NouvelAvis = z.infer<typeof NouvelAvisSchema>;
 /** Le serveur complète avec la valeur en base, puis applique avisPubliable. */
 export const ModifAvisSchema = z.object(champsAvis).partial();
 export type ModifAvis = z.infer<typeof ModifAvisSchema>;
+
+/** `id` : reprendre un envoi déjà commencé, avec une signature neuve. */
+export const EnvoiVideoSchema = z.object({ id: z.string().max(64).optional() });
+export const ModifVideoSchema = z.object({
+  titre: texte(60),
+  articles: z.array(z.string().min(1).max(64)).max(VIDEO_ARTICLES_MAX, 'Choisissez trois articles au plus.').refine((l) => new Set(l).size === l.length, 'Le même article est choisi deux fois.'),
+  publiee: z.boolean(),
+}).partial();
+export type ModifVideo = z.infer<typeof ModifVideoSchema>;
 
 export const LectureAlertesSchema = z.union([z.object({ ids: z.array(z.string()).min(1).max(200) }), z.object({ toutes: z.literal(true) })]);
 export type LectureAlertes = z.infer<typeof LectureAlertesSchema>;
