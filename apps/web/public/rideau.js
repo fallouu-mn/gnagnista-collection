@@ -10,6 +10,17 @@
   document.getElementById('evitement').hidden = horsBoutique;
   if (location.pathname !== '/') return;
 
+  // Le rideau s'ouvre toujours sur les vidéos : ni le navigateur, ni le site (<ScrollRestoration />, cleDefilement) ne remettent la page où elle était.
+  // Le bouton Retour n'est pas concerné : il ne recharge pas la page, donc ce fichier ne repasse pas.
+  history.scrollRestoration = 'manual';
+  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+  try {
+    const PLACES = 'react-router-scroll-positions';
+    const places = JSON.parse(sessionStorage.getItem(PLACES) || '{}');
+    delete places[(history.state && history.state.key) || '/'];
+    sessionStorage.setItem(PLACES, JSON.stringify(places));
+  } catch { /* Navigation privée ou mémoire illisible : il n'y a pas de place gardée. */ }
+
   /** Le logo se dessine, puis le rideau monte : 1,8 seconde en tout. Animations réduites : le logo est déjà posé, et tout s'efface en fondu, en 1 seconde. */
   const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const LOGO = reduit ? 600 : 1100;

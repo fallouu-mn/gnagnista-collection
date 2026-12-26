@@ -35,3 +35,28 @@ export function garderLaPlace(): () => void {
   // Le dernier dessin suit les données d'un instant.
   return () => { setTimeout(() => { cancelAnimationFrame(image); pose.disconnect(); taille.disconnect(); racine.style.removeProperty('overflow-anchor'); }, 300); };
 }
+
+const GESTES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+/** Le temps que toutes les sections arrivent, même sur un réseau lent. */
+const TENUE = 5000;
+
+/**
+ * Retour sur l'accueil. Ses sections et ses photos se reposent une par une : trop courte au début, la page ne peut pas rendre toute la place, et Safari récent la fait glisser.
+ * On remet la cliente où elle était jusqu'à ce que tout soit là. Son premier geste arrête tout. Rend de quoi arrêter.
+ */
+export function tenirLaPlace(place: number): () => void {
+  const racine = document.documentElement;
+  const remettre = () => { if (Math.abs(scrollY - place) > 1) scrollTo({ top: place, behavior: 'instant' }); };
+  racine.style.setProperty('overflow-anchor', 'none');
+  const taille = new ResizeObserver(remettre);
+  taille.observe(document.body);
+  const arreter = () => {
+    taille.disconnect();
+    clearTimeout(fin);
+    racine.style.removeProperty('overflow-anchor');
+    for (const g of GESTES) removeEventListener(g, arreter, true);
+  };
+  const fin = setTimeout(arreter, TENUE);
+  for (const g of GESTES) addEventListener(g, arreter, { capture: true, passive: true });
+  return arreter;
+}

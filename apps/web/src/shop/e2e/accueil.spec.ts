@@ -75,6 +75,71 @@ test.describe('première visite', () => {
     await expect.poll(jouent).toBe(page.viewportSize()!.width < 1024 ? 1 : 3);
   });
 
+  // Ouvert par son adresse ou depuis une page du site, l'accueil n'a pas la même clé de place.
+  for (const depuis of ['son adresse', 'la boutique']) test(`en bas de l’accueil ouvert depuis ${depuis}, actualiser rejoue le rideau tout en haut, sur les vidéos`, async ({ page }) => {
+    // La place à chaque image, du rideau posé jusqu'après son départ.
+    await page.addInitScript(() => {
+      const places: number[] = [];
+      Object.assign(window, { places });
+      const suivre = () => { places.push(Math.round(scrollY)); requestAnimationFrame(suivre); };
+      requestAnimationFrame(suivre);
+    });
+    if (depuis === 'la boutique') {
+      await page.goto('/boutique');
+      await menu(page).getByRole('link', { name: 'Accueil' }).click();
+    } else {
+      await page.goto('/');
+      await expect(page.getByTestId('rideau')).toHaveCount(0, LEVEE);
+    }
+    await expect(page.getByText('Un exemple de message')).toBeAttached();
+    await expect(page.getByTestId('transition')).toBeEmpty();
+    await page.evaluate(() => { scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }); });
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1500);
+    await page.reload();
+    await expect(page.getByTestId('rideau')).toBeAttached();
+    await expect(page.getByTestId('rideau')).toHaveCount(0, LEVEE);
+    await expect(page.getByText('Un exemple de message')).toBeAttached();
+    await page.waitForTimeout(1200);
+    expect(await page.evaluate(() => Math.max(...(window as unknown as { places: number[] }).places))).toBe(0);
+    await expect(page.getByRole('link', { name: 'Voir la collection' })).toBeInViewport();
+  });
+
+  for (const vers of ['une fiche', 'la boutique']) for (const actualisee of [false, true]) test(`le bouton Retour rend sa place à la cliente, depuis ${vers}${actualisee ? ' actualisée' : ''}`, async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('rideau')).toHaveCount(0, LEVEE);
+    await expect(page.getByText('Un exemple de message')).toBeAttached();
+    await page.waitForTimeout(700);
+    const place = () => page.evaluate(() => Math.round(scrollY));
+    if (vers === 'une fiche') {
+      const carte = page.locator('[data-ruban=debut] [data-carte]', { hasText: 'Robe Awa léopard' });
+      await carte.evaluate((c) => { c.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+      await page.waitForTimeout(500);
+    } else {
+      // Tout en bas : au retour, la page doit d'abord retrouver sa hauteur.
+      await page.evaluate(() => { scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }); });
+      await page.waitForTimeout(500);
+    }
+    const avant = await place();
+    expect(avant).toBeGreaterThan(300);
+    if (vers === 'une fiche') await page.locator('[data-ruban=debut] [data-carte]', { hasText: 'Robe Awa léopard' }).click();
+    else await menu(page).getByRole('link', { name: 'Boutique' }).click();
+    await expect(page).toHaveURL(vers === 'une fiche' ? '/produit/robe-awa-leopard' : '/boutique');
+    await expect.poll(place).toBe(0);
+    if (actualisee) { await page.reload(); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await page.waitForTimeout(500); }
+    await page.goBack();
+    await expect(page).toHaveURL('/');
+    await expect.poll(async () => Math.abs(await place() - avant)).toBeLessThanOrEqual(3);
+    // Toujours là une fois tout posé, et le rideau ne s'est pas rejoué.
+    await expect(page.getByTestId('rideau')).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    expect(Math.abs(await place() - avant)).toBeLessThanOrEqual(3);
+    // Un geste de la cliente, et la page la suit.
+    await page.keyboard.press('Shift');
+    await page.evaluate(() => { scrollTo({ top: 400, behavior: 'instant' }); });
+    await page.waitForTimeout(300);
+    expect(await place()).toBe(400);
+  });
+
   test('un toucher ne coupe pas le rideau', async ({ page }) => {
     // Le toucher part de la page : Playwright attendrait que le rideau ne bouge plus, et il ne reste immobile que 1,1 seconde.
     await page.addInitScript(() => {

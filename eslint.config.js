@@ -17,7 +17,7 @@ export default tseslint.config(
     },
   },
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly' } } },
-  { files: ['apps/web/public/*.js'], languageOptions: { globals: Object.fromEntries(['window', 'document', 'location', 'performance', 'sessionStorage', 'matchMedia', 'Image', 'setTimeout', 'addEventListener'].map((g) => [g, 'readonly'])) } },
+  { files: ['apps/web/public/*.js'], languageOptions: { globals: Object.fromEntries(['window', 'document', 'location', 'history', 'performance', 'sessionStorage', 'matchMedia', 'Image', 'setTimeout', 'addEventListener'].map((g) => [g, 'readonly'])) } },
   { files: ['apps/web/src/**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended },
   { files: ['apps/web/src/shop/**'], rules: interdit(['**/admin', '**/admin/**', '**/donnees/admin*', '**/donnees/admin/**'], 'La boutique ne charge jamais le code de l’admin.') },
   { files: ['apps/web/src/admin/**'], rules: interdit(['**/shop', '**/shop/**'], 'L’admin ne dépend pas de la boutique : partage par src/ui ou src/donnees.') },
