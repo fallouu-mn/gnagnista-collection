@@ -72,6 +72,19 @@ test('vidéos et textes de l’accueil', async ({ page }) => {
   await expect(page.getByLabel('Phrase 3', { exact: true })).toHaveCount(0);
 });
 
+test('sans vidéo à elle, la page dit que celles du site s’affichent ; une seule des siennes les remplace', async ({ page }) => {
+  await ouvrir(page, '/admin/reglages/accueil', (e) => { e.reglages.accueil.videos = []; });
+  const mot = page.getByText('l’accueil montre les trois vidéos livrées avec le site');
+  await expect(mot).toBeVisible();
+  await verifierEcran(page);
+  await page.getByLabel('Ajouter une vidéo').setInputFiles('apps/web/public/videos/v1.mp4');
+  await expect(page.getByRole('listitem', { name: /^Vidéo/ })).toHaveCount(1);
+  await expect(mot).toHaveCount(0);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await toastDit(page, 'L’accueil est à jour');
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('gc-exemple')!) as { reglages: { accueil: { videos: unknown[] } } }).reglages.accueil.videos.length)).toBe(1);
+});
+
 const duo = (page: Page, rang: number) => page.getByRole('listitem', { name: `Duo ${rang}`, exact: true });
 const aDeuxGarde = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('gc-exemple')!) as { reglages: { accueil: { aDeux: ADeuxReglage } } }).reglages.accueil.aDeux);
 

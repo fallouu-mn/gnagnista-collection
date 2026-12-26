@@ -80,6 +80,8 @@ ProduitCarte = {
 }
 ```
 
+`accueil.videos` n'est jamais vide : sans vidéo de la vendeuse, ce sont les trois du site. Un `lien` vers un article absent de la boutique devient `/boutique`. `GET /api/admin/settings` renvoie la vraie liste, vide si elle n'en a pas mis.
+
 Un champ vide d'`apropos` ne s'affiche pas. Les réglages de paiement ne sortent jamais par cette route.
 
 ### `GET /api/duos`

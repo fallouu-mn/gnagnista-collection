@@ -197,6 +197,20 @@ test('une nouveauté s’ouvre, et au retour sa photo n’est plus derrière un 
   await expect(page.locator('.cabine')).toHaveCount(0);
 });
 
+test('sans vidéo choisie ni article, les trois vidéos du site s’affichent et mènent à la boutique', async ({ page }) => {
+  await avecEtat(page, (e) => { e.produits = []; e.reglages.accueil.videos = []; e.reglages.accueil.aDeux.duos = []; });
+  await page.goto('/');
+  const ouverture = page.getByRole('region', { name: 'Vidéos des collections' });
+  const adresses = (quoi: string) => ouverture.locator(quoi).evaluateAll((e) => e.map((x) => x.getAttribute('src')));
+  await expect.poll(() => adresses('video')).toEqual(['/videos/v1.mp4', '/videos/v2.mp4', '/videos/v3.mp4']);
+  await expect.poll(() => adresses('img')).toEqual(['/photos/p1.jpg', '/photos/p2.jpg', '/photos/p3.jpg']);
+  await expect.poll(() => ouverture.locator('video').first().evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 15_000 }).toBeGreaterThan(0);
+  expect(await ouverture.locator('a:has(video)').evaluateAll((a) => a.map((x) => x.getAttribute('href')))).toEqual(['/boutique', '/boutique', '/boutique']);
+  await sansDebordement(page);
+  await ouverture.locator('a:has(video)').first().click({ position: { x: 60, y: 200 } });
+  await expect(page).toHaveURL('/boutique');
+});
+
 test('sans promo ni avis, ces sections n’existent pas', async ({ page }) => {
   await avecEtat(page, (e) => { e.produits.forEach((p) => { p.prixPromo = null; p.promoFin = null; }); });
   await page.goto('/');

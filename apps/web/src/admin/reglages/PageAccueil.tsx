@@ -75,6 +75,7 @@ function Formulaire({ r, remettre }: { r: ReglagesAdmin; remettre: () => void })
 
       <Sous>Les vidéos</Sous>
       <p>Trois au plus, de 6 à 8 secondes, tenues en hauteur. Le son est coupé.</p>
+      {!v.videos.length && <p className="mt-2 bg-voile p-3">Pour l’instant, l’accueil montre les trois vidéos livrées avec le site. Dès que vous en ajoutez une, seules les vôtres se voient.</p>}
       <ul className="mt-2 tablette:grid tablette:grid-cols-2 tablette:gap-x-8">
         {v.videos.map((x, i) => (
           <CarteVideo key={x.cle} v={x} rang={i + 1} envoi={v.envois[x.cle]} categories={categories} produits={produits ?? []} lier={(lien) => v.lier(x.cle, lien)} monter={i > 0 ? () => v.monter(i) : undefined} retirer={() => v.retirer(x.cle)} reessayer={() => { setErreur(undefined); v.reessayer(x.cle); }} />

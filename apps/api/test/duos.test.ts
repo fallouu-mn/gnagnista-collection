@@ -1,5 +1,5 @@
 /** « À porter à deux » : la vendeuse choisit, et la boutique ne reçoit que ce qui se vend encore. */
-import type { ADeux, ADeuxReglage, ReglagesAdmin } from '@gnagnista/shared';
+import { type ADeux, type ADeuxReglage, type ReglagesAdmin, VIDEOS_DEPART } from '@gnagnista/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connecter, creerArticle, creerCategorie, creerMonde, type Monde } from './outils/monde';
 
@@ -38,7 +38,7 @@ describe('duos', () => {
       produits: [{ id: rouge.id, prixActif: 20000, stockTotal: 1 }, { id: marine.id }],
     });
     // Un duo caché ne doit pas se lire dans les réglages publics.
-    expect((await m.appeler('/api/settings')).corps.accueil).toEqual({ videos: [], phrases: ['Bonjour'] });
+    expect((await m.appeler('/api/settings')).corps.accueil).toEqual({ videos: VIDEOS_DEPART.map((v) => ({ ...v, lien: '/boutique' })), phrases: ['Bonjour'] });
   });
   it('garde l’identifiant de la photo quand le formulaire renvoie l’adresse affichée, et les duos quand il n’en parle pas', async () => {
     const { corps: r } = await admin<ReglagesAdmin>('GET', '/settings');

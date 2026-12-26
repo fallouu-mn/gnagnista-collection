@@ -38,10 +38,10 @@ it('contient seulement les catégories et les réglages, et ne revient jamais su
   expect(await lignes()).toEqual({ categories: 3, site_settings: 1 });
   expect(await base.category.findMany({ orderBy: { ordre: 'asc' }, select: { nom: true, guideTailles: true } }))
     .toEqual(['Ensembles', 'Robes', 'Jupes'].map((n) => ({ nom: n, guideTailles: null })));
-  // Aucun lien vers un produit d'exemple.
+  // Aucun lien vers un produit d'exemple. Les vidéos du site se montrent sans être écrites : la vendeuse part d'une liste vide.
   const { accueil } = await base.siteSettings.findUniqueOrThrow({ where: { id: 1 } });
   expect(JSON.stringify(accueil)).not.toContain('/produit/');
-  expect(accueil).toMatchObject({ aDeux: { visible: true, titre: 'À porter à deux', duos: [] } });
+  expect(accueil).toMatchObject({ videos: [], aDeux: { visible: true, titre: 'À porter à deux', duos: [] } });
 
   await base.category.delete({ where: { slug: 'jupes' } });
   await base.siteSettings.update({ where: { id: 1 }, data: { seuilStock: 5 } });

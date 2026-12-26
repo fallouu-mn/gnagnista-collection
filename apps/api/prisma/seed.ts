@@ -38,8 +38,8 @@ try {
       create: {
         id: 1, numeroWhatsapp: r.numeroWhatsapp, numeroPaiement: r.numeroPaiement, beneficiaire: r.beneficiaire, seuilStock: r.seuilStock,
         tiktok: r.tiktok, snapchat: r.snapchat, apropos: json(APROPOS),
-        // Les liens des vidéos et les duos mènent aux produits d'exemple.
-        accueil: json({ ...r.accueil, aDeux: avecExemples ? r.accueil.aDeux : A_DEUX_DEPART, videos: r.accueil.videos.map((v) => ({ ...v, lien: avecExemples ? v.lien : null })) }),
+        // Les vidéos du site se montrent sans être écrites ici (packages/shared/src/accueil.ts). Les duos mènent aux produits d'exemple.
+        accueil: json(avecExemples ? r.accueil : { ...r.accueil, videos: [], aDeux: A_DEUX_DEPART }),
       },
     });
     if (!avecExemples) return;

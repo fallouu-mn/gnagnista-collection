@@ -1,4 +1,4 @@
-import { A_DEUX_DEPART, type AccueilAdmin, type Apropos, type ModifReglages, type Reglages, type ReglagesAdmin, REGLAGES_PROTEGES } from '@gnagnista/shared';
+import { A_DEUX_DEPART, type AccueilAdmin, articlesDesVideos, type Apropos, type ModifReglages, type Reglages, type ReglagesAdmin, REGLAGES_PROTEGES, videosMontrees } from '@gnagnista/shared';
 import { json, type Tx } from '../base';
 import type { Contexte } from '../contexte';
 import { champInvalide } from '../erreurs';
@@ -38,13 +38,15 @@ const pagesAffichables = (config: Contexte['config'], r: AvecPages) => changerMe
 /** Ce que tout le monde peut lire. Aucun réglage de paiement ici. */
 export async function reglagesPublics({ base, config }: Contexte): Promise<Reglages> {
   const r = await lireReglages(base);
+  const vises = articlesDesVideos(r.accueil.videos);
+  const enLigne = vises.length ? await base.product.findMany({ where: { slug: { in: vises }, statut: 'EN_LIGNE' }, select: { slug: true } }) : [];
   // Les duos ont leur propre route : ici, on verrait aussi ceux qui sont cachés.
   const { accueil: { videos, phrases }, apropos } = pagesAffichables(config, r);
   return {
     whatsapp: r.numeroWhatsapp,
     reseaux: { tiktok: r.tiktok, snapchat: r.snapchat },
     retrait: retraitPropose(r.apropos),
-    accueil: { videos, phrases }, apropos,
+    accueil: { videos: videosMontrees(videos, (slug) => enLigne.some((p) => p.slug === slug)), phrases }, apropos,
   };
 }
 

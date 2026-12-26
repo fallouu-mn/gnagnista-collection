@@ -75,7 +75,8 @@ Les 3 vidéos sont la première image de la marque : elles montrent les vêtemen
 - **Sur ordinateur** : les 3 vidéos se tiennent côte à côte, comme trois miroirs de cabine. Chacune s’élargit à son tour.
 - **Passage d’une vidéo à l’autre** : un voile rose traverse l’image, comme un tissu qu’on tire.
 - **Repères** : 3 traits fins montrent la progression, et un bouton met en pause.
-- **Lien** : chaque vidéo peut mener à une catégorie ou à un produit choisi par la vendeuse.
+- **Lien** : chaque vidéo peut mener à une catégorie ou à un produit choisi par la vendeuse. Si le produit n’est plus en ligne, elle mène à la boutique.
+- **Au départ** : les 3 vidéos livrées avec le site s’affichent tant que la vendeuse n’en a pas mis. Dès la première, seules les siennes se voient.
 
 Le logo, la phrase et le bouton « Voir la collection » restent en place pendant que les vidéos changent.
 

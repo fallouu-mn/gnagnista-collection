@@ -6,5 +6,6 @@ export * from './schemas';
 export * from './schemas-visites';
 export * from './schemas-admin';
 export * from './contrat';
+export * from './accueil';
 export * from './duos';
 export * from './ventes';

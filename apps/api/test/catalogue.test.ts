@@ -120,7 +120,7 @@ describe('catégories, réglages et avis', () => {
   });
   it('ne laisse sortir aucun réglage de paiement', async () => {
     const vide = await m.appeler<Reglages>('/api/settings');
-    expect(vide.corps).toMatchObject({ whatsapp: '221783655983', retrait: null, accueil: { videos: [], phrases: [] }, apropos: { photo: null, nom: '' } });
+    expect(vide.corps).toMatchObject({ whatsapp: '221783655983', retrait: null, accueil: { phrases: [] }, apropos: { photo: null, nom: '' } });
     await m.base.siteSettings.update({ where: { id: 1 }, data: {
       lienWave: 'https://pay.wave.com/m/abc', numeroPaiement: '221770000000', beneficiaire: 'Nom Secret',
       apropos: { ville: 'Thiaroye', retrait: 'Oui', photo: 'gnagnista/moi' }, accueil: { videos: [{ id: 'gnagnista/v1', affiche: '/photos/p1.jpg', lien: null }], phrases: ['Bonjour'] },
@@ -129,6 +129,27 @@ describe('catégories, réglages et avis', () => {
     expect(JSON.stringify(r.corps)).not.toMatch(/wave|770000000|Nom Secret/);
     expect(r.corps).toMatchObject({ retrait: { ville: 'Thiaroye' }, accueil: { videos: [{ id: 'https://res.cloudinary.com/gc/video/upload/f_auto,q_auto/gnagnista/v1', affiche: '/photos/p1.jpg' }] } });
     expect(r.corps.apropos.photo).toContain('/image/upload/');
+  });
+  it('montre les vidéos du site tant que la vendeuse n’en a pas, sans jamais mener à un article absent', async () => {
+    const videos = async () => (await m.appeler<Reglages>('/api/settings')).corps.accueil.videos;
+    const poser = (accueil: object) => m.base.siteSettings.upsert({ where: { id: 1 }, create: { id: 1, accueil }, update: { accueil } });
+    const duSite = [1, 2, 3].map((n) => ({ id: `/videos/v${n}.mp4`, affiche: `/photos/p${n}.jpg`, lien: '/boutique' }));
+    // La robe Awa existe dans cette base, pas les deux ensembles.
+    const avecAwa = duSite.map((v, i) => (i ? v : { ...v, lien: '/produit/robe-awa-leopard' }));
+    // Une base sans réglages, une ligne vierge, puis une liste vidée.
+    await m.base.siteSettings.deleteMany();
+    expect(await videos()).toEqual(avecAwa);
+    for (const accueil of [{}, { videos: [], phrases: [] }]) {
+      await poser(accueil);
+      expect(await videos()).toEqual(avecAwa);
+    }
+    const awa = { where: { slug: 'robe-awa-leopard' } };
+    await m.base.product.update({ ...awa, data: { statut: 'MASQUE' } });
+    expect(await videos()).toEqual(duSite);
+    await m.base.product.update({ ...awa, data: { statut: 'EN_LIGNE' } });
+    // Une seule vidéo de la vendeuse suffit : celles du site s'effacent.
+    await poser({ videos: [{ id: '/videos/sienne.mp4', affiche: '/photos/p1.jpg', lien: '/produit/partie' }], phrases: [] });
+    expect(await videos()).toEqual([{ id: '/videos/sienne.mp4', affiche: '/photos/p1.jpg', lien: '/boutique' }]);
   });
   it('donne seulement les avis publiés', async () => {
     const r = await m.appeler('/api/testimonials');

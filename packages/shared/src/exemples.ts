@@ -3,6 +3,7 @@
  * Sert au site sans serveur (VITE_MOCK=1) et à « npm run db:seed ».
  * Un média dont l'identifiant commence par « / » est un fichier du site (apps/web/public), pas une image Cloudinary.
  */
+import { VIDEOS_DEPART } from './accueil';
 import type { AccueilAdmin, Apropos, CategorieAdmin, LigneGuide, ProduitAdmin, ProduitCarte, ProduitDetail, ReglagesAdmin } from './contrat';
 import { A_DEUX_DEPART } from './duos';
 import { finDeJournee, pourcentage, prixActif } from './prix';
@@ -66,11 +67,7 @@ export function produitsExemple(maintenant = new Date()): ProduitAdmin[] {
 }
 
 export const ACCUEIL_EXEMPLE: AccueilAdmin = {
-  videos: [
-    { id: '/videos/v1.mp4', affiche: '/photos/p1.jpg', lien: '/produit/robe-awa-leopard' },
-    { id: '/videos/v2.mp4', affiche: '/photos/p2.jpg', lien: '/produit/ensemble-sira-rouge' },
-    { id: '/videos/v3.mp4', affiche: '/photos/p3.jpg', lien: '/produit/ensemble-mame-jaune' },
-  ],
+  videos: VIDEOS_DEPART,
   phrases: ['Gnagnista Collection', 'Entrez, on vous habille'],
   aDeux: {
     ...A_DEUX_DEPART,
