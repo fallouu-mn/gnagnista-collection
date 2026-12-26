@@ -35,8 +35,8 @@ export const aRappeler = (c: CommandeEnCours | null, maintenant: number): boolea
 
 export type Etape = 'panier' | 'infos' | 'paiement';
 
-/** Ce qui est affiché. Rien n'est gardé. */
-export const useVue = create<{ etape: Etape; sens: 1 | -1; panneau: boolean; merci: CommandeEnvoyee | null; avertissement: string | null; notes: Record<string, string> }>(() => ({ etape: 'panier', sens: 1, panneau: false, merci: null, avertissement: null, notes: {} }));
+/** Ce qui est affiché. Rien n'est gardé. `vu` : le panier accepté en passant aux infos (changements.ts). */
+export const useVue = create<{ etape: Etape; sens: 1 | -1; panneau: boolean; merci: CommandeEnvoyee | null; avertissement: string | null; vu: string | null }>(() => ({ etape: 'panier', sens: 1, panneau: false, merci: null, avertissement: null, vu: null }));
 const ORDRE: Etape[] = ['panier', 'infos', 'paiement'];
 export const allerA = (etape: Etape): void => useVue.setState((s) => ({ etape, sens: ORDRE.indexOf(etape) >= ORDRE.indexOf(s.etape) ? 1 : -1 }));
 export const ouvrirPanneau = (): void => useVue.setState({ panneau: true, merci: null });

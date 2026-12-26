@@ -1,9 +1,10 @@
+import { fcfa } from '@gnagnista/shared';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } });
 const { aRappeler } = await import('../commande/store');
 const { erreursInfos } = await import('../commande/verifier');
-const { messageDuLien, morceaux, notesDePrix } = await import('../commande/changements');
+const { changements, empreinte, messageDuLien, morceaux, noteDePrix } = await import('../commande/changements');
 const { retirerCommandees, usePanier } = await import('../panier/store');
 
 describe('infos de la commande', () => {
@@ -26,10 +27,20 @@ describe('rappel de la commande', () => {
 });
 
 describe('panier changé', () => {
+  const ligne = (plus = {}) => ({ varianteId: 'a', prixUnitaire: 20000, prixVu: 20000, quantite: 1, voulue: 1, ...plus });
   it('note seulement les prix qui ont bougé', () => {
-    const l = { slug: '', nom: '', taille: '', couleur: '', photo: null, promo: false, quantite: 1, stock: 1 };
-    const corrige = { total: 0, lignes: [{ ...l, varianteId: 'a', prixUnitaire: 25000 }, { ...l, varianteId: 'b', prixUnitaire: 100 }] };
-    expect(notesDePrix([{ varianteId: 'a', prixUnitaire: 20000 }, { varianteId: 'b', prixUnitaire: 100 }], corrige)).toEqual({ a: 'Nouveau prix : 25 000 FCFA, au lieu de 20 000 FCFA' });
+    expect(noteDePrix(ligne())).toBeUndefined();
+    expect(noteDePrix(ligne({ prixUnitaire: 25000 }))).toBe(`Nouveau prix : ${fcfa(25000)}, au lieu de ${fcfa(20000)}`);
+  });
+  it('dit en une phrase ce qui a changé, et rien si rien n’a bougé', () => {
+    const parti = { slug: 'x', varianteId: 'x', quantite: 1 };
+    expect(changements({ lignes: [ligne()], disparues: [] })).toBeNull();
+    expect(changements({ lignes: [ligne({ prixUnitaire: 1 }), ligne({ quantite: 0 })], disparues: [parti] })).toBe('Un prix a changé. Il reste moins de pièces. Un article n’est plus en vente.');
+  });
+  it('reconnaît un panier qui a bougé depuis qu’elle l’a accepté', () => {
+    const avant = empreinte({ lignes: [ligne()], disparues: [] });
+    expect(empreinte({ lignes: [ligne({ prixVu: 1 })], disparues: [] })).toBe(avant);
+    for (const plus of [{ prixUnitaire: 1 }, { quantite: 0 }]) expect(empreinte({ lignes: [ligne(plus)], disparues: [] })).not.toBe(avant);
   });
   it('garde ce qui a été ajouté après la commande', () => {
     usePanier.setState({ lignes: [{ slug: 'x', varianteId: 'a', quantite: 3 }, { slug: 'x', varianteId: 'b', quantite: 1 }, { slug: 'x', varianteId: 'c', quantite: 1 }] });

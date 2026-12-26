@@ -45,7 +45,12 @@ test('le total suit les quantités, promo comprise, et survit à un rechargement
   await page.reload();
   await ouvrirPanier(page);
   await expect(panier.getByTestId('total')).toHaveText('55 000 FCFA');
-  expect(await page.evaluate(() => localStorage.getItem('gc-panier'))).not.toMatch(/prix|000/i);
+  // Un prix trafiqué sur l'appareil ne compte pas : il sert seulement à dire que le prix a changé.
+  await page.evaluate(() => localStorage.setItem('gc-panier', localStorage.getItem('gc-panier')!.replace('"prixVu":15000', '"prixVu":1')));
+  await page.reload();
+  await ouvrirPanier(page);
+  await expect(panier.getByTestId('total')).toHaveText('55 000 FCFA');
+  await expect(panier.getByRole('alert')).toContainText('Un prix a changé.');
 });
 
 test('retirer puis « Annuler » rend la même taille et la même quantité', async ({ page }) => {

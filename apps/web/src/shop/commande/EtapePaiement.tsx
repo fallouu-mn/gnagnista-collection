@@ -9,11 +9,14 @@ import type { useCommander } from './useCommander';
 
 const BANDE: Record<Moyen, string> = { WAVE: 'before:bg-wave', ORANGE_MONEY: 'before:bg-orange-money' };
 
-export function EtapePaiement({ panier, commander }: { panier: PanierLu; commander: ReturnType<typeof useCommander> }) {
+export function EtapePaiement({ panier, commander, bouge }: { panier: PanierLu; commander: ReturnType<typeof useCommander>; /** Le panier a changé depuis qu'elle l'a vu. */ bouge: boolean }) {
   const infos = useInfos();
   const reglages = useReglages();
   const nombre = panier.lignes.reduce((n, l) => n + l.quantite, 0);
-  const choisir = (moyen: Moyen | null) => { if (!commander.isPending) commander.mutate({ moyen, panier, infos }); };
+  const choisir = (moyen: Moyen | null) => {
+    if (bouge) allerA('panier');
+    else if (!commander.isPending) commander.mutate({ moyen, panier, infos });
+  };
   const enCours = commander.isPending ? commander.variables.moyen : undefined;
   return (
     <>

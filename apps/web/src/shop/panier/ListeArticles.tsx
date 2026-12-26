@@ -3,13 +3,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Link } from 'react-router';
 import { Compteur, DOUX, FONDU, toast, useReduit } from '../../ui';
 import { virguleTaille } from '../composants/textes';
+import { noteDePrix } from '../commande/changements';
 import { noter } from '../visites/visites';
 import type { LigneComplete, PanierLu } from './lignes';
 import { changerQuantite, fermerPanier, MAX_QUANTITE, retirer } from './store';
 
 const RETIRER = 'min-h-touche self-end text-note underline';
 
-export function ListeArticles({ panier, notes }: { panier: PanierLu; /** Ce qui vient de changer, par article. */ notes: Record<string, string> }) {
+export function ListeArticles({ panier }: { panier: PanierLu }) {
   const reduit = useReduit();
   const enlever = (l: LigneComplete) => {
     const annuler = retirer(l.varianteId);
@@ -25,7 +26,7 @@ export function ListeArticles({ panier, notes }: { panier: PanierLu; /** Ce qui 
             <div>
               <Link to={`/produit/${l.slug}`} onClick={fermerPanier} className="font-bold">{l.nom}</Link>
               <div className="text-note text-doux">Taille : {l.taille}{l.couleur && `, ${l.couleur}`}</div>
-              <Note ligne={l} note={notes[l.varianteId]} />
+              <Note ligne={l} />
               {l.stock > 0 && <div className="mt-2"><Compteur nom={`Quantité, ${l.nom}${virguleTaille(l.taille)}`} valeur={l.quantite} max={Math.min(l.stock, MAX_QUANTITE)} onChange={(q) => (q < 1 ? enlever(l) : changerQuantite(l.varianteId, q))} /></div>}
             </div>
             <div className="flex flex-col justify-between text-right">
@@ -45,7 +46,7 @@ export function ListeArticles({ panier, notes }: { panier: PanierLu; /** Ce qui 
   );
 }
 
-function Note({ ligne: l, note }: { ligne: LigneComplete; note?: string }) {
-  const texte = l.stock <= 0 ? 'Épuisé dans cette taille' : l.quantite < l.voulue ? (l.stock === 1 ? 'Il n’en reste qu’une' : `Il n’en reste que ${l.quantite}`) : note;
+function Note({ ligne: l }: { ligne: LigneComplete }) {
+  const texte = l.stock <= 0 ? 'Épuisé dans cette taille' : l.quantite < l.voulue ? (l.stock === 1 ? 'Il n’en reste qu’une' : `Il n’en reste que ${l.quantite}`) : noteDePrix(l);
   return texte ? <p className="text-note font-semibold text-erreur">{texte}</p> : null;
 }

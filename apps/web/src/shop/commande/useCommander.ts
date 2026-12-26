@@ -6,7 +6,6 @@ import { ErreurAffichable } from '../../donnees/transport';
 import type { LigneComplete, PanierLu } from '../panier/lignes';
 import { fermerPanier, retirerCommandees } from '../panier/store';
 import { noter } from '../visites/visites';
-import { notesDePrix } from './changements';
 import { allerA, type CommandeEnCours, garderCommande, type Infos, ouvrirPanneau, useCommande, useVue } from './store';
 
 export const cleCommande = (reference: string) => ['boutique', 'commande', reference];
@@ -40,7 +39,7 @@ export function useCommander() {
       if (!(erreur instanceof ErreurAffichable)) return;
       if (erreur.panier) {
         await relirePrix(panier.lignes);
-        useVue.setState({ avertissement: erreur.message, notes: notesDePrix(panier.lignes, erreur.panier) });
+        useVue.setState({ avertissement: erreur.message });
         allerA('panier');
       } else if (erreur.champs.prenom || erreur.champs.telephone || erreur.champs.quartier) allerA('infos');
     },

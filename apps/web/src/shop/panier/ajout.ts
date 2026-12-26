@@ -9,7 +9,7 @@ import { ajouter, ouvrirPanier, usePanier, useSac } from './store';
 
 /** Tout ce qui se passe quand on touche « Ajouter au panier ». Rend faux si le stock est déjà dans le panier. */
 export function ajouterAuPanier(p: ProduitDetail, v: Variante, cache: QueryClient, depuis: Element | null, reduit: boolean): boolean {
-  const quantite = ajouter(p.slug, v.id, v.stock);
+  const quantite = ajouter(p.slug, v.id, v.stock, p.prixActif);
   const image = p.photos[0]?.url;
   const voir = { texte: 'Voir le panier', faire: ouvrirPanier };
   if (quantite === null) {

@@ -9,7 +9,8 @@ type Verifier = (infos: Infos) => ErreursInfos;
 /** Connexion coupée : on laisse passer, le serveur vérifie la commande avec le même schéma. */
 const charger = (): Promise<Verifier> => import('./verifier').then((m) => m.erreursInfos, () => () => ({}));
 
-export function EtapeInfos() {
+/** `bouge` : le panier a changé pendant la saisie. Les infos sont gardées, et on repasse par le panier. */
+export function EtapeInfos({ bouge }: { bouge: boolean }) {
   const garde = useInfos();
   const reglages = useReglages();
   // La vendeuse peut arrêter le retrait : l'ancien choix de l'appareil ne compte plus.
@@ -31,7 +32,7 @@ export function EtapeInfos() {
     if (premier) formulaire.current!.querySelector<HTMLInputElement>(`[name=${premier}]`)?.focus();
     else {
       useInfos.setState({ mode: infos.mode });
-      allerA('paiement');
+      allerA(bouge ? 'panier' : 'paiement');
     }
   };
 

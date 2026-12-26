@@ -15,6 +15,8 @@ export interface LigneComplete {
   couleur: string;
   photo: string | null;
   prixUnitaire: number;
+  /** Le dernier prix que la cliente a vu. */
+  prixVu: number;
   stock: number;
   /** Ramenée au stock : 0 si l'article est parti. */
   quantite: number;
@@ -27,7 +29,7 @@ export function completer(ligne: LignePanier, p: ProduitDetail): LigneComplete |
   if (!v) return null;
   return {
     varianteId: v.id, slug: p.slug, produitId: p.id, nom: p.nom, taille: v.taille, couleur: new Set(p.variantes.map((x) => x.couleur)).size > 1 ? v.couleur : '',
-    photo: p.photos[0]?.url ?? null, prixUnitaire: p.prixActif, stock: v.stock, quantite: Math.min(ligne.quantite, v.stock, MAX_QUANTITE), voulue: ligne.quantite,
+    photo: p.photos[0]?.url ?? null, prixUnitaire: p.prixActif, prixVu: ligne.prixVu ?? p.prixActif, stock: v.stock, quantite: Math.min(ligne.quantite, v.stock, MAX_QUANTITE), voulue: ligne.quantite,
   };
 }
 
@@ -54,9 +56,11 @@ export function useLignes(): PanierLu {
       let erreur: Error | null = null;
       for (const ligne of garde) {
         const r = lues[slugs.indexOf(ligne.slug)];
-        const complete = r?.data && completer(ligne, r.data);
+        // Retiré de la vente pendant que le panier était ouvert : l'ancienne fiche est encore là, avec l'erreur.
+        const retire = r?.error instanceof ErreurAffichable && r.error.statut === 404;
+        const complete = !retire && r?.data && completer(ligne, r.data);
         if (complete) lignes.push(complete);
-        else if (r?.data || (r?.error instanceof ErreurAffichable && r.error.statut === 404)) disparues.push(ligne);
+        else if (retire || r?.data) disparues.push(ligne);
         else erreur ??= r?.error ?? null;
       }
       return { lignes, disparues, total: total(lignes), enAttente: lues.some((r) => r.isPending), erreur, reessayer: () => lues.forEach((r) => { if (r.isError) void r.refetch(); }) };

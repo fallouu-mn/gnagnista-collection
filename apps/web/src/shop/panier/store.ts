@@ -1,8 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-/** Des identifiants et une quantité, jamais un prix : tout le reste est relu au serveur. */
-export interface LignePanier { slug: string; varianteId: string; quantite: number }
+/** Des identifiants et une quantité : tout le reste est relu au serveur. */
+export interface LignePanier {
+  slug: string;
+  varianteId: string;
+  quantite: number;
+  /** Le prix que la cliente a vu en dernier. Il sert seulement à lui dire qu'il a changé, jamais à calculer. Absent d'un ancien panier. */
+  prixVu?: number;
+}
 
 /** Les limites de NouvelleCommandeSchema. */
 export const MAX_QUANTITE = 20;
@@ -10,7 +16,8 @@ export const MAX_LIGNES = 30;
 
 const ligneValable = (l: unknown): l is LignePanier => {
   const x = l as Partial<LignePanier> | null;
-  return typeof x?.slug === 'string' && typeof x.varianteId === 'string' && Number.isInteger(x.quantite) && x.quantite! >= 1 && x.quantite! <= MAX_QUANTITE;
+  return typeof x?.slug === 'string' && typeof x.varianteId === 'string' && Number.isInteger(x.quantite) && x.quantite! >= 1 && x.quantite! <= MAX_QUANTITE
+    && (x.prixVu === undefined || Number.isInteger(x.prixVu));
 };
 
 /** Une mémoire abîmée ou d'une ancienne version ne casse jamais le panier. */
@@ -26,16 +33,22 @@ const changer = (f: (lignes: LignePanier[]) => LignePanier[]) => { usePanier.set
 export const nombreArticles = (lignes: LignePanier[]) => lignes.reduce((n, l) => n + l.quantite, 0);
 
 /** Ajoute une pièce sans dépasser le stock. Rend la nouvelle quantité, ou null si rien n'a pu être ajouté. */
-export function ajouter(slug: string, varianteId: string, stock: number): number | null {
+export function ajouter(slug: string, varianteId: string, stock: number, prixVu?: number): number | null {
   const { lignes } = usePanier.getState();
   const deja = lignes.find((l) => l.varianteId === varianteId)?.quantite ?? 0;
   if (deja >= Math.min(stock, MAX_QUANTITE) || (deja === 0 && lignes.length >= MAX_LIGNES)) return null;
-  if (deja) changerQuantite(varianteId, deja + 1);
-  else changer((ls) => [{ slug, varianteId, quantite: 1 }, ...ls]);
+  if (deja) changer((ls) => ls.map((l) => (l.varianteId === varianteId ? { ...l, quantite: deja + 1, prixVu } : l)));
+  else changer((ls) => [{ slug, varianteId, quantite: 1, prixVu }, ...ls]);
   return deja + 1;
 }
 
 export const changerQuantite = (varianteId: string, quantite: number): void => changer((ls) => ls.map((l) => (l.varianteId === varianteId ? { ...l, quantite } : l)));
+
+/** La cliente a vu ces prix et ces quantités, et continue avec. */
+export const accepter = (vues: { varianteId: string; quantite: number; prixUnitaire: number }[]): void => changer((ls) => ls.map((l) => {
+  const v = vues.find((x) => x.varianteId === l.varianteId);
+  return v ? { ...l, prixVu: v.prixUnitaire, quantite: v.quantite || l.quantite } : l;
+}));
 
 /** Rend de quoi remettre la ligne exactement où elle était. */
 export function retirer(varianteId: string): () => void {

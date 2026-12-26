@@ -1,6 +1,7 @@
 import { NOM_MOYEN } from '@gnagnista/shared';
 import { motion } from 'motion/react';
 import { type ReactNode, useEffect, useRef } from 'react';
+import { changements, empreinte } from '../commande/changements';
 import { EtapeInfos } from '../commande/EtapeInfos';
 import { EtapePaiement } from '../commande/EtapePaiement';
 import { allerA, type Etape, ouvrirPanneau, useCommande, useVue } from '../commande/store';
@@ -10,7 +11,7 @@ import { DessinPanier, PageVide } from '../dessins/Dessins';
 import { useLignes } from './lignes';
 import { ListeArticles } from './ListeArticles';
 import { Total } from './Total';
-import { fermerPanier, usePanier, useTiroir } from './store';
+import { accepter, fermerPanier, usePanier, useTiroir } from './store';
 
 const TITRE: Record<Etape, string> = { panier: 'Votre panier', infos: 'Vos infos', paiement: 'Paiement' };
 
@@ -20,7 +21,7 @@ export function Panier() {
   const vide = usePanier((s) => s.lignes.length === 0);
   const demandee = useVue((s) => s.etape);
   const etape = vide ? 'panier' : demandee;
-  const fermer = () => { fermerPanier(); useVue.setState({ etape: 'panier', avertissement: null, notes: {} }); };
+  const fermer = () => { fermerPanier(); useVue.setState({ etape: 'panier', avertissement: null }); };
   return (
     <Panneau ouvert={ouvert} fermer={fermer} titre={TITRE[etape]} pied={!vide && etape === 'panier' && <Pied />}>
       <EnAttente />
@@ -46,23 +47,41 @@ function Glisse({ etape, children }: { etape: Etape; children: ReactNode }) {
 function Contenu({ etape }: { etape: Etape }) {
   const panier = useLignes();
   const commander = useCommander();
-  const { avertissement, notes } = useVue();
+  const { avertissement, vu } = useVue();
   if (panier.erreur) return <EcranErreur message={`${panier.erreur.message} Votre panier est conservé.`} reessayer={panier.reessayer} />;
   if (panier.enAttente) return <p role="status" className="py-8 text-doux">Vérification des prix…</p>;
-  if (etape === 'infos') return <EtapeInfos />;
-  if (etape === 'paiement') return <EtapePaiement panier={panier} commander={commander} />;
+  if (etape !== 'panier') {
+    // La vendeuse a changé quelque chose pendant ce temps : on le dit sans toucher à la saisie, et rien ne se commande avant d'avoir revu le panier.
+    const bouge = vu !== null && vu !== empreinte(panier);
+    return (
+      <>
+        {bouge && <Change texte={changements(panier) ?? 'Le total n’est plus le même.'}><button type="button" onClick={() => allerA('panier')} className="block min-h-touche font-bold underline">Voir mon panier</button></Change>}
+        {etape === 'infos' ? <EtapeInfos bouge={bouge} /> : <EtapePaiement panier={panier} commander={commander} bouge={bouge} />}
+      </>
+    );
+  }
+  const texte = avertissement ?? changements(panier);
   return (
     <>
-      {avertissement && <div role="alert" className="mb-2 border-l-4 border-vif bg-voile px-4 py-3"><b className="block">Votre panier a changé</b>{avertissement} Vérifiez le nouveau total avant de continuer.</div>}
-      <ListeArticles panier={panier} notes={notes} />
+      {texte && <Change texte={`${texte} Vérifiez le nouveau total avant de continuer.`} />}
+      <ListeArticles panier={panier} />
     </>
   );
 }
 
+const Change = ({ texte, children }: { texte: string; children?: ReactNode }) => (
+  <div role="alert" className="mb-2 border-l-4 border-vif bg-voile px-4 py-3"><b className="block">Votre panier a changé</b>{texte}{children}</div>
+);
+
 function Pied() {
-  const { total, enAttente, erreur } = useLignes();
+  const panier = useLignes();
+  const { total, enAttente, erreur } = panier;
   if (enAttente || erreur) return null;
-  const suivant = () => { useVue.setState({ avertissement: null, notes: {} }); allerA('infos'); };
+  const suivant = () => {
+    accepter(panier.lignes);
+    useVue.setState({ avertissement: null, vu: empreinte(panier) });
+    allerA('infos');
+  };
   return (
     <div className="grid gap-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4"><span>Total, hors livraison</span><Total montant={total} /></div>

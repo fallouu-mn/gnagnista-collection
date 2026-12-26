@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const garde = new Map<string, string>();
 vi.stubGlobal('window', { localStorage: { getItem: (c: string) => garde.get(c) ?? null, setItem: (c: string, v: string) => garde.set(c, v), removeItem: (c: string) => garde.delete(c) } });
-const { ajouter, changerQuantite, nombreArticles, relire, retirer, usePanier } = await import('../panier/store');
+const { accepter, ajouter, changerQuantite, nombreArticles, relire, retirer, usePanier } = await import('../panier/store');
 
 const lignes = () => usePanier.getState().lignes;
 beforeEach(() => usePanier.setState({ lignes: [] }));
@@ -32,9 +32,17 @@ describe('panier', () => {
     expect(lignes()).toEqual([{ slug: 'robe', varianteId: 'c', quantite: 1 }, { slug: 'robe', varianteId: 'b', quantite: 3 }, { slug: 'robe', varianteId: 'a', quantite: 1 }]);
     expect(nombreArticles(lignes())).toBe(5);
   });
-  it('garde des identifiants, jamais un prix', () => {
-    ajouter('robe', 'v1', 2);
-    expect(JSON.parse(garde.get('gc-panier')!).state).toEqual({ lignes: [{ slug: 'robe', varianteId: 'v1', quantite: 1 }] });
+  it('garde des identifiants, et le dernier prix vu pour dire s’il change', () => {
+    ajouter('robe', 'v1', 2, 15000);
+    const lue = () => JSON.parse(garde.get('gc-panier')!).state.lignes[0];
+    expect(lue()).toEqual({ slug: 'robe', varianteId: 'v1', quantite: 1, prixVu: 15000 });
+    ajouter('robe', 'v1', 2, 12000);
+    expect(lue()).toMatchObject({ quantite: 2, prixVu: 12000 });
+    // Elle continue avec le prix et le stock du moment. Une taille épuisée garde ce qu'elle voulait.
+    accepter([{ varianteId: 'v1', quantite: 1, prixUnitaire: 9000 }]);
+    expect(lue()).toMatchObject({ quantite: 1, prixVu: 9000 });
+    accepter([{ varianteId: 'v1', quantite: 0, prixUnitaire: 9000 }]);
+    expect(lue()).toMatchObject({ quantite: 1 });
   });
   it('ignore une mémoire abîmée', () => {
     const bonne = { slug: 'robe', varianteId: 'v1', quantite: 2 };
