@@ -24,10 +24,10 @@ Il faut un Android, un iPhone, les apps Wave, Max it (Orange Money), WhatsApp, T
 ## 3. Gnagna prépare sa boutique, sur son téléphone
 
 - [ ] Elle se connecte sur `/admin`
-- [ ] Plus, Réglages : numéro WhatsApp, numéro de paiement et bénéficiaire sont justes
+- [ ] Menu, Réglages : numéro WhatsApp, numéro de paiement et bénéficiaire sont justes
 - [ ] Elle publie un premier produit avec de vraies photos, en moins de 2 minutes
 - [ ] Les photos s'affichent dans la boutique
-- [ ] Elle saisit les avis dans Plus, Témoignages : ils paraissent en entier sur l'accueil
+- [ ] Elle saisit les avis dans Menu, Témoignages : ils paraissent en entier sur l'accueil
 - [ ] Elle remplit le guide des tailles de chaque catégorie
 - [ ] Elle relie les vidéos de l'accueil à de vrais produits
 
@@ -58,7 +58,7 @@ Ces apps ouvrent le site dans leur propre navigateur, plus limité. Mettez le li
 - [ ] TikTok, iPhone : pareil
 - [ ] Snapchat, Android : pareil
 - [ ] Snapchat, iPhone : pareil
-- [ ] Admin, Plus, Visites : les visites portent la bonne provenance
+- [ ] Admin, Menu, Visites : les visites portent la bonne provenance
 
 ## 6. Un petit paiement réel avec chaque app
 

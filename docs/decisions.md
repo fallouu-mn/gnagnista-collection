@@ -47,7 +47,7 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 ## Sujets sensibles
 
 - **Ensemble à motif « FF »** : il ressemble au motif de Fendi. Il n'est pas dans les produits d'exemple. La vidéo d'accueil et l'affiche qui le montraient sont remplacées depuis le 24 décembre 2026. Ne le remets pas en ligne.
-- **Témoignages** : Fatou Ndoye, Madeleine et Ndeye Fatou Laye Ndiang sont de vraies clientes. **Leurs avis sont reçus, avec leur accord pour les publier (24 décembre 2026).** Le texte n'est pas dans le code : la vendeuse le saisit dans Plus, Témoignages. N'en écris et n'en corrige aucun à leur place.
+- **Témoignages** : Fatou Ndoye, Madeleine et Ndeye Fatou Laye Ndiang sont de vraies clientes. **Leurs avis sont reçus, avec leur accord pour les publier (24 décembre 2026).** Le texte n'est pas dans le code : la vendeuse le saisit dans Menu, Témoignages. N'en écris et n'en corrige aucun à leur place.
 - **Chiffres de la maquette** : les noms, prix, stocks, commandes et visites y sont inventés. Ils servent aux essais, jamais en production.
 
 ## Finitions décidées le 24 décembre 2026

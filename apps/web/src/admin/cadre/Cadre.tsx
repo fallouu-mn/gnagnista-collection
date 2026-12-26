@@ -13,10 +13,10 @@ const ONGLETS: { vers: string; nom: string; icone: NomIcone }[] = [
   { vers: '/admin', nom: 'Accueil', icone: 'accueil' },
   { vers: '/admin/produits', nom: 'Produits', icone: 'cintre' },
   { vers: '/admin/commandes', nom: 'Commandes', icone: 'panier' },
-  { vers: '/admin/plus', nom: 'Plus', icone: 'menu' },
+  { vers: '/admin/plus', nom: 'Menu', icone: 'menu' },
 ];
 
-/** Les écrans rangés dans Plus gardent cet onglet allumé. */
+/** Les écrans rangés dans Menu gardent cet onglet allumé. */
 function ongletDe(chemin: string): string {
   if (chemin === '/admin' || chemin === '/admin/' || chemin === '/admin/alertes') return '/admin';
   return ONGLETS.slice(1).find((o) => chemin.startsWith(o.vers))?.vers ?? '/admin/plus';

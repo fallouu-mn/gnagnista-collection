@@ -4,7 +4,7 @@ import { expect, test, unique } from './outils';
 // L'un après l'autre : la page suit la vendeuse en direct, et les avis de l'un arriveraient pendant la lecture de l'autre.
 test.describe.configure({ mode: 'default' });
 
-/** Tout le chemin d'un avis, comme Gnagna le fera : saisi dans Plus, Témoignages, puis lu sur l'accueil. */
+/** Tout le chemin d'un avis, comme Gnagna le fera : saisi dans Menu, Témoignages, puis lu sur l'accueil. */
 for (const [nom, ecran] of [['téléphone', { width: 390, height: 844 }], ['ordinateur', { width: 1366, height: 768 }]] as const) test(`trois avis, avec emojis et un long texte : saisis, affichés, modifiés, masqués, supprimés (${nom})`, async ({ page, vendeuse }) => {
   test.setTimeout(150_000);
   const { page: v } = vendeuse;
@@ -17,7 +17,7 @@ for (const [nom, ecran] of [['téléphone', { width: 390, height: 844 }], ['ordi
   const avis = [[unique('Awa'), `Essai de la recette, court 😍 ${unique('un')}`], [unique('Bineta'), long], [unique('Coumba'), `Essai de la recette 🙏🏾❤️ ${unique('trois')}`]] as const;
   expect(long.length).toBeLessThanOrEqual(600);
 
-  // 1. Le chemin de la vendeuse : Plus, Témoignages, Ajouter un avis.
+  // 1. Le chemin de la vendeuse : Menu, Témoignages, Ajouter un avis.
   await v.goto('/admin/plus');
   await main.getByRole('link', { name: /Témoignages/ }).click();
   for (const [i, [qui, texte]] of avis.entries()) {

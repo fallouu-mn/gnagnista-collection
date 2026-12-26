@@ -5,7 +5,7 @@ test('une commande passée pendant le travail glisse à l’écran en 30 seconde
   await page.clock.install();
   await ouvrir(page, '/admin/plus');
   await page.clock.runFor(1000);
-  await titre(page, 'Plus');
+  await titre(page, 'Menu');
   // Une cliente commande depuis la boutique, dans la même base d'exemple.
   await page.evaluate(async () => {
     const chemin = '/src/donnees/boutique.ts';

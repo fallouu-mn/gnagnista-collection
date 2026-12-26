@@ -4,7 +4,7 @@ test('une commande passée pendant que l’admin est ouvert s’annonce en 30 se
   test.setTimeout(75_000);
   const robe = await vendeuse.article({ nom: unique('Robe'), prix: 15000 });
   await vendeuse.page.goto('/admin/plus');
-  await expect(vendeuse.page.getByRole('heading', { level: 1, name: 'Plus' })).toBeVisible();
+  await expect(vendeuse.page.getByRole('heading', { level: 1, name: 'Menu' })).toBeVisible();
   await expect(vendeuse.page.getByRole('link', { name: /^Alertes/ })).toBeVisible();
   const { reference } = await commandeDirecte(page, robe, unique('Fatou'));
   const debut = Date.now();

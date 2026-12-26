@@ -9,7 +9,7 @@ Gnagna l'utilise sur son téléphone ou sa tablette, sans formation.
 - Référence : `docs/maquette/admin.js`, visible dans la maquette par l'icône de compte en haut à droite.
 - Entrée : l'icône de compte de la boutique mène à `/admin`. Sans session, la page de connexion s'affiche. Avec une session, elle va droit au tableau de bord.
 - La page de connexion dit aux clientes qu'elles n'ont pas besoin de compte, avec un lien vers la boutique. Pas de bouton « Créer un compte ».
-- Quatre onglets en bas : Accueil, Produits, Commandes, Plus. Aucune transition de page.
+- Quatre onglets en bas : Accueil, Produits, Commandes, Menu. Aucune transition de page.
 - Ajouter un produit : Photos, Infos, Tailles. Moins de 2 minutes en tout.
 - Le brouillon est gardé sur l'appareil à chaque saisie.
 - Chaque action se confirme par un toast, avec « Annuler » quand c'est possible.

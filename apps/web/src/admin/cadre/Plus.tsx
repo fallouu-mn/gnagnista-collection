@@ -11,7 +11,7 @@ import { montrerErreur, requetes } from '../donnees';
 import { pluriel } from '../outils';
 import { fermer } from './session';
 
-/** Tout ce qui sert moins souvent. Les détails arrivent quand ils sont lus : rien ne bloque les liens. */
+/** L'onglet « Menu » : tout ce qui sert moins souvent. Son adresse reste /admin/plus. Les détails arrivent quand ils sont lus : rien ne bloque les liens. */
 export function Plus() {
   const cache = useQueryClient();
   const aller = useNavigate();
@@ -41,7 +41,7 @@ export function Plus() {
   };
 
   return (
-    <Page titre="Plus">
+    <Page titre="Menu">
       <Ligne vers="/admin/ventes" titre="Ventes" details={[ventes === undefined ? '' : ventes ? `${fcfa(ventes)} aujourd’hui` : 'Aucune vente aujourd’hui']} />
       <Ligne vers="/admin/promos" titre="Promos" details={[promos === undefined ? '' : promos ? `${pluriel(promos, 'article')} en promo` : 'Aucune promo en ce moment']} />
       <Ligne vers="/admin/apropos" titre="À propos" details={[vides === undefined ? '' : vides ? `${pluriel(vides, 'information')} à compléter` : 'Page complète']} fin={!!vides && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-vif" />} />

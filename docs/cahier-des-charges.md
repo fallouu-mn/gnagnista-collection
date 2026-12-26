@@ -430,7 +430,7 @@ L’admin s’utilise d’une main sur téléphone, sans formation. Sur tablette
 2. **Infos** : nom, prix, catégorie, promo éventuelle.
 3. **Tailles** : choisir les tailles, régler le stock, puis publier.
 
-- Quatre onglets en bas de l’écran : Accueil, Produits, Commandes, Plus.
+- Quatre onglets en bas de l’écran : Accueil, Produits, Commandes, Menu.
 - Un grand bouton « Ajouter un produit », toujours visible.
 - Une seule question importante par écran, avec des mots de tous les jours.
 - Un aperçu du produit tel que la cliente le verra, avant la publication.

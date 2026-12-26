@@ -132,12 +132,12 @@ test('À propos : le texte changé se voit dans la boutique, au rechargement et 
   await v.goto('/');
   await expect(v.locator('footer')).not.toContainText(echanges);
   await v.getByRole('banner').getByRole('link', { name: /Espace vendeuse/ }).click();
-  await v.getByRole('link', { name: 'Plus' }).click();
+  await v.getByRole('link', { name: 'Menu' }).click();
   await v.getByRole('link', { name: /À propos/ }).click();
   await v.getByLabel('Échanges et retours').fill(echanges);
   await v.getByRole('button', { name: 'Enregistrer' }).click();
   await vendeuse.toast('Votre page À propos est à jour');
-  await v.getByRole('navigation').getByRole('link', { name: 'Plus' }).click();
+  await v.getByRole('navigation').getByRole('link', { name: 'Menu' }).click();
   await v.getByRole('link', { name: 'Voir ma boutique' }).click();
   await expect(v.locator('footer')).toContainText(echanges);
   await page.goto('/a-propos');

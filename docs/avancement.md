@@ -62,7 +62,7 @@ Commencée le 24 décembre 2026, branche `boutique`.
 - Avis longs : 28 à 44 px, 7 secondes chacun, pause au toucher et au survol. Essayé à 390, 820 et 1280 px avec 300 caractères et des emojis.
 
 **À faire par Gnagna**
-- Saisir les trois avis reçus dans Plus, Témoignages, une fois le site en ligne. D’ici là, la section reste cachée.
+- Saisir les trois avis reçus dans Menu, Témoignages, une fois le site en ligne. D’ici là, la section reste cachée.
 
 ## Session B, serveur
 Terminé le 24 décembre 2026, sur la branche `serveur`. Les 9 étapes du prompt sont faites, avec 101 tests.

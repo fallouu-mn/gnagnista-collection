@@ -30,7 +30,7 @@ test('une adresse de l’admin demande la connexion, puis s’ouvre au même end
   await page.getByLabel('E-mail').fill('gnagna@exemple.test');
   await page.getByRole('textbox', { name: 'Mot de passe' }).fill('exemple');
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await titre(page, 'Plus');
+  await titre(page, 'Menu');
 });
 
 test('l’accueil montre le travail du jour', async ({ page }) => {
@@ -47,8 +47,8 @@ test('l’accueil montre le travail du jour', async ({ page }) => {
 
 test('se déconnecter efface la marque et ramène à la boutique', async ({ page }) => {
   await ouvrir(page, '/admin');
-  await page.getByRole('link', { name: 'Plus' }).click();
-  await titre(page, 'Plus');
+  await page.getByRole('link', { name: 'Menu' }).click();
+  await titre(page, 'Menu');
   await expect(page.getByRole('link', { name: 'Voir ma boutique' })).toHaveAttribute('href', '/');
   await verifierEcran(page);
   await capture(page, '01-plus');
