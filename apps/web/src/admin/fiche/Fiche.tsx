@@ -83,8 +83,7 @@ function Formulaire({ categories, produit }: { categories: CategorieAdmin[]; pro
   // Une adresse ouverte trop loin, ou « Retour » après la publication : la fiche vide recommence au début.
   const etape: Etape = !produit && fiche.photos.length === 0 ? 'photos' : demandee;
   const complet = !produit || produit.statut === 'EN_LIGNE';
-  const avant = depart && depuisProduit(depart);
-  const verifier = (e: Etape, exiger = complet) => erreursDe(fiche, e, { complet: exiger, avant });
+  const verifier = (e: Etape, exiger = complet) => erreursDe(fiche, e, { complet: exiger });
 
   const montrer = (e: Etape) => {
     changerAdresse({ etape: e }, { replace: !!produit });

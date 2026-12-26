@@ -1,5 +1,5 @@
 /** La fiche telle que la vendeuse la remplit, et sa traduction vers le contrat. Aucun accès à l'écran ni au réseau. */
-import { type ModifProduit, type NouveauProduit, NouveauProduitSchema, type ProduitAdmin } from '@gnagnista/shared';
+import { erreurFin, jourDakar, type ModifProduit, type NouveauProduit, NouveauProduitSchema, type ProduitAdmin } from '@gnagnista/shared';
 import { entier, jourDe, sansAccent } from '../outils';
 
 export const ETAPES = ['photos', 'infos', 'tailles'] as const;
@@ -42,7 +42,9 @@ export const ficheVide = (categorieId = ''): Fiche => ({
   nom: '', categorieId, prix: '', prixPromo: '', promoFin: '', description: '', matiere: '', lies: [], photos: [], couleurs: [nouvelleCouleur()],
 });
 
-export function depuisProduit(p: ProduitAdmin): Fiche {
+/** Une promo finie n'est plus dans la fiche : l'article a retrouvé son prix, et rien ne demande sa date. */
+export function depuisProduit(p: ProduitAdmin, maintenant = new Date()): Fiche {
+  const finie = !!p.promoFin && Date.parse(p.promoFin) < maintenant.getTime();
   const couleurs: CouleurFiche[] = [];
   for (const v of p.variantes) {
     let c = couleurs.find((x) => x.couleur === v.couleur);
@@ -50,8 +52,8 @@ export function depuisProduit(p: ProduitAdmin): Fiche {
     c.tailles.push({ cle: v.id, id: v.id, taille: v.taille, nombre: 0, gardee: true });
   }
   return {
-    nom: p.nom, categorieId: p.categorieId, prix: String(p.prix), prixPromo: p.prixPromo === null ? '' : String(p.prixPromo),
-    promoFin: p.promoFin ? jourDe(p.promoFin) : '', description: p.description, matiere: p.matiere ?? '', lies: p.lies,
+    nom: p.nom, categorieId: p.categorieId, prix: String(p.prix), prixPromo: p.prixPromo === null || finie ? '' : String(p.prixPromo),
+    promoFin: p.promoFin && !finie ? jourDe(p.promoFin) : '', description: p.description, matiere: p.matiere ?? '', lies: p.lies,
     photos: p.medias.filter((m) => m.type === 'PHOTO').map((m) => ({ cle: m.id, cloudinaryId: m.cloudinaryId, url: m.url })),
     couleurs: couleurs.length ? couleurs : [nouvelleCouleur()],
   };
@@ -140,7 +142,8 @@ export function modifArrivee(m: ModifProduit, avant: ProduitAdmin, apres: Produi
     ? apres.variantes.some((a) => a.taille === v.taille && a.couleur === v.couleur)
     : stockApres.get(v.id) === (stockAvant.get(v.id) ?? 0) + v.changement));
   const textes = (['nom', 'prix', 'prixPromo', 'description', 'matiere', 'categorieId'] as const).every((c) => m[c] === undefined || m[c] === apres[c]);
-  return tailles && textes;
+  const fin = m.promoFin === undefined || m.promoFin === (apres.promoFin && jourDe(apres.promoFin));
+  return tailles && textes && fin;
 }
 /** Même question pour une création : la première photo n'appartient qu'à cet article. */
 export const creationArrivee = (n: NouveauProduit, liste: ProduitAdmin[]): ProduitAdmin | undefined => liste.find((p) => p.nom === n.nom && p.medias[0]?.cloudinaryId === n.medias?.[0]?.cloudinaryId);
@@ -150,13 +153,13 @@ export const creationArrivee = (n: NouveauProduit, liste: ProduitAdmin[]): Produ
 export type Erreurs = Partial<Record<'photos' | 'nom' | 'categorieId' | 'prix' | 'prixPromo' | 'promoFin' | 'tailles', string>>;
 
 /** `complet` : l'article est ou sera en ligne. Un brouillon peut attendre ses photos et ses tailles. */
-export function erreursDe(f: Fiche, etape: Etape, { complet = true, avant, aujourdhui = jourDe(new Date()) }: { complet?: boolean; avant?: Fiche; aujourdhui?: string } = {}): Erreurs {
+export function erreursDe(f: Fiche, etape: Etape, { complet = true, aujourdhui = jourDakar() }: { complet?: boolean; aujourdhui?: string } = {}): Erreurs {
   if (etape === 'photos') return complet && f.photos.length === 0 ? { photos: 'Ajoutez au moins une photo.' } : {};
   if (etape === 'infos') {
     const lu = NouveauProduitSchema.safeParse(simples(f));
     const erreurs: Erreurs = lu.success ? {} : Object.fromEntries(lu.error.issues.map((i) => [String(i.path[0]), i.message]).reverse());
-    const finChangee = f.promoFin !== avant?.promoFin || f.prixPromo !== avant?.prixPromo;
-    if (entier(f.prixPromo) && f.promoFin && finChangee && f.promoFin < aujourdhui) erreurs.promoFin = 'Choisissez une date à venir.';
+    const fin = entier(f.prixPromo) ? erreurFin(f.promoFin, aujourdhui) : null;
+    if (fin) erreurs.promoFin = fin;
     return erreurs;
   }
   const noms = f.couleurs.filter((c) => gardees(c).length).map((c) => sansAccent(c.couleur));

@@ -1,4 +1,4 @@
-import { fcfa, pourcentage, type ProduitAdmin, type Promo } from '@gnagnista/shared';
+import { fcfa, pourcentage, type ProduitAdmin, type Promo, PROMO_SANS_FIN } from '@gnagnista/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -7,13 +7,14 @@ import { ErreurAffichable } from '../../donnees/transport';
 import { Bouton, Champ, GroupePuces, Puce, toast } from '../../ui';
 import { Attente } from '../composants/Attente';
 import { BoutonSupprimer } from '../composants/BoutonSupprimer';
+import { DernierJour } from '../composants/DernierJour';
 import { Vignette } from '../composants/Ligne';
 import { MessageErreur } from '../composants/MessageErreur';
 import { LIEN, Page, Sous } from '../composants/Page';
 import { Recherche } from '../composants/Recherche';
 import { useVoirErreur } from '../composants/useVoirErreur';
 import { montrerErreur, requetes, useAction, useAnnulation } from '../donnees';
-import { entier, jourDe, pluriel } from '../outils';
+import { entier, pluriel } from '../outils';
 import { chercher, couverture, enPromo, horsCorbeille } from '../produits/calculs';
 import { type ErreursPromo, lirePromo, prixApres, promoAvant, saisieDepart } from './modele';
 
@@ -24,18 +25,19 @@ export function ReglerPromo() {
   const [adresse] = useSearchParams();
   const demandes = adresse.get('produits')?.split(',') ?? [];
   return produits.data
-    ? <Reglage tous={produits.data} depart={produits.data.filter((p) => demandes.includes(p.id))} />
+    ? <Reglage tous={produits.data} depart={produits.data.filter((p) => demandes.includes(p.id))} prix={adresse.get('prix')?.replace(/\D/g, '')} />
     : <Page titre="Promo" parent="/admin/promos"><Attente requete={produits}>{() => null}</Attente></Page>;
 }
 
-function Reglage({ tous, depart }: { tous: ProduitAdmin[]; depart: ProduitAdmin[] }) {
+/** `prix` : « Annuler » ramène ici une ancienne promo sans date. Il ne manque plus que son dernier jour. */
+function Reglage({ tous, depart, prix }: { tous: ProduitAdmin[]; depart: ProduitAdmin[]; prix?: string }) {
   const aller = useNavigate();
   const annulation = useAnnulation();
-  const [saisie, setSaisie] = useState(() => saisieDepart(depart));
+  const [saisie, setSaisie] = useState(() => saisieDepart(depart, { prix }));
   const [libre, setLibre] = useState(false);
   const [tousVisibles, setTousVisibles] = useState(depart.length === 0);
   const [mots, setMots] = useState('');
-  const [erreurs, setErreurs] = useState<ErreursPromo>({});
+  const [erreurs, setErreurs] = useState<ErreursPromo>(prix ? { fin: PROMO_SANS_FIN } : {});
   useVoirErreur(erreurs);
   const changer = (m: Partial<typeof saisie>) => { setErreurs({}); setSaisie((avant) => ({ ...avant, ...m })); };
 
@@ -44,9 +46,14 @@ function Reglage({ tous, depart }: { tous: ProduitAdmin[]; depart: ProduitAdmin[
   const basculer = (id: string) => changer({ produits: saisie.produits.includes(id) ? saisie.produits.filter((x) => x !== id) : [...saisie.produits, id] });
   const visibles = tousVisibles ? chercher(tous, mots, () => '') : depart;
 
+  const remettre = async (avant: ProduitAdmin[]) => {
+    const sansDate = avant.filter((p) => promoAvant(p) === null);
+    for (const p of avant) { const m = promoAvant(p); if (m) await admin.modifierProduit(p.id, m); }
+    if (sansDate.length) await aller(`/admin/promos/regler?produits=${sansDate.map((p) => p.id).join()}${sansDate.length === 1 ? `&prix=${sansDate[0]!.prixPromo}` : ''}`);
+  };
   const terminer = (avant: ProduitAdmin[], texte: string, detail?: string) => {
     void aller('/admin/promos', { replace: true });
-    toast({ texte, detail, image: avant.length === 1 ? (couverture(avant[0]!) ?? undefined) : undefined, annuler: annulation(['produits', 'alertes'], async () => { for (const p of avant) await admin.modifierProduit(p.id, promoAvant(p)); }) });
+    toast({ texte, detail, image: avant.length === 1 ? (couverture(avant[0]!) ?? undefined) : undefined, annuler: annulation(['produits', 'alertes'], () => remettre(avant)) });
   };
   const lancement = useAction((p: Promo) => admin.mettreEnPromo(p), {
     change: ['produits', 'alertes'],
@@ -80,7 +87,7 @@ function Reglage({ tous, depart }: { tous: ProduitAdmin[]; depart: ProduitAdmin[
       <p aria-live="polite" className="mt-2 min-h-6 font-semibold text-vif">{apres ? `La cliente verra ${fcfa(apres)} au lieu de ${fcfa(choisis[0]!.prix)}${vue && `, soit ${vue}`}` : vue && `La cliente verra ${vue}, avec l’ancien prix barré`}</p>
 
       <div className="mt-3">
-        <Champ label="Dernier jour" forme="carre" type="date" min={jourDe(new Date())} aide="Facultatif. L’ancien prix revient seul après cette date." value={saisie.fin} onChange={(e) => changer({ fin: e.target.value })} erreur={erreurs.fin} />
+        <DernierJour valeur={saisie.fin} changer={(fin) => changer({ fin })} erreur={erreurs.fin} />
       </div>
 
       <Sous>{tousVisibles ? 'Les articles' : depart.length > 1 ? 'Les articles choisis' : 'L’article'}</Sous>

@@ -4,9 +4,10 @@ import { type KeyboardEvent, useState } from 'react';
 import { admin } from '../../donnees/admin';
 import { ErreurAffichable } from '../../donnees/transport';
 import { Bouton, Champ, ChampTexte, cite, GroupePuces, Icone, Puce, toast } from '../../ui';
+import { DernierJour } from '../composants/DernierJour';
 import { MessageErreur } from '../composants/MessageErreur';
 import { messageErreur, requetes, useAction } from '../donnees';
-import { entier, jourDe } from '../outils';
+import { entier } from '../outils';
 import type { Erreurs, Fiche } from './modele';
 
 interface Props { fiche: Fiche; changer: (m: Partial<Fiche>) => void; erreurs: Erreurs; categories: CategorieAdmin[]; autres: ProduitAdmin[] }
@@ -31,12 +32,12 @@ export function EtapeInfos({ fiche: f, changer, erreurs, categories, autres }: P
       <div>
         <div className="grid grid-cols-2 items-start gap-3">
           <Champ label="Prix (FCFA)" forme="carre" inputMode="numeric" autoComplete="off" value={f.prix} placeholder="15000" onChange={(e) => changer({ prix: e.target.value.replace(/\D/g, '') })} erreur={erreurs.prix} />
-          <Champ label="Prix promo" forme="carre" inputMode="numeric" autoComplete="off" value={f.prixPromo} placeholder="Facultatif" onChange={(e) => changer({ prixPromo: e.target.value.replace(/\D/g, '') })} erreur={erreurs.prixPromo} />
+          <Champ label="Prix promo" forme="carre" inputMode="numeric" autoComplete="off" value={f.prixPromo} placeholder="Facultatif" onChange={(e) => { const lu = e.target.value.replace(/\D/g, ''); changer({ prixPromo: lu, ...(!lu && { promoFin: '' }) }); }} erreur={erreurs.prixPromo} />
         </div>
         <p aria-live="polite" className="mt-2 min-h-6 font-semibold text-vif">{reduction > 0 && `La cliente verra −${reduction} %, avec l’ancien prix barré`}</p>
         {prixPromo !== null && (
           <div className="mt-2">
-            <Champ label="Fin de la promo" forme="carre" type="date" min={jourDe(new Date())} aide="Facultatif. L’ancien prix revient seul après cette date." value={f.promoFin} onChange={(e) => changer({ promoFin: e.target.value })} erreur={erreurs.promoFin} />
+            <DernierJour valeur={f.promoFin} changer={(promoFin) => changer({ promoFin })} erreur={erreurs.promoFin} />
           </div>
         )}
       </div>

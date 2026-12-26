@@ -49,6 +49,53 @@ describe('créer et modifier', () => {
     expect(champs(await admin('PATCH', `/products/${p.id}`, { prix: 7000 }))).toEqual([400, ['prixPromo']]);
     expect((await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { prixPromo: null })).corps).toMatchObject({ prixPromo: null, promoFin: null });
   });
+  const refus = (r: { statut: number; corps: ErreurContrat }) => [r.statut, r.corps.erreur.champs];
+  const SANS_FIN = [400, { promoFin: 'Choisissez le dernier jour de la promo.' }];
+  const PASSEE = [400, { promoFin: 'Choisissez aujourd’hui ou une date à venir.' }];
+  const jourDans = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  it('refuse une promo sans dernier jour, ou avec un jour passé, à la création comme à la modification', async () => {
+    const neuf = { nom: 'Robe Promo', categorieId: robes, prix: 10000, prixPromo: 8000 };
+    expect(refus(await admin('POST', '/products', neuf))).toEqual(SANS_FIN);
+    expect(refus(await admin('POST', '/products', { ...neuf, promoFin: jourDans(-1) }))).toEqual(PASSEE);
+    expect(await m.base.product.count({ where: { nom: 'Robe Promo' } })).toBe(0);
+    const p = await creer();
+    expect(refus(await admin('PATCH', `/products/${p.id}`, { prixPromo: 8000 }))).toEqual(SANS_FIN);
+    expect(refus(await admin('PATCH', `/products/${p.id}`, { prixPromo: 8000, promoFin: null }))).toEqual(SANS_FIN);
+    expect(refus(await admin('PATCH', `/products/${p.id}`, { prixPromo: 8000, promoFin: jourDans(-1) }))).toEqual(PASSEE);
+    expect((await admin<ProduitAdmin>('GET', `/products/${p.id}`)).corps).toEqual(p);
+    // Aujourd'hui convient, et compte jusqu'au soir.
+    const ok = await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { prixPromo: 8000, promoFin: jourDans(0) });
+    expect([ok.statut, ok.corps.promoFin]).toEqual([200, `${jourDans(0)}T23:59:59.999Z`]);
+    expect(refus(await admin('PATCH', `/products/${p.id}`, { promoFin: null }))).toEqual(SANS_FIN);
+  });
+  it('laisse vivre une ancienne promo sans date, et la demande quand la fiche change', async () => {
+    const p = await creer();
+    await m.base.product.update({ where: { id: p.id }, data: { prixPromo: 8000, promoFin: null } });
+    const vue = async () => (await m.appeler<{ prixActif: number }>(`/api/products/${p.slug}`)).corps.prixActif;
+    expect(await vue()).toBe(8000);
+    // Masquer, remettre en ligne, corriger le stock, déplacer : rien à demander.
+    for (const geste of [{ statut: 'MASQUE' }, { statut: 'EN_LIGNE' }, { variantes: p.variantes.map((v) => garder(v, 1)) }, { categorieId: robes }]) {
+      expect((await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, geste)).corps).toMatchObject({ prixPromo: 8000, promoFin: null });
+    }
+    expect(refus(await admin('PATCH', `/products/${p.id}`, { nom: 'Robe Neuve' }))).toEqual(SANS_FIN);
+    expect(await vue()).toBe(8000);
+    expect((await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { nom: 'Robe Neuve', promoFin: '2030-01-05' })).corps).toMatchObject({ nom: 'Robe Neuve', prixPromo: 8000, promoFin: '2030-01-05T23:59:59.999Z' });
+  });
+  it('oublie une promo finie quand la fiche change, sans rien demander', async () => {
+    const p = await creer({ prixPromo: 8000, promoFin: '2030-01-05' });
+    await m.base.product.update({ where: { id: p.id }, data: { promoFin: new Date(Date.now() - 1000) } });
+    // L'ancien prix promo ne bloque plus rien, même un prix plus bas que lui.
+    expect((await admin<ProduitAdmin>('PATCH', `/products/${p.id}`, { prix: 7000 })).corps).toMatchObject({ prix: 7000, prixPromo: null, promoFin: null, statut: 'EN_LIGNE' });
+  });
+  it('ne copie que la promo encore en cours', async () => {
+    const p = await creer({ prixPromo: 8000, promoFin: '2030-01-05' });
+    const copie = async () => (await admin<ProduitAdmin>('POST', `/products/${p.id}/dupliquer`)).corps;
+    expect(await copie()).toMatchObject({ prixPromo: 8000, promoFin: '2030-01-05T23:59:59.999Z' });
+    for (const promoFin of [null, new Date(Date.now() - 1000)]) {
+      await m.base.product.update({ where: { id: p.id }, data: { promoFin } });
+      expect(await copie()).toMatchObject({ prix: 10000, prixPromo: null, promoFin: null });
+    }
+  });
   it('garde l’identifiant des tailles et des photos qui restent, même échangées', async () => {
     const p = await creer({ medias: [photo('gnagnista/a'), photo('gnagnista/b')] });
     const [s, moyenne] = p.variantes as [ProduitAdmin['variantes'][0], ProduitAdmin['variantes'][0]];
@@ -187,11 +234,15 @@ describe('stock et promos', () => {
   });
   it('met plusieurs articles en promo, ou aucun si un seul ne convient pas', async () => {
     const [a, b] = [await creer({ prix: 25000 }), await creer({ prix: 9000 })];
-    const refus = await admin('POST', '/promos', { produits: [a.id, b.id], prixPromo: 9500 });
+    const refus = await admin('POST', '/promos', { produits: [a.id, b.id], prixPromo: 9500, fin: '2030-01-05' });
     expect([refus.statut, refus.corps.erreur.champs]).toEqual([400, { prixPromo: 'Ne convient pas pour Robe Test.' }]);
     expect((await admin<ProduitAdmin>('GET', `/products/${a.id}`)).corps.prixPromo).toBeNull();
+    for (const [fin, message] of [[undefined, 'Choisissez le dernier jour de la promo.'], [null, 'Choisissez le dernier jour de la promo.'], [new Date(Date.now() - 86_400_000).toISOString().slice(0, 10), 'Choisissez aujourd’hui ou une date à venir.']]) {
+      const sansDate = await admin('POST', '/promos', { produits: [a.id, b.id], pourcentage: 15, fin });
+      expect([sansDate.statut, sansDate.corps.erreur.champs]).toEqual([400, { fin: message }]);
+    }
     const r = await admin<{ produits: ProduitAdmin[] }>('POST', '/promos', { produits: [a.id, b.id], pourcentage: 15, fin: '2030-01-05' });
     expect(r.corps.produits.map((p) => [p.id, p.prixPromo, p.promoFin])).toEqual([[a.id, 21250, '2030-01-05T23:59:59.999Z'], [b.id, 7650, '2030-01-05T23:59:59.999Z']]);
-    expect((await admin('POST', '/promos', { produits: [a.id, 'parti'], pourcentage: 10 })).statut).toBe(404);
+    expect((await admin('POST', '/promos', { produits: [a.id, 'parti'], pourcentage: 10, fin: '2030-01-05' })).statut).toBe(404);
   });
 });

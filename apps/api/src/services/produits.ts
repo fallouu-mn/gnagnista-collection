@@ -1,6 +1,7 @@
-import { detailTaille, finDeJournee, type ModifProduit, type NouveauProduit, prixReduit, type ProduitAdmin, type Promo } from '@gnagnista/shared';
+import { detailTaille, erreurFin, finDeJournee, type ModifProduit, type NouveauProduit, prixReduit, type ProduitAdmin, type Promo } from '@gnagnista/shared';
 import { dejaPris, type Tx } from '../base';
 import type { Contexte } from '../contexte';
+import { jourDe } from '../dates';
 import { champInvalide, ErreurApi, introuvable } from '../erreurs';
 import type { Prisma } from '../generated/prisma/client';
 import { adresseMedia, identifiantMedia } from '../medias';
@@ -110,12 +111,30 @@ async function remplacerVariantes(tx: Tx, p: ProduitLu, voulues: NonNullable<Mod
   return changements;
 }
 
+/** Ces gestes se font hors de la fiche, ou ne touchent pas au prix : ils ne demandent rien à une ancienne promo. */
+const GESTES = ['statut', 'variantes', 'categorieId'];
+
+/**
+ * Le prix promo après ce changement, avec un dernier jour valable.
+ * Une promo déjà finie s'efface quand la fiche change : corriger un nom ne la fait pas revenir, et ne demande pas de date.
+ */
+function promoVoulue(p: ProduitLu, m: ModifProduit, prix: number, maintenant: Date): number | null {
+  const corrigee = Object.entries(m).some(([cle, v]) => v !== undefined && !GESTES.includes(cle));
+  const finie = p.promoFin !== null && p.promoFin < maintenant;
+  if (corrigee && finie && m.prixPromo === undefined && m.promoFin === undefined) return null;
+  const prixPromo = m.prixPromo === undefined ? p.prixPromo : m.prixPromo;
+  if (prixPromo === null) return null;
+  if (prixPromo >= prix) throw champInvalide('prixPromo', PROMO_TROP_CHERE);
+  const erreur = corrigee && erreurFin(m.promoFin === undefined ? p.promoFin && jourDe(p.promoFin) : m.promoFin, jourDe(maintenant));
+  if (erreur) throw champInvalide('promoFin', erreur);
+  return prixPromo;
+}
+
 async function appliquer(ctx: Contexte, tx: Tx, p: ProduitLu, m: ModifProduit): Promise<ProduitLu> {
   const { medias, variantes, lies, promoFin, statut, categorieId, ...simples } = m;
   if (categorieId && !(await tx.category.findUnique({ where: { id: categorieId } }))) throw champInvalide('categorieId', 'Cette catégorie n’existe plus. Choisissez-en une autre.');
-  const prix = m.prix ?? p.prix;
-  const prixPromo = m.prixPromo === undefined ? p.prixPromo : m.prixPromo;
-  if (prixPromo !== null && prixPromo >= prix) throw champInvalide('prixPromo', PROMO_TROP_CHERE);
+  const maintenant = ctx.maintenant();
+  const prixPromo = promoVoulue(p, m, m.prix ?? p.prix, maintenant);
 
   if (medias) await remplacerMedias(ctx, tx, p, medias);
   const changements = variantes ? await remplacerVariantes(tx, p, variantes) : [];
@@ -124,14 +143,13 @@ async function appliquer(ctx: Contexte, tx: Tx, p: ProduitLu, m: ModifProduit): 
     await tx.productLink.deleteMany({ where: { sourceId: p.id } });
     await tx.productLink.createMany({ data: [...new Set(lies)].filter((id) => presents.some((x) => x.id === id)).map((cibleId, ordre) => ({ sourceId: p.id, cibleId, ordre })) });
   }
-  const maintenant = ctx.maintenant();
   const apres = await tx.product.update({
     where: { id: p.id }, include: AVEC,
     data: {
       ...simples, categorieId,
       ...(promoFin !== undefined && { promoFin: promoFin && finDeJournee(promoFin) }),
       // Sans prix promo, il n'y a plus de dates de promo.
-      ...(prixPromo === null && { promoDebut: null, promoFin: null }),
+      ...(prixPromo === null && { prixPromo: null, promoDebut: null, promoFin: null }),
       ...(statut && { statut, archiveLe: null, ...(statut === 'EN_LIGNE' && { publieLe: p.publieLe ?? maintenant }) }),
     },
   });
@@ -184,11 +202,13 @@ export async function dupliquerProduit(ctx: Contexte, id: string): Promise<Produ
   const copie = await sansDoublon(() => ctx.base.$transaction(async (tx) => {
     const p = await lire(tx, id);
     const nom = `${p.nom.slice(0, 72)} (copie)`;
+    // Une copie est un nouvel article : elle ne reprend pas une promo finie ou sans date.
+    const promo = p.promoFin && p.promoFin >= ctx.maintenant() ? { prixPromo: p.prixPromo, promoDebut: p.promoDebut, promoFin: p.promoFin } : {};
     return tx.product.create({
       include: AVEC,
       data: {
-        nom, slug: await slugProduit(tx, nom), description: p.description, matiere: p.matiere, categorieId: p.categorieId, prix: p.prix, prixPromo: p.prixPromo,
-        promoDebut: p.promoDebut, promoFin: p.promoFin, misEnAvant: p.misEnAvant, creeLe: ctx.maintenant(),
+        nom, slug: await slugProduit(tx, nom), description: p.description, matiere: p.matiere, categorieId: p.categorieId, prix: p.prix,
+        ...promo, misEnAvant: p.misEnAvant, creeLe: ctx.maintenant(),
         medias: { create: p.medias.map(({ type, cloudinaryId, alt, ordre }) => ({ type, cloudinaryId, alt, ordre })) },
         variantes: { create: p.variantes.map(({ taille, couleur, codeCouleur, ordre }) => ({ taille, couleur, codeCouleur, ordre, stock: 0 })) },
         lies: { create: p.lies.map(({ cibleId, ordre }) => ({ cibleId, ordre })) },
@@ -200,6 +220,8 @@ export async function dupliquerProduit(ctx: Contexte, id: string): Promise<Produ
 
 /** Tous les articles choisis changent, ou aucun. */
 export async function mettreEnPromo(ctx: Contexte, promo: Promo): Promise<ProduitAdmin[]> {
+  const erreur = erreurFin(promo.fin, jourDe(ctx.maintenant()));
+  if (erreur) throw champInvalide('fin', erreur);
   const ids = [...new Set(promo.produits)];
   return ctx.base.$transaction(async (tx) => {
     const lus = await tx.product.findMany({ where: { id: { in: ids } } });
@@ -209,7 +231,7 @@ export async function mettreEnPromo(ctx: Contexte, promo: Promo): Promise<Produi
       if (prixPromo < 1 || prixPromo >= p.prix) {
         throw new ErreurApi(400, 'CHAMPS_INVALIDES', PROMO_TROP_CHERE, { champs: { ['prixPromo' in promo ? 'prixPromo' : 'pourcentage']: `Ne convient pas pour ${p.nom}.` } });
       }
-      await tx.product.update({ where: { id: p.id }, data: { prixPromo, promoDebut: null, promoFin: promo.fin ? finDeJournee(promo.fin) : null } });
+      await tx.product.update({ where: { id: p.id }, data: { prixPromo, promoDebut: null, promoFin: finDeJournee(promo.fin) } });
     }
     const changes = await tx.product.findMany({ where: { id: { in: ids } }, include: AVEC });
     return ids.map((id) => versAdmin(ctx, changes.find((p) => p.id === id)!));

@@ -1,7 +1,7 @@
 import type { AccueilAdmin, CategorieAdmin, ProduitAdmin, ReglagesAdmin } from '@gnagnista/shared';
 import type { BrowserContext, Page } from '@playwright/test';
 import { VENDEUSE } from './acces';
-import { ajouter, commandeDirecte, commanderWhatsApp, type EspaceVendeuse, expect as attendu, ouvrirPanier, PHOTOS, surveiller, test, tiroir, unique } from './outils';
+import { ajouter, commandeDirecte, commanderWhatsApp, enBase, type EspaceVendeuse, expect as attendu, ouvrirPanier, PHOTOS, surveiller, test, tiroir, unique } from './outils';
 
 /** « Tout changement fait par Gnagna apparaît tout de suite. » La page ouverte chez la cliente n'est jamais touchée : elle doit suivre seule. */
 const MAX = 20_000;
@@ -220,6 +220,30 @@ test('tailles, stock et promos', async ({ context, vendeuse, problemes }) => {
       apres: (c) => expect(carte(c, arret.nom)).toHaveCount(0),
     },
   ]);
+});
+
+test('fin d’une promo : les pages ouvertes et le panier retrouvent l’ancien prix tout seuls', async ({ context, page, vendeuse, problemes }) => {
+  const p = await vendeuse.article({ nom: unique('Promo finissante'), prix: 20000, prixPromo: 15000, promoFin: jourDans(0) });
+  const enPromo = (c: Page) => c.getByRole('list', { name: 'Articles en promo' }).getByRole('link', { name: new RegExp(p.nom) });
+  await ajouter(page, p);
+  await ouvrirPanier(page);
+  await expect(tiroir(page)).toContainText('15 000 FCFA');
+  const ouvrir = async (adresse: string) => { const c = await context.newPage(); surveiller(c, problemes); await c.goto(adresse); return c; };
+  const [accueil, promos, detail] = [await ouvrir('/'), await ouvrir(`/promos?q=${encodeURIComponent(p.nom)}`), await ouvrir(fiche(p))];
+  await expect(enPromo(accueil)).toHaveCount(1);
+  await expect(carte(promos, p.nom)).toHaveCount(1);
+  await expect(article(detail)).toContainText('15 000 FCFA');
+  // Minuit arrive dans deux secondes. Personne ne touche à rien : une autre visiteuse lit la boutique, comme d'habitude.
+  await enBase(`UPDATE products SET promo_fin = '${new Date(Date.now() + 2000).toISOString().slice(0, -1)}' WHERE id = '${p.id}'`);
+  await vendeuse.page.request.get(`/api/products/${p.slug}`);
+  // Chaque page redemande quand elle est regardée.
+  for (const [c, vu] of [[accueil, () => expect(enPromo(accueil)).toHaveCount(0)], [promos, () => expect(carte(promos, p.nom)).toHaveCount(0)], [detail, () => expect(article(detail)).toContainText('20 000 FCFA')]] as [Page, () => Promise<void>][]) { await c.bringToFront(); await vu(); }
+  await expect(article(detail)).not.toContainText('15 000 FCFA');
+  await expect(h1(detail)).toHaveText(p.nom);
+  // Dans le panier déjà ouvert, elle le lit avant de commander.
+  await page.bringToFront();
+  await expect(tiroir(page)).toContainText('Un prix a changé.');
+  await expect(tiroir(page)).toContainText('Nouveau prix : 20 000 FCFA, au lieu de 15 000 FCFA');
 });
 
 test('catégories, avis et page À propos', async ({ context, vendeuse, problemes }) => {

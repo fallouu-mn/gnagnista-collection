@@ -1,5 +1,5 @@
 import {
-  type Alerte, avisPubliable, bornesVentes, type CategorieAdmin, compterVentes, ConnexionSchema, detailTaille, finDeJournee, type ModifProduit, NouveauProduitSchema, PASSAGES,
+  type Alerte, avisPubliable, bornesVentes, type CategorieAdmin, compterVentes, ConnexionSchema, detailTaille, erreurFin, finDeJournee, type ModifProduit, NouveauProduitSchema, PASSAGES,
   prixActif, prixReduit, type ProduitAdmin, promoActive, REGLAGES_PROTEGES, STATUTS_TERMINES, STATUTS_VENDUS, type VisiteuseDetail,
 } from '@gnagnista/shared';
 import type { ApiAdmin } from '../admin';
@@ -38,9 +38,22 @@ function slugLibre(nom: string, pris: string[]): string {
 /** Un identifiant qui commence par « / » ou « blob: » est une adresse ; sinon, une image Cloudinary. */
 const adresse = (id: string) => (/^(\/|blob:|data:)/.test(id) ? id : `https://res.cloudinary.com/demo/image/upload/${id}`);
 
+const promoFinie = (p: ProduitAdmin) => !!p.promoFin && Date.parse(p.promoFin) < Date.now();
+
+/** Comme le serveur : la date est demandée quand la fiche change, pas pour un geste rapide. */
+function verifierPromo(p: ProduitAdmin, m: ModifProduit): void {
+  const corrigee = Object.entries(m).some(([cle, v]) => v !== undefined && !['statut', 'variantes', 'categorieId'].includes(cle));
+  if (!corrigee) return;
+  if (m.prixPromo === undefined && m.promoFin === undefined && promoFinie(p)) p.prixPromo = null;
+  const prixPromo = m.prixPromo === undefined ? p.prixPromo : m.prixPromo;
+  const erreur = prixPromo !== null && erreurFin(m.promoFin === undefined ? p.promoFin?.slice(0, 10) : m.promoFin);
+  if (erreur) throw refus(erreur, { promoFin: erreur });
+}
+
 function appliquer(e: Readonly<Etat>, p: ProduitAdmin, m: ModifProduit): void {
   const { medias, variantes, promoFin, statut, ...simples } = m;
   if (m.categorieId) trouver(e.categories, m.categorieId, 'Cette catégorie n’existe plus.');
+  verifierPromo(p, m);
   Object.assign(p, Object.fromEntries(Object.entries(simples).filter(([, v]) => v !== undefined)));
   if (p.prixPromo !== null && p.prixPromo >= p.prix) throw refus('Vérifiez les champs signalés.', { prixPromo: 'Le prix promo doit être plus bas que le prix normal.' });
   if (promoFin !== undefined) p.promoFin = promoFin && finDeJournee(promoFin).toISOString();
@@ -145,6 +158,7 @@ export const adminExemple: ApiAdmin = {
     const copie: ProduitAdmin = {
       ...structuredClone(p), id: nouvelId(), nom, slug: slugLibre(nom, e.produits.map((x) => x.slug)), statut: 'BROUILLON', archiveLe: null, publieLe: null,
       variantes: p.variantes.map((v) => ({ ...v, id: nouvelId(), stock: 0 })),
+      ...((!p.promoFin || promoFinie(p)) && { prixPromo: null, promoDebut: null, promoFin: null }),
     };
     e.produits.unshift(copie);
     return copie;
@@ -176,11 +190,13 @@ export const adminExemple: ApiAdmin = {
     if (v) v.stock += 1;
   }),
   mettreEnPromo: (promo) => changer((e) => promo.produits.map((id) => {
+    const erreur = erreurFin(promo.fin);
+    if (erreur) throw refus(erreur, { fin: erreur });
     const p = produitDe(e, id);
     p.prixPromo = 'prixPromo' in promo ? promo.prixPromo : prixReduit(p.prix, promo.pourcentage);
     if (p.prixPromo >= p.prix) throw refus('Le prix promo doit être plus bas que le prix normal.', { prixPromo: `Trop élevé pour ${p.nom}.` });
     p.promoDebut = null;
-    p.promoFin = promo.fin ? finDeJournee(promo.fin).toISOString() : null;
+    p.promoFin = finDeJournee(promo.fin).toISOString();
     return p;
   })),
 

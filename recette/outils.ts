@@ -46,7 +46,9 @@ export class EspaceVendeuse {
     return (r.status() === 204 ? undefined : await r.json()) as T;
   }
 
+  /** Une promo a toujours un dernier jour : dans 4 jours si l'essai n'en dit rien. */
   async article({ stocks = { M: 5 }, categorieId, ...a }: Article): Promise<ProduitAdmin> {
+    if (a.prixPromo) a.promoFin ??= new Date(Date.now() + 4 * 86_400_000).toISOString().slice(0, 10);
     categorieId ??= (await this.api<{ categories: CategorieAdmin[] }>('GET', '/categories')).categories.find((c) => c.slug === 'robes')!.id;
     return this.api('POST', '/products', {
       ...a, categorieId, statut: 'EN_LIGNE', medias: [1, 2].map((n) => ({ type: 'PHOTO', cloudinaryId: `/photos/awa${n}.jpg`, alt: a.nom })),

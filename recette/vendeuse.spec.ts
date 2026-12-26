@@ -13,6 +13,7 @@ test('publier un produit depuis un téléphone : moins de 2 minutes, et la bouti
   await bouton('Robes').click();
   await v.getByLabel('Prix (FCFA)').fill('20000');
   await v.getByLabel('Prix promo').fill('15000');
+  await bouton('7 jours').click();
   await bouton('Continuer').click();
   for (const t of ['S', 'M']) await bouton(t).click();
   await v.getByLabel('Nombre de pièces, taille M').fill('4');

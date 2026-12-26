@@ -401,6 +401,13 @@ Le plus long, tous passages confondus : 15,1 s. Changer de page : moins de 3 s.
 - Une catégorie sans article dit « Bientôt », avec sa photo si elle en a une. Avant, la photo restait cachée.
 - Changer ou retirer la photo se voit seul sur l'accueil déjà ouvert.
 
+## Fin des promos et « Menu », 26 décembre 2026
+
+- L'onglet « Plus » de l'espace vendeuse s'appelle « Menu ». Son adresse ne change pas.
+- Le dernier jour d'une promo est obligatoire, dans la fiche et dans la page Promos, avec trois boutons rapides. Le serveur vérifie la même chose.
+- Le soir venu, l'article reste en ligne à son prix normal et quitte la page Promos et « En promo ». Les pages ouvertes et le panier suivent seuls : essayé dans la recette, avec le vrai serveur.
+- Trouvé en chemin : si le réseau coupait pendant l'envoi d'une nouvelle date, l'écran pouvait la croire enregistrée. Corrigé.
+
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock

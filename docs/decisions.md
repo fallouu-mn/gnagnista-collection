@@ -131,6 +131,15 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Session finie pendant une saisie** : l'écran reste derrière la page de connexion, et la saisie est là au retour.
 - **Pas de WebSocket** : une demande toutes les 15 secondes suffit, et une connexion ouverte par cliente pèserait plus lourd sur l'offre gratuite.
 
+## Fin d'une promo, décidé le 26 décembre 2026
+
+- **Le dernier jour est obligatoire.** Une seule règle, `erreurFin` dans `packages/shared/src/promos.ts` : le formulaire et le serveur l'appliquent, chacun avec son horloge. Les messages sont les mêmes.
+- **Aujourd'hui compte** dans les boutons rapides : « 3 jours » donnés le 24 finissent le 26 à 23 h 59.
+- **Ancienne promo sans date** : elle continue. La date est demandée quand la fiche change. Masquer, vendre, corriger le stock ou ranger dans une autre catégorie ne la demandent pas.
+- **Promo finie** : elle n'est plus dans la fiche. Corriger l'article l'efface sans rien demander.
+- **Copier un article** ne reprend qu'une promo encore en cours.
+- **« Annuler »** sur une ancienne promo sans date rouvre l'écran avec son prix : il ne manque que la date.
+
 ## Photo d'une catégorie, décidé le 26 décembre 2026
 
 - Dans la section noire de l'accueil, une seule photo par catégorie : celle choisie par Gnagna, jamais celle d'un article. Le serveur n'en envoie pas d'autre. **Autre choix que la maquette**, qui montre jusqu'à trois photos d'articles.

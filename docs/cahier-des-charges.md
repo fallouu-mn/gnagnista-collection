@@ -394,7 +394,7 @@ L’espace vendeuse existe dans [la maquette](https://claude.ai/artifact/DEKvGPD
 | Connexion | Se connecter avec son e-mail et son mot de passe. Aucune inscription publique. La page dit aux clientes qu’elles n’ont pas besoin de compte. |
 | Tableau de bord | Voir le total vendu aujourd’hui, les nouvelles commandes, les stocks à 2 pièces ou moins et les promos actives. |
 | Produits | Ajouter, modifier, dupliquer, publier, masquer ou supprimer. Un produit supprimé reste 30 jours dans une corbeille. |
-| Promos | Mettre un ou plusieurs produits en promo, avec une date de fin facultative. |
+| Promos | Mettre un ou plusieurs produits en promo, avec un dernier jour obligatoire. |
 | Commandes | Retrouver une commande par sa référence ou le prénom, voir le quartier, changer son statut. Une fois la commande livrée ou annulée, effacer pour toujours les informations de la cliente : prénom, téléphone, quartier et lien avec sa visite. |
 | Ventes | Aujourd’hui, 7 jours, ce mois ou le mois précédent : total en FCFA, nombre de commandes et de pièces, articles les plus vendus, part de Wave, d’Orange Money et du reste. Seules les commandes confirmées ou livrées comptent, à la date de confirmation, sans la livraison. Les ventes hors du site sont montrées à part dans le total. |
 | Catégories | Créer, renommer, ordonner, supprimer, ajouter une image. Si elle contient des produits, la vendeuse choisit où les ranger. |
@@ -483,7 +483,9 @@ Chaque visiteuse a une fiche avec ses actions dans l’ordre. Elle reste anonyme
 ### Règles des promos
 
 - Le prix promo est toujours inférieur au prix normal ; le site calcule le pourcentage.
-- Une promo dont la date est passée s’arrête seule.
+- Le dernier jour de la promo est obligatoire : « 3 jours », « 7 jours », « Fin du mois » ou une autre date, aujourd’hui ou plus tard. Il compte jusqu’à 23 h 59, heure de Dakar.
+- Une promo dont la date est passée s’arrête seule. L’article reste en ligne à son prix normal, et quitte les promos. Une cliente qui l’a dans son panier lit le nouveau prix avant de commander.
+- Sans prix promo, la date s’efface.
 - Les produits en promo remontent sur l’accueil et en tête du catalogue.
 - Un produit supprimé va 30 jours à la corbeille, puis s’efface. Les commandes gardent son nom, sa taille et son prix.
 

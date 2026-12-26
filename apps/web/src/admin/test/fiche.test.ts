@@ -65,6 +65,16 @@ describe('modification', () => {
     expect(versModif({ ...f, prixPromo: '' }, rouge)).toEqual({ prixPromo: null, promoFin: null });
     expect(versModif({ ...f, photos: [...f.photos].reverse() }, rouge).medias!.map((m) => m.cloudinaryId)).toEqual(['/photos/rouge2.jpg', '/photos/rouge1.jpg']);
   });
+  it('oublie une promo finie, et garde le brouillon qui parle d’elle', () => {
+    const apres = new Date(Date.parse(rouge.promoFin!) + 1);
+    expect(depuisProduit(rouge, apres)).toMatchObject({ prix: '25000', prixPromo: '', promoFin: '' });
+    expect(depuisProduit(rouge, new Date(rouge.promoFin!))).toMatchObject({ prixPromo: '20000', promoFin: rouge.promoFin!.slice(0, 10) });
+  });
+  it('une date de promo sans réponse n’est pas crue arrivée', () => {
+    const m = versModif({ ...depuisProduit(rouge), promoFin: '2090-01-05' }, rouge);
+    expect(m).toEqual({ promoFin: '2090-01-05' });
+    expect([modifArrivee(m, rouge, rouge), modifArrivee(m, rouge, { ...rouge, promoFin: '2090-01-05T23:59:59.999Z' })]).toEqual([false, true]);
+  });
   it('sait si un envoi sans réponse est arrivé', () => {
     const m = versModif(changerTaille(depuisProduit(rouge), 'M', 7), rouge);
     const apres = { ...rouge, variantes: rouge.variantes.map((v) => (v.taille === 'M' ? { ...v, stock: 7 } : v)) };
@@ -81,9 +91,12 @@ describe('erreurs', () => {
     expect(erreursDe(ficheVide('c'), 'tailles')).toEqual({ tailles: 'Choisissez au moins une taille.' });
     expect(erreursDe(ficheVide('c'), 'tailles', { complet: false })).toEqual({});
   });
-  it('refuse une promo trop chère ou déjà finie', () => {
+  it('refuse une promo trop chère, sans dernier jour ou déjà finie', () => {
     expect(erreursDe({ ...pleine, prixPromo: '15000' }, 'infos').prixPromo).toMatch(/plus bas/);
-    expect(erreursDe({ ...pleine, prixPromo: '9000', promoFin: '2026-12-23' }, 'infos', options)).toEqual({ promoFin: 'Choisissez une date à venir.' });
+    expect(erreursDe({ ...pleine, prixPromo: '9000' }, 'infos', options)).toEqual({ promoFin: 'Choisissez le dernier jour de la promo.' });
+    // Dit en même temps que le reste, pas une fois le reste corrigé.
+    expect(erreursDe({ ...pleine, nom: '', prixPromo: '9000' }, 'infos', options)).toEqual({ nom: 'Donnez un nom à l’article.', promoFin: 'Choisissez le dernier jour de la promo.' });
+    expect(erreursDe({ ...pleine, prixPromo: '9000', promoFin: '2026-12-23' }, 'infos', options)).toEqual({ promoFin: 'Choisissez aujourd’hui ou une date à venir.' });
     expect(erreursDe({ ...pleine, prixPromo: '9000', promoFin: '2026-12-24' }, 'infos', options)).toEqual({});
   });
   it('demande un nom pour chaque couleur', () => {

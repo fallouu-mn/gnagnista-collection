@@ -14,6 +14,7 @@ test('met deux articles en promo avec une date de fin, puis annule', async ({ pa
   await page.getByRole('button', { name: 'Mettre en promo' }).click();
   await expect(page.getByText('Choisissez une réduction entre 1 et 90 %.')).toBeVisible();
   await expect(page.getByText('Choisissez au moins un article.')).toBeVisible();
+  await expect(page.getByText('Choisissez le dernier jour de la promo.')).toBeVisible();
   await expect(page.getByText('Choisissez une réduction entre 1 et 90 %.')).toBeInViewport({ ratio: 1 });
 
   await page.getByRole('button', { name: '−30 %' }).click();
@@ -52,8 +53,15 @@ test('prolonge une promo, puis l’arrête', async ({ page }) => {
   await capture(page, '04-prolonger');
   await page.getByLabel('Dernier jour').fill('');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('Choisissez le dernier jour de la promo.')).toBeVisible();
+  await page.getByLabel('Dernier jour').fill(jourDans(-1));
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('Choisissez aujourd’hui ou une date à venir.')).toBeVisible();
+  await expect(page.getByLabel('Prix promo (FCFA)')).toHaveValue('19000');
+  await page.getByRole('button', { name: '7 jours' }).click();
+  await expect(page.getByLabel('Dernier jour')).toHaveValue(jourDans(6));
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
   await toastDit(page, 'Ensemble Sira rouge : 19 000 FCFA');
-  await expect(ligne(page, 'Ensemble Sira rouge')).toContainText('Sans date de fin');
 
   await ligne(page, 'Ensemble Sira rouge').click();
   await page.getByRole('button', { name: 'Arrêter la promo' }).click();
@@ -67,4 +75,20 @@ test('l’alerte d’une promo bientôt finie ouvre la promo à prolonger', asyn
   await ouvrir(page, '/admin/alertes', (e) => { e.produits[0]!.promoFin = new Date(Date.now() + 3_600_000).toISOString(); });
   await page.getByRole('link', { name: /Promo bientôt finie : Ensemble Sira rouge/ }).click();
   await titre(page, 'Modifier la promo');
+});
+
+test('une ancienne promo sans date : elle continue, et « Annuler » demande son dernier jour', async ({ page }) => {
+  await ouvrir(page, '/admin/promos', (e) => { e.produits[0]!.promoFin = null; });
+  await expect(ligne(page, 'Ensemble Sira rouge')).toContainText('Sans date de fin');
+  await ligne(page, 'Ensemble Sira rouge').click();
+  await page.getByRole('button', { name: 'Arrêter la promo' }).click();
+  await toastDit(page, 'Le prix revient à 25 000 FCFA');
+  await annuler(page);
+  // L'ancien prix est déjà écrit : il ne manque que la date.
+  await expect(page.getByLabel('Prix promo (FCFA)')).toHaveValue('20000');
+  await expect(page.getByText('Choisissez le dernier jour de la promo.')).toBeVisible();
+  await page.getByRole('button', { name: '3 jours' }).click();
+  await page.getByRole('button', { name: 'Mettre 1 article en promo' }).click();
+  await toastDit(page, 'Ensemble Sira rouge : 20 000 FCFA');
+  await expect(ligne(page, 'Ensemble Sira rouge')).toContainText('Jusqu’au');
 });

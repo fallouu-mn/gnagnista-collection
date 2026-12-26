@@ -6,6 +6,7 @@ const bouton = (page: Page, nom: string | RegExp) => page.getByRole('main').getB
 const photos = (page: Page) => page.getByRole('group', { name: /^Photo \d/ });
 const choisirPhotos = (page: Page, fichiers = PHOTOS) => page.locator('input[type=file]').setInputFiles(fichiers);
 const envoyees = (page: Page) => expect(page.getByRole('progressbar')).toHaveCount(0);
+const jourDans = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 const produitGarde = (page: Page, nom: string) => page.evaluate((n) => JSON.parse(localStorage.getItem('gc-exemple')!).produits.find((p: { nom: string }) => p.nom === n), nom);
 
 test('ajoute un produit complet en 15 touchers au plus', async ({ page }) => {
@@ -33,6 +34,7 @@ test('ajoute un produit complet en 15 touchers au plus', async ({ page }) => {
   await ecrire('Prix (FCFA)', '20000');
   await ecrire('Prix promo', '15000');
   await expect(page.getByText('La cliente verra −25 %')).toBeVisible();
+  await bouton(page, '7 jours').click();
   await verifierEcran(page);
   await capture(page, '03-infos');
   await bouton(page, 'Continuer').click();
@@ -49,7 +51,7 @@ test('ajoute un produit complet en 15 touchers au plus', async ({ page }) => {
   expect(touchers).toBeLessThanOrEqual(15);
   await expect(page.getByRole('main').getByRole('link', { name: /FCFA/ }).first()).toContainText('Robe Coumba');
   const p = await produitGarde(page, 'Robe Coumba');
-  expect(p).toMatchObject({ statut: 'EN_LIGNE', prix: 20000, prixPromo: 15000, categorieId: 'cat-robes' });
+  expect(p).toMatchObject({ statut: 'EN_LIGNE', prix: 20000, prixPromo: 15000, promoFin: `${jourDans(6)}T23:59:59.999Z`, categorieId: 'cat-robes' });
   expect(p.variantes.map((v: { taille: string; stock: number }) => [v.taille, v.stock])).toEqual([['S', 1], ['M', 4], ['L', 1]]);
   expect(p.medias).toHaveLength(3);
 });
@@ -74,6 +76,72 @@ test('chaque étape dit ce qui manque', async ({ page }) => {
   await bouton(page, 'Continuer').click();
   await bouton(page, 'Publier').click();
   await expect(page.getByText('Choisissez au moins une taille.')).toBeVisible();
+});
+
+const dernierJour = (page: Page) => page.getByLabel('Dernier jour de la promo');
+
+test('un prix promo demande son dernier jour, sans rien perdre de la saisie', async ({ page }) => {
+  await ouvrir(page, '/admin/produits/nouveau');
+  await choisirPhotos(page, PHOTOS.slice(0, 1));
+  await bouton(page, 'Continuer').click();
+  await expect(dernierJour(page)).toHaveCount(0);
+  await page.getByLabel('Nom', { exact: true }).fill('Robe Coumba');
+  await page.getByLabel('Prix (FCFA)').fill('20000');
+  await page.getByLabel('Prix promo').fill('15000');
+  await expect(dernierJour(page)).toBeVisible();
+  await expect(page.getByText('La promo s’arrête ce jour-là à minuit. L’ancien prix revient tout seul.')).toBeVisible();
+  await page.getByLabel('Description').fill('Tissu léger');
+
+  await bouton(page, 'Continuer').click();
+  await expect(page.getByText('Choisissez le dernier jour de la promo.')).toBeInViewport({ ratio: 1 });
+  await verifierEcran(page);
+  await capture(page, '03-promo-sans-date');
+  await dernierJour(page).fill(jourDans(-1));
+  await bouton(page, 'Continuer').click();
+  await expect(page.getByText('Choisissez aujourd’hui ou une date à venir.')).toBeVisible();
+  for (const [champ, valeur] of [['Prix (FCFA)', '20000'], ['Prix promo', '15000'], ['Description', 'Tissu léger'], ['Dernier jour de la promo', jourDans(-1)]] as const) await expect(page.getByLabel(champ)).toHaveValue(valeur);
+
+  for (const [nom, jour] of [['3 jours', jourDans(2)], ['7 jours', jourDans(6)], ['Fin du mois', new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 0)).toISOString().slice(0, 10)]] as const) {
+    await bouton(page, nom).click();
+    await expect(dernierJour(page)).toHaveValue(jour);
+    await expect(bouton(page, nom)).toHaveAttribute('aria-pressed', 'true');
+  }
+  // Sans prix promo, plus de date : elle ne revient pas toute seule avec un autre prix.
+  await page.getByLabel('Prix promo').fill('');
+  await expect(dernierJour(page)).toHaveCount(0);
+  await page.getByLabel('Prix promo').fill('16000');
+  await expect(dernierJour(page)).toHaveValue('');
+  await dernierJour(page).fill(jourDans(0));
+  await bouton(page, 'Continuer').click();
+  await expect(page.getByRole('button', { name: 'Publier' })).toBeVisible();
+});
+
+test('une ancienne promo sans date continue ; sa date est demandée quand l’article change', async ({ page }) => {
+  await ouvrir(page, '/admin/produits/ex-rouge', (e) => { e.produits[0]!.promoFin = null; });
+  // Masquer puis remettre en ligne ne demande rien.
+  await page.getByRole('button', { name: 'Masquer de la boutique' }).click();
+  await toastDit(page, 'n’est plus en ligne');
+  expect(await produitGarde(page, 'Ensemble Sira rouge')).toMatchObject({ statut: 'MASQUE', prixPromo: 20000, promoFin: null });
+  await page.goto('/admin/produits/ex-rouge/modifier?etape=photos');
+  await bouton(page, 'Infos').click();
+  await page.getByLabel('Nom', { exact: true }).fill('Ensemble Sira rubis');
+  await bouton(page, 'Enregistrer').click();
+  await expect(page.getByText('Choisissez le dernier jour de la promo.')).toBeVisible();
+  await expect(page.getByLabel('Nom', { exact: true })).toHaveValue('Ensemble Sira rubis');
+  await bouton(page, '3 jours').click();
+  await bouton(page, 'Enregistrer').click();
+  await toastDit(page, 'Ensemble Sira rubis est à jour');
+  expect(await produitGarde(page, 'Ensemble Sira rubis')).toMatchObject({ prixPromo: 20000, promoFin: `${jourDans(2)}T23:59:59.999Z` });
+});
+
+test('une promo finie ne gêne plus : la fiche montre le prix normal', async ({ page }) => {
+  await ouvrir(page, '/admin/produits/ex-rouge/modifier?etape=infos', (e) => { e.produits[0]!.promoFin = new Date(Date.now() - 1000).toISOString(); });
+  await expect(page.getByLabel('Prix (FCFA)')).toHaveValue('25000');
+  await expect(page.getByLabel('Prix promo')).toHaveValue('');
+  await page.getByLabel('Nom', { exact: true }).fill('Ensemble Sira rubis');
+  await bouton(page, 'Enregistrer').click();
+  await toastDit(page, 'Ensemble Sira rubis est à jour');
+  expect(await produitGarde(page, 'Ensemble Sira rubis')).toMatchObject({ prix: 25000, prixPromo: null, promoFin: null });
 });
 
 test('une photo qui finit de partir n’efface pas les messages d’erreur', async ({ page, context }) => {
