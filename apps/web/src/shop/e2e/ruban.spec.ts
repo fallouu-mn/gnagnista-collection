@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { avecEtat, expect, menu, sansDebordement, test } from './outils';
 
 const decalage = 'svg:has(#satin-ruban) > path';
@@ -80,3 +81,53 @@ test('pendant le passage à une autre page, les mots de la bande restent à leur
   const places = await mots.evaluateAll((l) => new Set(l.map((m) => Math.round(m.getBoundingClientRect().left / 10))).size);
   expect(places).toBeGreaterThan(8);
 });
+
+/** Les textes que le ruban touche. Une section à fond plein le cache : seuls comptent les textes posés sur le même fond que lui. */
+const textesTouches = (page: Page) => page.locator(decalage).evaluate((element) => {
+  const trace = element as SVGPathElement;
+  const { left, top } = trace.ownerSVGElement!.getBoundingClientRect();
+  const marge = parseFloat(trace.getAttribute('stroke-width')!) / 2 + 3;
+  const points: [number, number][] = [];
+  for (let d = 0; d <= trace.getTotalLength(); d += 2) { const p = trace.getPointAtLength(d); points.push([p.x + left, p.y + top]); }
+  const cache = (e: Element | null): boolean => !!e && e !== trace.ownerSVGElement!.parentElement && (getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' || cache(e.parentElement));
+  const touches: string[] = [];
+  const textes = document.createTreeWalker(trace.ownerSVGElement!.parentElement!, NodeFilter.SHOW_TEXT);
+  let vus = 0;
+  while (textes.nextNode()) {
+    const n = textes.currentNode;
+    if (!n.textContent!.trim() || n.parentElement!.closest('svg, [data-bande], .sr-only') || cache(n.parentElement)) continue;
+    vus++;
+    const mots = document.createRange();
+    mots.selectNodeContents(n);
+    if ([...mots.getClientRects()].some((r) => r.width > 1 && points.some(([x, y]) => x > r.left - marge && x < r.right + marge && y > r.top - marge && y < r.bottom + marge))) touches.push(n.textContent!.trim());
+  }
+  return { vus, touches };
+});
+
+for (const largeur of [360, 390, 414, 485, 768]) for (const [cas, changer] of [['avec des articles', () => {}], ['boutique vide', (e) => { e.produits = []; e.reglages.accueil.aDeux.duos = []; }]] as [string, Parameters<typeof avecEtat>[1]][]) {
+  test(`le ruban ne touche aucun texte à ${largeur} px, ${cas}`, async ({ page }, essai) => {
+    // Cinq largeurs déjà : une fois suffit, pas une par taille d'écran.
+    test.skip(essai.project.name.includes('820') || essai.project.name.includes('1280'));
+    await page.setViewportSize({ width: largeur, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await avecEtat(page, changer);
+    await page.goto('/');
+    await expect(page.locator('[data-noue]')).toHaveCount(1);
+    await page.evaluate(() => document.fonts.ready);
+    // Le tracé est refait quand une photo ou la police arrive.
+    await expect.poll(async () => (await textesTouches(page)).touches).toEqual([]);
+    await page.waitForTimeout(600);
+    const { vus, touches } = await textesTouches(page);
+    expect(touches).toEqual([]);
+    expect(vus).toBeGreaterThan(8);
+    // Il tourne entre la dernière étape et le message, et finit derrière le nœud.
+    const { bas, haut, fin } = await page.locator(decalage).evaluate((element) => {
+      const t = element as SVGPathElement;
+      const p = t.getPointAtLength(t.getTotalLength());
+      return { bas: document.querySelector('[data-ruban=liste]')!.getBoundingClientRect().bottom, haut: document.querySelector('[data-ruban=fin]')!.getBoundingClientRect().top, fin: p.y + t.ownerSVGElement!.getBoundingClientRect().top };
+    });
+    expect(haut - bas).toBeGreaterThanOrEqual(80);
+    expect(Math.abs(fin - haut)).toBeLessThan(12);
+    await sansDebordement(page);
+  });
+}

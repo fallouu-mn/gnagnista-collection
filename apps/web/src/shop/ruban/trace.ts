@@ -2,8 +2,8 @@
 export interface Reperes {
   largeur: number;
   telephone: boolean;
-  nouveautes: { haut: number; hauteur: number; /** Bord gauche de la grille. */ gauche: number };
-  etapes: { haut: number };
+  nouveautes: { haut: number; hauteur: number; /** Bord gauche de la grille. */ gauche: number; /** Bas du dernier article. */ bas: number };
+  etapes: { haut: number; /** Bas de la dernière étape. */ bas: number };
   noeud: { gauche: number; haut: number; largeur: number };
 }
 
@@ -11,10 +11,10 @@ export interface Reperes {
 export function tracer({ largeur: L, telephone, nouveautes: n, etapes, noeud }: Reperes): string {
   const xNoeud = noeud.gauche + noeud.largeur / 2;
   const yNoeud = noeud.haut;
-  const bord = telephone ? 3 : Math.max(14, n.gauche / 2);
-  const bas = n.haut + n.hauteur - (telephone ? 34 : 60);
-  // Une seule colonne : il descend le long du bord, pas sur le texte.
+  // Une seule colonne : il descend le long du bord et ne tourne que dans les espaces vides, jamais sur un texte ou un prix.
   const colonne = noeud.largeur > L * 0.6;
+  const bord = telephone ? 3 : colonne ? 12 : Math.max(14, n.gauche / 2);
+  const bas = n.haut + n.hauteur - (colonne ? 34 : 60);
   const droite = colonne ? L - (telephone ? 6 : 15) : noeud.gauche - L * 0.035;
   const y1 = n.haut;
   const y2 = etapes.haut;
@@ -23,14 +23,15 @@ export function tracer({ largeur: L, telephone, nouveautes: n, etapes, noeud }: 
     ? [`C ${L * 0.6} ${yNoeud - 30}, ${xNoeud - L * 0.1} ${yNoeud - 60}, ${xNoeud} ${yNoeud - 8}`]
     : [
       `C ${L * 0.6} ${y2 + 60}, ${droite} ${y2 - 10}, ${droite} ${y2 + 90}`,
-      `L ${droite} ${Math.max(y2 + 100, yNoeud - 130)}`,
-      `C ${droite} ${yNoeud - 60}, ${xNoeud + (colonne ? 90 : -90)} ${yNoeud - 90}, ${xNoeud} ${yNoeud - 8}`,
+      ...(colonne
+        ? [`L ${droite} ${etapes.bas}`, `C ${droite} ${etapes.bas + (yNoeud - etapes.bas) * 0.75}, ${xNoeud + L * 0.23} ${etapes.bas + 4}, ${xNoeud} ${yNoeud - 8}`]
+        : [`L ${droite} ${Math.max(y2 + 100, yNoeud - 130)}`, `C ${droite} ${yNoeud - 60}, ${xNoeud - 90} ${yNoeud - 90}, ${xNoeud} ${yNoeud - 8}`]),
     ];
   return [
     `M ${L * 1.04} ${y1 + 26}`,
     `C ${L * 0.7} ${y1 - 10}, ${L * 0.55} ${y1 + 74}, ${L * 0.3} ${y1 + 40}`,
-    `S ${bord} ${y1 + 24}, ${bord} ${y1 + 150}`,
-    `L ${bord} ${bas - 120}`,
+    `S ${bord} ${y1 + 24}, ${bord} ${y1 + (colonne ? 84 : 150)}`,
+    `L ${bord} ${colonne ? n.bas : bas - 120}`,
     `C ${bord} ${bas + 10}, ${L * 0.25} ${bas + 24}, ${L * 0.4} ${bas}`,
     `S ${L * 0.62} ${bas - 10}, ${L * 0.6} ${y1 + n.hauteur + 30}`,
     `L ${L * 0.6} ${y2 - 30}`,

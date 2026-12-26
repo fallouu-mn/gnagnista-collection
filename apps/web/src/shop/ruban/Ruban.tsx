@@ -27,12 +27,12 @@ export function Ruban() {
     const bouge = () => { image ||= requestAnimationFrame(dessiner); };
 
     const mesurer = () => {
-      const [nouveautes, grille, etapes, noeud] = ['debut', 'grille', 'etapes', 'fin'].map((r) => page.querySelector(`[data-ruban=${r}]`)?.getBoundingClientRect());
+      const [nouveautes, grille, articles, etapes, liste, noeud] = ['debut', 'grille', 'articles', 'etapes', 'liste', 'fin'].map((r) => page.querySelector(`[data-ruban=${r}]`)?.getBoundingClientRect());
       hauteurs = [];
       chemin.removeAttribute('d');
       page.removeAttribute('data-noue');
       // Les étapes attendent les réglages : pas de ruban sans elles.
-      if (!nouveautes || !grille || !etapes || !noeud) return;
+      if (!nouveautes || !grille || !articles || !etapes || !liste || !noeud) return;
       const o = page.getBoundingClientRect();
       const telephone = innerWidth <= 760;
       svg.setAttribute('viewBox', `0 0 ${o.width} ${o.height}`);
@@ -40,8 +40,8 @@ export function Ruban() {
       chemin.setAttribute('stroke-width', telephone ? '9' : '22');
       const trace = tracer({
         largeur: o.width, telephone,
-        nouveautes: { haut: nouveautes.top - o.top, hauteur: nouveautes.height, gauche: grille.left },
-        etapes: { haut: etapes.top - o.top },
+        nouveautes: { haut: nouveautes.top - o.top, hauteur: nouveautes.height, gauche: grille.left, bas: articles.bottom - o.top },
+        etapes: { haut: etapes.top - o.top, bas: liste.bottom - o.top },
         noeud: { gauche: noeud.left, haut: noeud.top - o.top, largeur: noeud.width },
       });
       chemin.setAttribute('d', trace);

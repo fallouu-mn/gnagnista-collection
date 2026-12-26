@@ -42,7 +42,7 @@ export function Nouveautes() {
   const produits = data?.produits.slice(0, NOMBRE);
   return (
     <section data-ruban="debut" className="relative py-[clamp(72px,10vw,150px)]">
-      <div className="page">
+      <div data-ruban="articles" className="page">
         {/* Le ruban se cale sur cette ligne : elle est là même sans article. */}
         <div data-ruban="grille" className="mb-10 flex flex-wrap items-end justify-between gap-5">
           <Titre lignes={['Vient d’arriver']} />

@@ -20,7 +20,7 @@ it('les hauteurs suivent le tracé à distance égale, sans jamais redescendre',
 });
 
 it('il finit juste au-dessus du message de commande', () => {
-  const chemin = tracer({ largeur: 390, telephone: true, nouveautes: { haut: 1200, hauteur: 1500, gauche: 18 }, etapes: { haut: 5000 }, noeud: { gauche: 18, haut: 5600, largeur: 354 } });
+  const chemin = tracer({ largeur: 390, telephone: true, nouveautes: { haut: 1200, hauteur: 1500, gauche: 18, bas: 2628 }, etapes: { haut: 5000, bas: 5508 }, noeud: { gauche: 18, haut: 5600, largeur: 354 } });
   expect(chemin).toMatch(/ 195 5592$/);
   expect(chemin).not.toMatch(/NaN|undefined/);
 });

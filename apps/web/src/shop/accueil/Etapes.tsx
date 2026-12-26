@@ -15,10 +15,11 @@ export function Etapes({ reglages }: { reglages: Reglages }) {
   ] as const;
   return (
     <section data-ruban="etapes" className="relative py-[clamp(72px,10vw,150px)]">
-      <div className="page grid items-center gap-x-[clamp(32px,7vw,110px)] gap-y-10 min-[861px]:grid-cols-[1.1fr_1fr]">
+      {/* Sur une colonne, le ruban tourne dans l’espace entre la dernière étape et le message. */}
+      <div className="page grid items-center gap-x-[clamp(32px,7vw,110px)] gap-y-[92px] min-[861px]:grid-cols-[1.1fr_1fr]">
         <div>
           <Titre lignes={['Choisissez,', 'écrivez-nous']} />
-          <ol className="mt-9">
+          <ol data-ruban="liste" className="mt-9">
             {etapes.map(([titre, texte], i) => (
               <li key={titre} className="grid grid-cols-[64px_1fr] py-[18px]">
                 <span aria-hidden="true" className="font-titre text-[46px] leading-none text-vif">{i + 1}</span>
