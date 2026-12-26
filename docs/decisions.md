@@ -135,7 +135,9 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 
 - **Le chemin** : le téléphone envoie droit à Cloudinary, en morceaux de 6 Mo signés par le serveur. Après une coupure, l'envoi reprend au dernier morceau arrivé. Le serveur ne voit jamais le fichier.
 - **La durée** : lue sur le téléphone, puis demandée à Cloudinary (`video/explicit` avec `media_metadata=true` : sans ce mot, la réponse n'a ni durée ni codec). Trop longue, la vidéo est effacée tout de suite.
-- **La version montrée** : 720p au plus, 30 images par seconde, H.264, 1 200 kbit/s au plus. Elle ne dépasse jamais 6 Mo pour 30 secondes : le poids est vérifié, et le débit baisse s'il le faut.
+- **La version montrée** : 720p au plus, 30 images par seconde, H.264, qualité 80, 1 400 kbit/s au plus. Elle ne dépasse jamais 6 Mo pour 30 secondes : le poids est vérifié, et le débit baisse par petits pas s'il le faut.
+- **Pourquoi `q_80`** : `br_` n'est qu'un plafond. Sans `q_`, monter le débit ne changeait presque rien (2,98 puis 3,15 Mo), et la dentelle restait lissée.
+- **Changer la qualité plus tard** : modifier un des nombres en haut de `services/videos.ts`. Un numéro calculé sur ces nombres est gardé dans `reglage` : la tâche de l'heure refait les vidéos dont le numéro est ancien, depuis le fichier d'origine gardé chez Cloudinary. L'ancienne version reste en ligne jusque-là, et rien n'est refait au-dessus de 70 % du quota.
 - **Une vidéo déjà légère** (H.264 et moins de 6 Mo pour 30 s, comme celles de TikTok) est servie telle quelle, avec `fl_original`. Sans ce mot, Cloudinary la refait de lui-même et livre deux fois plus lourd.
 - **Rare exception** : un petit fichier que tous les téléphones ne lisent pas est refait. Il peut alors dépasser un peu son poids de départ, jamais les 6 Mo pour 30 s.
 - **La vignette** est une image de la vidéo, choisie par Cloudinary (`so_auto`), en `f_auto`. Sans `f_auto`, l'adresse en `.jpg` rend une vidéo. Juste après l'envoi, elle répond 423 : le serveur l'attend avant de montrer la vidéo.

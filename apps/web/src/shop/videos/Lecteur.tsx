@@ -185,7 +185,7 @@ async function demarrer(v: HTMLVideoElement): Promise<'lancee' | 'muette' | 'ref
 /** La vidéo se charge ici, et seulement ici. Son image reste dessous tant qu'elle ne joue pas. */
 function Film({ ref, video: v, rang, son, couperSon, occupe }: PropsFilm) {
   const [essai, setEssai] = useState(0);
-  const cle = `${v.id} ${essai}`;
+  const cle = `${v.id} ${v.url} ${essai}`;
   const [lecture, setLecture] = useState<{ cle: string; etat: Lecture; vue: boolean }>();
   const { etat, vue } = lecture?.cle === cle ? lecture : { etat: 'charge' as Lecture, vue: false };
   const dire = (suite: Lecture) => setLecture((l) => ({ cle, etat: suite, vue: suite === 'joue' || (l?.cle === cle && l.vue) }));

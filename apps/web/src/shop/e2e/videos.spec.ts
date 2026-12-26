@@ -110,6 +110,8 @@ test('tout se touche facilement dans le lecteur', async ({ page }) => {
   await avecEtat(page, (e) => { e.videos = [video(1, { articles: ['ex-awa', 'ex-rouge'] })]; });
   await page.goto('/video/video-1');
   await expect(lecteur(page)).toBeVisible();
+  // Il s'ouvre en grandissant un peu : on mesure après.
+  await lecteur(page).evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)));
   const petits = await lecteur(page).locator('button, a').evaluateAll((l) => l.filter((e) => { const r = e.getBoundingClientRect(); return r.height > 1 && (r.height < 44 || r.width < 44); }).map((e) => e.getAttribute('aria-label') ?? e.textContent));
   expect(petits).toEqual([]);
   expect((await lecteur(page).getByRole('button', { name: /^Commander/ }).first().boundingBox())!.height).toBeGreaterThanOrEqual(52);

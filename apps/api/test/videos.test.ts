@@ -123,10 +123,10 @@ describe('envoi', () => {
 describe('version montrée', () => {
   it('prépare une version légère, au débit limité, jamais agrandie', async () => {
     const id = await prete({ publiee: true });
-    const reglage = 'c_limit,w_720,h_1280/br_1200k,fps_1-30,vc_h264,ac_aac/f_mp4';
+    const reglage = 'c_limit,w_720,h_1280/q_80,br_1400k,fps_1-30,vc_h264,ac_aac/f_mp4';
     expect(appels.filter((a) => a.corps.has('eager')).map((a) => a.corps.get('eager'))).toEqual([reglage]);
     const [v] = (await boutique()).videos;
-    expect(v!.url).toMatch(new RegExp(`^https://res\\.cloudinary\\.com/gc/video/upload/${reglage}/v1/gnagnista/videos/[0-9a-f-]+\\.mp4$`));
+    expect(v!.url).toMatch(new RegExp(`^https://res\\.cloudinary\\.com/gc/video/upload/${reglage}/v\\d+/gnagnista/videos/[0-9a-f-]+\\.mp4$`));
     expect(v!.affiche).toContain('/video/upload/so_auto,c_limit,w_480,h_854,q_auto,f_auto/');
     expect(v).toMatchObject({ id, sonore: true, largeur: 1080, hauteur: 1920 });
   });
@@ -135,22 +135,52 @@ describe('version montrée', () => {
     fiche = DE_TIKTOK;
     const id = await prete({ publiee: true });
     expect(appels.some((a) => a.corps.has('eager'))).toBe(false);
-    expect((await boutique()).videos[0]!.url).toMatch(/\/video\/upload\/fl_original\/v1\/gnagnista\/videos\/[0-9a-f-]+\.mp4$/);
-    expect(await m.base.video.findUnique({ where: { id } })).toMatchObject({ reglage: 'fl_original', poids: 1_392_044, poidsMontre: 1_392_044 });
+    expect((await boutique()).videos[0]!.url).toMatch(/\/video\/upload\/fl_original\/v\d+\/gnagnista\/videos\/[0-9a-f-]+\.mp4$/);
+    expect(await m.base.video.findUnique({ where: { id } })).toMatchObject({ reglage: expect.stringMatching(/^fl_original\/v\d+$/), poids: 1_392_044, poidsMontre: 1_392_044 });
   });
 
   it('baisse le débit tant que la version dépasse 6 Mo pour 30 secondes', async () => {
     fiche = { ...DE_TELEPHONE, duration: 30 };
-    poidsPrepare = (r) => (r.includes('br_1200k') ? 6_500_000 : 4_000_000);
+    poidsPrepare = (r) => (r.includes('br_1400k') ? 6_100_000 : 5_200_000);
     const id = await prete();
-    expect(await m.base.video.findUnique({ where: { id } })).toMatchObject({ reglage: expect.stringContaining('br_720k'), poidsMontre: 4_000_000 });
+    expect(await m.base.video.findUnique({ where: { id } })).toMatchObject({ reglage: expect.stringContaining('br_1190k'), poidsMontre: 5_200_000 });
   });
 
   it('une petite vidéo que tous les téléphones ne lisent pas est refaite sans dépasser son poids', async () => {
     fiche = { ...DE_TIKTOK, codec: 'hevc' };
     poidsPrepare = (r) => (r.includes('br_423k') ? 1_450_000 : 1_000_000);
     const id = await prete();
-    expect(await m.base.video.findUnique({ where: { id } })).toMatchObject({ reglage: expect.stringContaining('br_300k'), poidsMontre: 1_000_000 });
+    expect(await m.base.video.findUnique({ where: { id } })).toMatchObject({ reglage: expect.stringContaining('br_360k'), poidsMontre: 1_000_000 });
+  });
+
+  it('un réglage changé plus tard refait les vidéos déjà en ligne, sans les cacher et sans nouvel envoi', async () => {
+    const id = await prete({ publiee: true });
+    const { reglage } = (await m.base.video.findUnique({ where: { id } }))!;
+    const ancien = 'c_limit,w_720,h_1280/br_1200k,fps_1-30,vc_h264,ac_aac/f_mp4/v1';
+    await m.base.video.update({ where: { id }, data: { reglage: ancien, poidsMontre: 2_000_000 } });
+    const adresse = async () => (await boutique()).videos.map((v) => v.url).join();
+    appels.length = 0;
+
+    // Au-dessus de 70 % du quota, on attend.
+    usage = () => Response.json({ credits: { used_percent: 75 } });
+    await lancerTaches(m.ctx);
+    expect(appels).toEqual([]);
+    usage = () => Response.json({ credits: { used_percent: 12 } });
+    // Ratée : l'ancienne version reste en ligne.
+    poidsPrepare = () => null;
+    await lancerTaches(m.ctx);
+    expect(await adresse()).toContain(ancien);
+    poidsPrepare = () => 2_800_000;
+    const numero = m.ctx.version.lire();
+    await lancerTaches(m.ctx);
+    expect(await adresse()).toContain(reglage);
+    expect([(await m.base.video.findUnique({ where: { id } }))!.poidsMontre, m.ctx.version.lire() > numero]).toEqual([2_800_000, true]);
+
+    // À jour : plus rien n'est redemandé.
+    appels.length = 0;
+    await lancerTaches(m.ctx);
+    expect(appels).toEqual([]);
+    await m.base.siteAlert.deleteMany();
   });
 
   it('attend l’image de la vignette avant de montrer la vidéo', async () => {

@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import { setTimeout as attendre } from 'node:timers/promises';
 import {
-  type EnvoiVideo, type ModifVideo, QUOTA_ECONOMIE, refusDuree, refusPoids, type VideoAdmin, type VideoBoutique, type VideosBoutique, VIDEOS_EN_LIGNE_MAX,
+  type EnvoiVideo, type ModifVideo, QUOTA_ALERTE, QUOTA_ECONOMIE, refusDuree, refusPoids, type VideoAdmin, type VideoBoutique, type VideosBoutique, VIDEOS_EN_LIGNE_MAX,
 } from '@gnagnista/shared';
 import type { Tx } from '../base';
 import type { Contexte } from '../contexte';
@@ -16,12 +17,21 @@ import { DOSSIER, demanderCloudinary, effacerMedia, signer } from './cloudinary'
 const GARDE = JOUR;
 /** 720p, 30 images par seconde, H.264 : lu par tous les téléphones, et par les navigateurs de TikTok et Snapchat. */
 const FORME = 'c_limit,w_720,h_1280';
-/** En kbit/s. Avec le son, 30 secondes font 5 Mo au plus. Mesuré le 26 décembre 2026 : 1,1 Mbit/s en tout. */
-const DEBIT = 1200;
+/** La finesse du tissu. Sans ce mot, Cloudinary lisse la dentelle et n'utilise pas la place permise : comparé à l'œil le 26 décembre 2026. */
+const FINESSE = 'q_80';
+/** Le plafond, en kbit/s. Avec le son, 30 secondes restent sous 6 Mo. */
+const DEBIT = 1400;
+/** Encore trop lourde : on baisse peu à peu, pour garder la plus belle image qui passe. */
+const PARTS = [1, 0.85, 0.6, 0.35];
 const DEBIT_MIN = 300;
 const SON = 128;
 /** Ce que la version montrée ne dépasse jamais, par seconde de vidéo : 6 Mo pour 30 secondes. */
 const OCTETS_PAR_SECONDE = 6_000_000 / 30;
+/**
+ * Le numéro de ces réglages, à la fin de `reglage`. Changer un des nombres ci-dessus suffit : il change aussi,
+ * et la tâche de l'heure refait les vidéos déjà en ligne depuis le fichier envoyé (`refaireAnciennes`).
+ */
+const NUMERO = `v${parseInt(createHash('sha1').update(JSON.stringify([FORME, FINESSE, DEBIT, PARTS, OCTETS_PAR_SECONDE])).digest('hex').slice(0, 7), 16)}`;
 /** Un essai raté peut venir du réseau. Ensuite, la tâche de l'heure reprend. */
 const ESSAIS = [0, 10_000, 60_000];
 /** Le fichier envoyé, sans y toucher. Sans ce mot, Cloudinary refait la vidéo de lui-même : 2,8 Mo livrés pour 1,4 Mo envoyés, mesuré le 26 décembre 2026. */
@@ -34,8 +44,8 @@ const AVEC_ARTICLES = { articles: { orderBy: { ordre: 'asc' } } } satisfies Pris
 type VideoLue = Prisma.VideoGetPayload<{ include: typeof AVEC_ARTICLES }>;
 
 export const afficheVideo = ({ config }: Pick<Contexte, 'config'>, cloudinaryId: string, reglage = AFFICHE) => `${adresseMedia(config, cloudinaryId, 'video', reglage)}.jpg`;
-/** « v1 » : le navigateur garde le fichier 30 jours, sans le redemander. */
-const adresseVideo = ({ config }: Pick<Contexte, 'config'>, v: Pick<VideoLue, 'cloudinaryId' | 'reglage'>) => `${adresseMedia(config, v.cloudinaryId, 'video', v.reglage ? `${v.reglage}/v1` : 'v1')}.mp4`;
+/** Le numéro dans l'adresse : le navigateur garde le fichier 30 jours sans le redemander, et prend le nouveau si le réglage change. */
+const adresseVideo = ({ config }: Pick<Contexte, 'config'>, v: Pick<VideoLue, 'cloudinaryId' | 'reglage'>) => `${adresseMedia(config, v.cloudinaryId, 'video', v.reglage || NUMERO)}.mp4`;
 
 // La boutique
 
@@ -121,13 +131,13 @@ export async function recevoirVideo(ctx: Contexte, id: string): Promise<VideoAdm
     data: { recueLe: maintenant(), duree: f.duration, largeur: f.width, hauteur: f.height, poids: f.bytes, sonore: !!f.audio_codec },
   });
   // La réponse n'attend pas : préparer 30 secondes de vidéo prend du temps. Demandé deux fois en même temps, un seul prépare.
-  if (count) void preparerVersion(ctx, id, f).catch((e: unknown) => { ctx.journal.error(resumeErreur(e), 'préparation d’une vidéo'); });
+  if (count) void preparerVersion(ctx, id, { fiche: f }).catch((e: unknown) => { ctx.journal.error(resumeErreur(e), 'préparation d’une vidéo'); });
   return uneAdmin(ctx, await trouver(base, id));
 }
 
 /** Un fichier que tous les téléphones lisent tel quel. */
 const luPartout = (f: Fiche) => f.format === 'mp4' && f.codec === 'h264' && f.pix_format === 'yuv420p';
-const reglageDe = (debit: number) => `${FORME}/br_${debit}k,fps_1-30,vc_h264,ac_aac/f_mp4`;
+const reglageDe = (debit: number) => `${FORME}/${FINESSE},br_${debit}k,fps_1-30,vc_h264,ac_aac/f_mp4`;
 
 /**
  * Choisit ce que verront les clientes. Une vidéo déjà légère part telle quelle : la refaire la rendrait deux fois plus lourde (mesuré sur une vidéo de TikTok).
@@ -139,7 +149,7 @@ async function choisirVersion(ctx: Contexte, cloudinaryId: string, f: Fiche): Pr
   if (luPartout(f) && poids <= plafond) return { reglage: ORIGINAL, poidsMontre: poids };
   const debitRecu = Math.floor((poids * 8) / duree / 1000) - SON;
   let dernier: { reglage: string; poidsMontre: number } | null = null;
-  for (const part of [1, 0.6, 0.35]) {
+  for (const part of PARTS) {
     const reglage = reglageDe(Math.max(DEBIT_MIN, Math.round(Math.min(DEBIT, debitRecu) * part)));
     const lu = await lireFiche(ctx, cloudinaryId, reglage);
     const poidsMontre = lu && lu !== 'absente' ? lu.eager?.[0]?.bytes : undefined;
@@ -164,16 +174,19 @@ async function attendreAffiche(ctx: Contexte, cloudinaryId: string): Promise<boo
   return false;
 }
 
-async function preparerVersion(ctx: Contexte, id: string, fiche?: Fiche): Promise<void> {
+const aJour = (v: Pick<VideoLue, 'preteLe' | 'reglage'>) => v.preteLe !== null && v.reglage.endsWith(`/${NUMERO}`);
+
+/** Déjà en ligne avec un ancien réglage, la vidéo reste telle quelle jusqu'à ce que la nouvelle version soit prête. */
+async function preparerVersion(ctx: Contexte, id: string, { fiche, essais = ESSAIS }: { fiche?: Fiche; essais?: number[] } = {}): Promise<void> {
   const { base, journal, maintenant, version } = ctx;
-  for (const attente of ESSAIS) {
+  for (const attente of essais) {
     if (attente) await attendre(attente, undefined, { ref: false });
     const v = await base.video.findUnique({ where: { id } });
-    if (!v?.recueLe || v.preteLe || v.supprimeeLe) return;
+    if (!v?.recueLe || v.supprimeeLe || aJour(v)) return;
     const f = fiche ?? await lireFiche(ctx, v.cloudinaryId);
     const choix = f && f !== 'absente' ? await choisirVersion(ctx, v.cloudinaryId, f) : null;
     if (choix && await attendreAffiche(ctx, v.cloudinaryId)) {
-      await base.video.updateMany({ where: { id }, data: { ...choix, preteLe: maintenant() } });
+      await base.video.updateMany({ where: { id }, data: { poidsMontre: choix.poidsMontre, reglage: `${choix.reglage}/${NUMERO}`, preteLe: v.preteLe ?? maintenant() } });
       journal.info({ duree: Math.round(v.duree), recu: v.poids, montre: choix.poidsMontre, original: choix.reglage === ORIGINAL }, 'vidéo prête');
       // Déjà publiée : les pages ouvertes l'apprennent.
       version.changer();
@@ -230,4 +243,14 @@ export async function rangerVideos(ctx: Contexte): Promise<void> {
   // Une demi-heure de recul : la première préparation est peut-être encore en cours. Pas plus d'un jour : chaque essai compte dans l'offre.
   const enAttente = await base.video.findMany({ where: { recueLe: { lt: ilYA(maintenant(), HEURE / 2), gt: limite }, preteLe: null, supprimeeLe: null }, select: { id: true } });
   for (const { id } of enAttente) await preparerVersion(ctx, id);
+  await refaireAnciennes(ctx);
+}
+
+/** Après un changement de réglage. Refaire compte dans l'offre : pas au-dessus du seuil d'alerte, et un seul essai par heure. */
+async function refaireAnciennes(ctx: Contexte): Promise<void> {
+  if ((ctx.quota.part ?? 0) >= QUOTA_ALERTE) return;
+  const anciennes = await ctx.base.video.findMany({
+    where: { preteLe: { not: null }, supprimeeLe: null, NOT: { reglage: { endsWith: `/${NUMERO}` } } }, orderBy: [{ publiee: 'desc' }, { publieeLe: 'desc' }], select: { id: true },
+  });
+  for (const { id } of anciennes) await preparerVersion(ctx, id, { essais: [0] });
 }

@@ -1,8 +1,8 @@
 import type { ProduitAdmin } from '@gnagnista/shared';
 import type { Page } from '@playwright/test';
-import { avecEtat, bouge, expect, test } from './outils';
+import { avecEtat, bouge, expect, test, video } from './outils';
 
-interface Etat { categories: { image: string | null }[]; produits: ProduitAdmin[]; avis: { id: string; nom: string; message: string; commandeId: null; accord: boolean; publie: boolean }[]; reglages: { accueil: { videos: { id: string }[]; phrases: string[] } } }
+interface Etat { videos: { url: string }[]; categories: { image: string | null }[]; produits: ProduitAdmin[]; avis: { id: string; nom: string; message: string; commandeId: null; accord: boolean; publie: boolean }[]; reglages: { accueil: { videos: { id: string }[]; phrases: string[] } } }
 
 /** La vendeuse enregistre dans un autre onglet. La page de la cliente redemande alors le numéro, comme elle le fait toutes les 15 secondes. */
 async function vendeuseChange(page: Page, changer: (e: Etat) => void): Promise<void> {
@@ -140,4 +140,14 @@ test('la photo d’une catégorie arrive, change et part sur l’accueil ouvert,
   await expect(ligne.locator('img')).toHaveAttribute('src', '/photos/awa1.jpg');
   await vendeuseChange(page, (e) => { e.categories[0]!.image = null; });
   await expect(ligne.locator('img')).toHaveCount(0);
+});
+
+test('une vidéo refaite en meilleure qualité pendant qu’on la regarde repart toute seule', async ({ page }) => {
+  await avecEtat(page, (e) => { e.videos = [video(1)]; });
+  await page.goto('/video/video-1');
+  const film = page.getByRole('dialog', { name: 'Nouveautés en vidéo' }).locator('video');
+  const joue = () => film.evaluate((v: HTMLVideoElement) => `${v.getAttribute('src')} ${!v.paused && v.currentTime > 0}`);
+  await expect.poll(joue).toBe('/videos/v1.mp4 true');
+  await vendeuseChange(page, (e) => { e.videos[0]!.url = '/videos/v3.mp4'; });
+  await expect.poll(joue).toBe('/videos/v3.mp4 true');
 });

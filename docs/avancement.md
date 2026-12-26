@@ -417,9 +417,13 @@ Sur la branche `videos`. Rien sur `main` avant que l'image d'une vraie vidéo de
 | Vidéo | Envoyée | Montrée | Prête en |
 | --- | --- | --- | --- |
 | 20 s, venue de TikTok | 1,39 Mo | 1,39 Mo, le même fichier | 1 s |
-| 30 s, 1080 x 1920, tout bouge (le pire cas) | 65,4 Mo | 4,53 Mo | 18 s |
+| 30 s, 1080 x 1920, tout bouge (le pire cas), sans son | 65,4 Mo | 5,3 Mo à 1 400 kbit/s, 5,7 Mo à 1 500 | 18 s |
+| 20 s, 2160 x 4096, une robe qui danse (vidéo libre, Pexels 6752228) | 53 Mo | 3,63 Mo | 12 s |
 | 49 s | 3,66 Mo | refusée et effacée, avec le bon message | |
 
+- Image jugée sur la vidéo Pexels : visage, tissu et mouvement comparés à l'original. Le premier réglage lissait la dentelle, il a été changé.
+- Une vidéo mise en ligne avec un ancien réglage s'est refaite toute seule en 9 s, sans nouvel envoi.
+- Préparer 30 s de vidéo coûte environ 0,5 % de l'offre gratuite du mois (calculé). Refaire 20 vidéos : environ 10 %.
 - Envoi de 65 Mo en morceaux : 45 s sur la connexion du PC. Quota lu : 5 % pris. Tous les essais sont effacés de Cloudinary.
 - Trouvé par ces essais, et corrigé : Cloudinary ne donnait pas la durée, refaisait les petites vidéos en deux fois plus lourd, et n'avait pas encore l'image de la vignette juste après l'envoi.
 
