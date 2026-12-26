@@ -4,10 +4,9 @@ test('les conditions s’ouvrent depuis le pied de page et disent l’essentiel'
   await page.goto('/boutique');
   await page.locator('footer').getByRole('link', { name: 'Conditions et confidentialité' }).click();
   await expect(page).toHaveURL('/conditions');
-  // La page quittée reste en copie le temps de la transition.
-  await expect(page.getByTestId('transition')).toBeEmpty();
   await expect(page).toHaveTitle('Conditions et confidentialité | Gnagnista Collection');
-  const texte = page.locator('#contenu');
+  // La page quittée reste en copie le temps de la transition. Cachée aux lecteurs d'écran, elle n'est pas « main ».
+  const texte = page.getByRole('main');
   await expect(texte.getByRole('heading', { level: 1, name: 'Conditions et confidentialité' })).toBeVisible();
   await expect(texte.getByRole('heading', { level: 2 })).toHaveText(['Commander', 'Payer', 'Livraison', 'Échanges et remboursements', 'Vos informations', 'Nous écrire']);
   await expect(texte).toContainText('la boutique de Gnagna Diouf, à Thiaroye.');

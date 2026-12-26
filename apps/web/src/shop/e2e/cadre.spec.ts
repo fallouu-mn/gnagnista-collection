@@ -152,5 +152,6 @@ test('un second lien ouvert dans le même onglet commence en haut, et un recharg
   await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
   await expect.poll(position).toBe(400);
   await page.reload();
-  await expect.poll(position).toBe(400);
+  // Quand la police du titre arrive, il perd 2 px : le navigateur suit le texte que la cliente lit.
+  await expect.poll(async () => Math.abs(await position() - 400)).toBeLessThanOrEqual(4);
 });

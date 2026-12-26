@@ -3,6 +3,8 @@ import { avecEtat, bouge, expect, menu, sansDebordement, surTelephone, test, vid
 
 /** Le rideau dure 1,8 s. Un PC occupé peut le ralentir. */
 const LEVEE = { timeout: 10_000 };
+/** 1,85 s sur un PC libre, jusqu'à 2,4 s quand il est chargé. S'il attendait la boutique ou un toucher, ce serait bien plus. */
+const FIN_DU_RIDEAU = 2600;
 
 test.describe('première visite', () => {
   test.use({ ouverture: true });
@@ -52,7 +54,7 @@ test.describe('première visite', () => {
     const duree = () => page.evaluate(() => { const { pose, parti } = (window as unknown as { temps: { pose?: number; parti?: number } }).temps; return pose && parti ? parti - pose : 0; });
     await expect.poll(duree, LEVEE).toBeGreaterThan(1500);
     // 1,8 seconde, plus une petite marge pour le PC des tests.
-    expect(await duree()).toBeLessThan(2100);
+    expect(await duree()).toBeLessThan(FIN_DU_RIDEAU);
   });
 
   test('aucune vidéo ne part avant l’image principale, ni sous le rideau ; elles partent ensuite, une à la fois au téléphone et sur tablette', async ({ page }) => {
@@ -92,9 +94,9 @@ test.describe('première visite', () => {
     await page.goto('/');
     const duree = () => page.evaluate(() => { const { pose, parti } = (window as unknown as { temps: { pose?: number; parti?: number } }).temps; return pose && parti ? parti - pose : 0; });
     await expect.poll(duree, LEVEE).toBeGreaterThan(0);
-    // Il va au bout de ses 1,8 seconde, ni plus ni moins.
+    // Il va au bout de ses 1,8 seconde.
     expect(await duree()).toBeGreaterThan(1700);
-    expect(await duree()).toBeLessThan(2100);
+    expect(await duree()).toBeLessThan(FIN_DU_RIDEAU);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
     await expect(page.getByTestId('rideau')).toHaveCount(0);
   });
@@ -204,8 +206,8 @@ test('une vidéo arrêtée par le téléphone repart seule ; s’il insiste, le 
   await arreter();
   await page.waitForTimeout(2500);
   await expect(relancer(page)).toBeVisible();
-  await page.evaluate(() => { Object.assign(window, { insiste: false }); });
-  await relancer(page).click();
+  // D'un seul coup : une vidéo repart aussi seule, et le bouton changerait avant le toucher.
+  await relancer(page).evaluate((bouton) => { Object.assign(window, { insiste: false }); (bouton as HTMLElement).click(); });
   await expect(mettreEnPause(page)).toBeVisible();
   await enMarche(page);
 });

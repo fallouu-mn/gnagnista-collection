@@ -22,6 +22,12 @@ export default defineConfig({
     // Pour tout le navigateur : l'envoi fait au départ d'une page perd l'identité simulée par Playwright.
     launchOptions: { args: [`--user-agent=${NAVIGATEUR}`] },
   },
+  // Ces essais changent les réglages de tout le site et mesurent des délais : après les autres, et un seul à la fois.
+  // À deux, chacun ferait bouger le numéro de version de l'autre et réécrirait ses réglages.
+  projects: [
+    { name: 'recette', testIgnore: 'direct.spec.ts' },
+    { name: 'direct', testMatch: 'direct.spec.ts', fullyParallel: false, dependencies: ['recette'] },
+  ],
   webServer: {
     command: 'npx tsx recette/serveur.ts',
     cwd: '..',

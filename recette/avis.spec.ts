@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test, unique } from './outils';
 
+// L'un après l'autre : la page suit la vendeuse en direct, et les avis de l'un arriveraient pendant la lecture de l'autre.
+test.describe.configure({ mode: 'default' });
+
 /** Tout le chemin d'un avis, comme Gnagna le fera : saisi dans Plus, Témoignages, puis lu sur l'accueil. */
 for (const [nom, ecran] of [['téléphone', { width: 390, height: 844 }], ['ordinateur', { width: 1366, height: 768 }]] as const) test(`trois avis, avec emojis et un long texte : saisis, affichés, modifiés, masqués, supprimés (${nom})`, async ({ page, vendeuse }) => {
   test.setTimeout(150_000);

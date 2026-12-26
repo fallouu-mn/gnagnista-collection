@@ -15,6 +15,8 @@ async function principal(): Promise<void> {
   const donnees: Record<string, string> = {};
   const arreter = await preparer({ provide: (cle: string, valeur: string) => { donnees[cle] = valeur; } } as unknown as TestProject);
   const nom = `gnagnista_recette_${process.pid}`;
+  // Windows redonne les mêmes numéros de processus : une base d'une recette passée peut porter ce nom.
+  await sql(donnees.serveurPg!, `DROP DATABASE IF EXISTS ${nom} WITH (FORCE)`);
   await sql(donnees.serveurPg!, `CREATE DATABASE ${nom} TEMPLATE ${donnees.modelePg!}`);
   const databaseUrl = versBase(donnees.serveurPg!, nom);
   if (!/^(127\.0\.0\.1|localhost)$/.test(new URL(databaseUrl).hostname)) throw new Error('La recette ne tourne que sur une base locale.');
