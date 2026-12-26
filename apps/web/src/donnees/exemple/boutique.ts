@@ -1,6 +1,6 @@
 import {
   detailTaille, lienWhatsApp, messageCommande, montrerADeux, NouvelleCommandeSchema, optionPaiement, type PanierCorrige, prixActif, type ProduitAdmin, type ProduitCarte, promoActive,
-  reference, total, videosMontrees,
+  reference, total, VIDEOS_EN_LIGNE_MAX, videosMontrees,
 } from '@gnagnista/shared';
 import { versCarte, versDetail } from '@gnagnista/shared/exemples';
 import type { ApiBoutique } from '../boutique';
@@ -122,6 +122,19 @@ export const boutiqueExemple: ApiBoutique = {
   }),
 
   avis: () => attendre(() => lire().avis.filter((a) => a.publie).map(({ id, nom, message }) => ({ id, nom, message }))),
+
+  videos: () => attendre(() => {
+    const e = lire();
+    const tous = enLigne(e);
+    return {
+      videos: e.videos.filter((v) => v.publiee && v.prete && !v.supprimee).sort((a, b) => (b.publieeLe ?? '').localeCompare(a.publieeLe ?? '')).slice(0, VIDEOS_EN_LIGNE_MAX).map((v) => ({
+        id: v.id, titre: v.titre, affiche: v.affiche, url: v.url, largeur: v.largeur, hauteur: v.hauteur, sonore: v.sonore,
+        articles: v.articles.flatMap((id) => { const p = tous.find((x) => x.id === id); return p ? [versCarte(p, e.categories, e.reglages.seuilStock)] : []; }),
+      })),
+      economie: e.economie ?? false,
+    };
+  }),
+  vueVideo: (id) => { ecrire((e) => { const v = e.videos.find((x) => x.id === id); if (v) v.vues += 1; }); },
 
   version: () => attendre(() => undefined),
 

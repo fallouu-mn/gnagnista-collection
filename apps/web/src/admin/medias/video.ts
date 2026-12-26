@@ -4,8 +4,8 @@ import { dimensions } from './reduire';
 export const DUREE_MAX = 15;
 const POIDS_MAX = 60 * 1024 * 1024;
 
-const attendre = (v: HTMLVideoElement, evenement: string) => new Promise<void>((ok, non) => {
-  const trop = setTimeout(() => non(new Error('vidéo trop lente à ouvrir')), 15_000);
+const attendre = (v: HTMLVideoElement, evenement: string, delai = 15_000) => new Promise<void>((ok, non) => {
+  const trop = setTimeout(() => non(new Error('vidéo trop lente à ouvrir')), delai);
   v.addEventListener(evenement, () => { clearTimeout(trop); ok(); }, { once: true });
   v.addEventListener('error', () => { clearTimeout(trop); non(new Error('vidéo illisible')); }, { once: true });
 });
@@ -15,6 +15,23 @@ export function refusVideo({ duree, poids }: { duree: number; poids: number }): 
   if (duree > DUREE_MAX) return `Cette vidéo dure ${Math.round(duree)} secondes. Coupez-la à 8 secondes dans votre galerie.`;
   if (poids > POIDS_MAX) return `Cette vidéo pèse ${Math.round(poids / 1024 / 1024)} Mo. Choisissez-en une de moins de 60 Mo.`;
   return null;
+}
+
+/** La durée, lue sur l'appareil. null : cet appareil n'arrive pas à la lire. */
+export async function lireDuree(fichier: Blob): Promise<number | null> {
+  const v = document.createElement('video');
+  v.preload = 'metadata';
+  v.muted = true;
+  v.src = URL.createObjectURL(fichier);
+  try {
+    await attendre(v, 'loadedmetadata', 8_000);
+    return Number.isFinite(v.duration) && v.duration > 0 ? v.duration : null;
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(v.src);
+    v.removeAttribute('src');
+  }
 }
 
 /** Ouvre la vidéo sur l'appareil et en tire une image : elle s'affiche en attendant la vidéo, ou à sa place si la connexion est lente. */

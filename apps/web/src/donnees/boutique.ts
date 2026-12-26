@@ -1,5 +1,5 @@
 import type {
-  ADeux, Avis, Categorie, CommandeCreee, CommandeSuivie, EnvoiEvenements, FiltresProduits, NouvelleCommande, PageProduits, ProduitDetail, Reglages,
+  ADeux, Avis, Categorie, CommandeCreee, CommandeSuivie, EnvoiEvenements, FiltresProduits, NouvelleCommande, PageProduits, ProduitDetail, Reglages, VideosBoutique,
 } from '@gnagnista/shared';
 import { boutiqueExemple } from './exemple/boutique';
 import { parametres, requete } from './transport';
@@ -13,6 +13,9 @@ export interface ApiBoutique {
   reglages(signal?: AbortSignal): Promise<Reglages>;
   aDeux(signal?: AbortSignal): Promise<ADeux>;
   avis(signal?: AbortSignal): Promise<Avis[]>;
+  videos(signal?: AbortSignal): Promise<VideosBoutique>;
+  /** Un nombre, rien de plus. Un échec ne dérange jamais la cliente. */
+  vueVideo(id: string): void;
   /** Dit seulement si la boutique a changé : le numéro va à `noterVersion`. */
   version(): Promise<void>;
   /** Une erreur 409 porte `panier`, la version corrigée à afficher. */
@@ -35,6 +38,8 @@ const boutiqueServeur: ApiBoutique = {
   reglages: (signal) => requete('/settings', { signal }),
   aDeux: (signal) => requete('/duos', { signal }),
   avis: async (signal) => (await requete<{ avis: Avis[] }>('/testimonials', { signal })).avis,
+  videos: (signal) => requete('/videos', { signal }),
+  vueVideo: (id) => { navigator.sendBeacon(`/api/videos/${e(id)}/vue`); },
   version: async () => {
     const rang = prendreRang();
     noterVersion(String((await requete<{ version: number }>('/version')).version), rang);

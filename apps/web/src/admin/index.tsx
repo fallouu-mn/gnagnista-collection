@@ -20,6 +20,8 @@ import { Produit } from './produits/Produit';
 import { Produits } from './produits/Produits';
 import { Promos } from './promos/Promos';
 import { ReglerPromo } from './promos/ReglerPromo';
+import { ListeVideos } from './videos/ListeVideos';
+import { ModifierVideo, NouvelleVideo } from './videos/FicheVideo';
 import { Ventes } from './ventes/Ventes';
 import { Visites } from './visites/Visites';
 import { Visiteuse } from './visites/Visiteuse';
@@ -63,6 +65,9 @@ function Ecrans() {
         <Route path="temoignages" element={<Temoignages />} />
         <Route path="temoignages/nouveau" element={<NouvelAvisClient />} />
         <Route path="temoignages/:id" element={<ModifierAvis />} />
+        <Route path="videos" element={<ListeVideos />} />
+        <Route path="videos/nouvelle" element={<NouvelleVideo />} />
+        <Route path="videos/:id" element={<ModifierVideo />} />
         <Route path="reglages" element={<Reglages />} />
         <Route path="reglages/accueil" element={<PageAccueil />} />
         <Route path="visites" element={<Visites />} />

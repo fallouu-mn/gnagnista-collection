@@ -1,4 +1,4 @@
-import type { AvisAdmin, CommandeAdmin } from '@gnagnista/shared';
+import type { AvisAdmin, CommandeAdmin, VideoAdmin } from '@gnagnista/shared';
 import { CATEGORIES_EXEMPLE, produitsExemple, REGLAGES_EXEMPLE } from '@gnagnista/shared/exemples';
 import { expect, type Page, test as base } from '@playwright/test';
 
@@ -29,7 +29,13 @@ export function commande(plus: Partial<CommandeGardee> = {}): CommandeGardee {
 
 const depart = () => ({
   v: 3, produits: produitsExemple(), categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: [] as CommandeGardee[], ventes: [] as VenteGardee[],
-  avis: [] as AvisAdmin[], alertesLues: [] as string[], connectee: 'gnagna@exemple.test' as string | null, prochainNumero: 60,
+  avis: [] as AvisAdmin[], videos: [] as (VideoAdmin & { largeur: number; hauteur: number; sonore: boolean })[], alertesLues: [] as string[], connectee: 'gnagna@exemple.test' as string | null, prochainNumero: 60,
+});
+
+/** Une vidéo d'exemple, en ligne : celle de l'accueil livrée avec le site. */
+export const video = (n: number, plus: Partial<ReturnType<typeof depart>['videos'][number]> = {}): ReturnType<typeof depart>['videos'][number] => ({
+  id: `video-${n}`, titre: '', affiche: `/photos/p${(n % 3) + 1}.jpg`, url: `/videos/v${(n % 3) + 1}.mp4`, duree: 12, prete: true, publiee: true, vues: 0, articles: [], largeur: 720, hauteur: 1280, sonore: true,
+  publieeLe: new Date(Date.now() - n * 3_600_000).toISOString(), creeLe: new Date(Date.now() - n * 3_600_000).toISOString(), ...plus,
 });
 
 /** Ouvre une adresse avec une base d'exemple, vendeuse déjà connectée. `changer` reçoit l'état de départ. */

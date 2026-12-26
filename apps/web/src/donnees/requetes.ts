@@ -24,5 +24,6 @@ export const requetes = {
   categories: () => queryOptions({ ...DIRECT, queryKey: ['boutique', 'categories'], queryFn: ({ signal }) => boutique.categories(signal) }),
   reglages: () => queryOptions({ ...DIRECT, queryKey: ['boutique', 'reglages'], queryFn: ({ signal }) => boutique.reglages(signal) }),
   aDeux: () => queryOptions({ ...DIRECT, queryKey: ['boutique', 'a-deux'], queryFn: ({ signal }) => boutique.aDeux(signal) }),
+  videos: () => queryOptions({ ...DIRECT, queryKey: ['boutique', 'videos'], queryFn: ({ signal }) => boutique.videos(signal) }),
   avis: () => queryOptions({ ...DIRECT, queryKey: ['boutique', 'avis'], queryFn: ({ signal }) => boutique.avis(signal) }),
 };

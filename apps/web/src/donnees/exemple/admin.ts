@@ -1,10 +1,11 @@
 import {
   type Alerte, avisPubliable, bornesVentes, type CategorieAdmin, compterVentes, ConnexionSchema, detailTaille, erreurFin, finDeJournee, type ModifProduit, NouveauProduitSchema, PASSAGES,
-  prixActif, prixReduit, type ProduitAdmin, promoActive, REGLAGES_PROTEGES, STATUTS_TERMINES, STATUTS_VENDUS, type VisiteuseDetail,
+  prixActif, prixReduit, type ProduitAdmin, promoActive, refusDuree, REGLAGES_PROTEGES, STATUTS_TERMINES, STATUTS_VENDUS, type VideoAdmin, VIDEOS_EN_LIGNE_MAX, type VisiteuseDetail,
 } from '@gnagnista/shared';
 import type { ApiAdmin } from '../admin';
 import { ErreurAffichable } from '../transport';
-import { attendre, type CommandeGardee, ecrire, type Etat, introuvable, lire, nouvelId, rendreStock, retirerStock, trouverVariante } from './magasin';
+import { attendre, type CommandeGardee, ecrire, type Etat, introuvable, lire, nouvelId, rendreStock, retirerStock, trouverVariante, type VideoGardee } from './magasin';
+import { fichiersEnvoyes } from './envois';
 
 const JOUR = 86_400_000;
 const refus = (message: string, champs: Record<string, string> = {}) => new ErreurAffichable(message, 'CHAMPS_INVALIDES', 400, champs);
@@ -122,6 +123,12 @@ function visiteusesExemple(e: Readonly<Etat>): VisiteuseDetail[] {
     ] },
     { id: 'vis-126', numero: 126, provenance: 'direct', appareil: 'ordinateur', derniere: ilYA(330), panierSansCommande: false, evenements: [ev('PAGE', 330, 'Accueil')] },
   ];
+}
+
+const videoDe = (e: Readonly<Etat>, id: string) => trouver(e.videos.filter((v) => !v.supprimee), id, 'Cette vidéo n’existe plus.');
+const enAdmin = ({ largeur: _l, hauteur: _h, sonore: _s, arrivee: _a, supprimee: _x, ...v }: VideoGardee): VideoAdmin => v;
+function verifierPlace(e: Readonly<Etat>): void {
+  if (e.videos.filter((v) => v.publiee && !v.supprimee).length >= VIDEOS_EN_LIGNE_MAX) throw new ErreurAffichable(`Vous avez déjà ${VIDEOS_EN_LIGNE_MAX} vidéos en ligne. Masquez-en une ancienne, puis publiez celle-ci.`, 'TROP_DE_VIDEOS', 409);
 }
 
 export const adminExemple: ApiAdmin = {
@@ -284,6 +291,38 @@ export const adminExemple: ApiAdmin = {
   supprimerAvis: (id) => changer((e) => { e.avis = e.avis.filter((a) => a.id !== id); }),
   signerEnvoi: () => voir(() => {
     throw new ErreurAffichable('L’envoi de photos demande le vrai serveur.', 'EXEMPLE', 501);
+  }),
+
+  videos: () => voir((e) => e.videos.filter((v) => v.arrivee !== false && !v.supprimee).sort((a, b) => b.creeLe.localeCompare(a.creeLe)).map(enAdmin)),
+  preparerVideo: (id) => changer((e) => {
+    const video: VideoGardee = id ? videoDe(e, id) : { id: nouvelId(), titre: '', affiche: '', url: '', duree: 0, prete: false, publiee: false, publieeLe: null, creeLe: new Date().toISOString(), articles: [], vues: 0, largeur: 720, hauteur: 1280, sonore: true, arrivee: false };
+    if (!id) e.videos.unshift(video);
+    return { id: video.id, cloudName: 'exemple', apiKey: 'exemple', timestamp: Math.floor(Date.now() / 1000), publicId: video.id, signature: 'exemple' };
+  }),
+  // Comme le vrai serveur : la durée est relue dans le fichier arrivé, pas demandée au téléphone.
+  videoRecue: async (id) => {
+    const fichier = await fichiersEnvoyes.ouvrir(id);
+    return changer((e) => {
+      const v = videoDe(e, id);
+      const refusee = fichier.duree === null ? 'Ce fichier n’est pas une vidéo. Choisissez-en une dans votre galerie.' : refusDuree(fichier.duree);
+      if (refusee) throw new ErreurAffichable(refusee, 'VIDEO_REFUSEE', 400);
+      Object.assign(v, { ...fichier, arrivee: true, prete: true });
+      return enAdmin(v);
+    });
+  },
+  modifierVideo: (id, m) => changer((e) => {
+    const v = videoDe(e, id);
+    if (m.publiee && !v.publiee) verifierPlace(e);
+    Object.assign(v, Object.fromEntries(Object.entries(m).filter(([, x]) => x !== undefined)));
+    if (v.publiee) v.publieeLe ??= new Date().toISOString();
+    return enAdmin(v);
+  }),
+  supprimerVideo: (id) => changer((e) => { videoDe(e, id).supprimee = true; }),
+  restaurerVideo: (id) => changer((e) => {
+    const v = trouver(e.videos, id, 'Cette vidéo est déjà effacée.');
+    if (v.publiee && v.supprimee) verifierPlace(e);
+    v.supprimee = false;
+    return enAdmin(v);
   }),
 
   alertes: () => voir(alertesDe),

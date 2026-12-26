@@ -1,6 +1,6 @@
 import type {
-  Alerte, AvisAdmin, CategorieAdmin, CommandeAdmin, Connexion, LectureAlertes, ModifAvis, ModifCategorie, ModifProduit, ModifReglages, NouveauProduit,
-  NouvelAvis, PeriodeVentes, ProduitAdmin, Promo, ReglagesAdmin, SignatureEnvoi, Statistiques, Statut, StatutProduit, VenteNotee, Ventes, VisiteuseDetail, VisiteuseResume,
+  Alerte, AvisAdmin, CategorieAdmin, CommandeAdmin, Connexion, EnvoiVideo, LectureAlertes, ModifAvis, ModifCategorie, ModifProduit, ModifReglages, ModifVideo, NouveauProduit,
+  NouvelAvis, PeriodeVentes, ProduitAdmin, Promo, ReglagesAdmin, SignatureEnvoi, Statistiques, Statut, StatutProduit, VenteNotee, Ventes, VideoAdmin, VisiteuseDetail, VisiteuseResume,
 } from '@gnagnista/shared';
 import { adminExemple } from './exemple/admin';
 import { parametres, requete } from './transport';
@@ -50,6 +50,16 @@ export interface ApiAdmin {
   supprimerAvis(id: string): Promise<void>;
   signerEnvoi(): Promise<SignatureEnvoi>;
 
+  /** Seulement les vidéos arrivées en entier. */
+  videos(): Promise<VideoAdmin[]>;
+  /** De quoi envoyer une vidéo droit à Cloudinary. `id` : reprendre un envoi commencé. */
+  preparerVideo(id?: string): Promise<EnvoiVideo>;
+  /** L'envoi est fini : le serveur vérifie la durée. Erreur 400 si elle est trop longue, 409 si elle n'est pas arrivée. */
+  videoRecue(id: string): Promise<VideoAdmin>;
+  modifierVideo(id: string, v: ModifVideo): Promise<VideoAdmin>;
+  supprimerVideo(id: string): Promise<void>;
+  restaurerVideo(id: string): Promise<VideoAdmin>;
+
   alertes(): Promise<Alerte[]>;
   lireAlertes(l: LectureAlertes): Promise<void>;
   statistiques(jours: 1 | 7 | 30): Promise<Statistiques>;
@@ -98,6 +108,13 @@ const adminServeur: ApiAdmin = {
   modifierAvis: (id, a) => corriger(`/testimonials/${e(id)}`, a),
   supprimerAvis: (id) => effacer(`/testimonials/${e(id)}`),
   signerEnvoi: () => poster('/uploads/sign'),
+
+  videos: async () => (await lire<{ videos: VideoAdmin[] }>('/videos')).videos,
+  preparerVideo: (id) => poster('/videos/envoi', { id }),
+  videoRecue: (id) => poster(`/videos/${e(id)}/recue`),
+  modifierVideo: (id, v) => corriger(`/videos/${e(id)}`, v),
+  supprimerVideo: (id) => effacer(`/videos/${e(id)}`),
+  restaurerVideo: (id) => poster(`/videos/${e(id)}/restaurer`),
 
   alertes: async () => (await lire<{ alertes: Alerte[] }>('/notifications')).alertes,
   lireAlertes: async (l) => { await poster('/notifications/read', l); },

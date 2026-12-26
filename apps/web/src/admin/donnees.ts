@@ -27,13 +27,15 @@ export const requetes = {
   ventes: (periode: PeriodeVentes) => queryOptions({ ...direct, queryKey: ['admin', 'ventes', periode], queryFn: () => admin.ventes(periode) }),
   reglages: () => queryOptions({ ...direct, queryKey: ['admin', 'reglages'], queryFn: () => admin.reglages() }),
   avis: () => queryOptions({ ...direct, queryKey: ['admin', 'avis'], queryFn: () => admin.avis() }),
+  // Tant qu'une vidéo se prépare, la liste se relit : elle passe seule à « En ligne ».
+  videos: () => queryOptions({ ...direct, queryKey: ['admin', 'videos'], queryFn: () => admin.videos(), refetchInterval: (q) => (q.state.data?.some((v) => !v.prete) ? 5_000 : false) }),
   alertes: () => queryOptions({ ...direct, queryKey: ['admin', 'alertes'], queryFn: () => admin.alertes(), refetchInterval: 30_000 }),
   statistiques: (jours: 1 | 7 | 30) => queryOptions({ ...direct, queryKey: ['admin', 'statistiques', jours], queryFn: () => admin.statistiques(jours), staleTime: 60_000 }),
   visiteuses: (filtres: FiltresVisiteuses) => queryOptions({ ...direct, queryKey: ['admin', 'visiteuses', filtres], queryFn: () => admin.visiteuses(filtres) }),
   visiteuse: (id: string) => queryOptions({ ...direct, queryKey: ['admin', 'visiteuses', 'une', id], queryFn: () => admin.visiteuse(id) }),
 };
 
-export type Domaine = 'produits' | 'categories' | 'commandes' | 'ventes' | 'reglages' | 'avis' | 'alertes' | 'visiteuses';
+export type Domaine = 'produits' | 'categories' | 'commandes' | 'ventes' | 'reglages' | 'avis' | 'videos' | 'alertes' | 'visiteuses';
 
 /** Relit ce qui a pu changer, ici et dans la boutique ouverte sur le même appareil. */
 export async function rafraichir(cache: QueryClient, domaines: Domaine[]): Promise<void> {

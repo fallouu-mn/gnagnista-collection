@@ -1,5 +1,5 @@
 /** Base de données factice, partagée par la boutique et l'admin, gardée sur l'appareil pour survivre à un rechargement. */
-import type { AvisAdmin, CategorieAdmin, CommandeAdmin, ProduitAdmin, ReglagesAdmin } from '@gnagnista/shared';
+import type { AvisAdmin, CategorieAdmin, CommandeAdmin, ProduitAdmin, ReglagesAdmin, VideoAdmin } from '@gnagnista/shared';
 import { detailTaille, total } from '@gnagnista/shared';
 import { CATEGORIES_EXEMPLE, CLIENTES_A_CONTACTER, produitsExemple, REGLAGES_EXEMPLE } from '@gnagnista/shared/exemples';
 import { ErreurAffichable } from '../transport';
@@ -15,6 +15,9 @@ export interface CommandeGardee extends CommandeAdmin {
 /** Une pièce vendue hors du site. */
 export interface VenteGardee { id: string; produitId: string; varianteId: string; nom: string; taille: string; couleur: string; promo: boolean; prixUnitaire: number; creeLe: string }
 
+/** `arrivee` : l'envoi est fini. `supprimee` : « Annuler » peut encore la remettre. */
+export interface VideoGardee extends VideoAdmin { largeur: number; hauteur: number; sonore: boolean; arrivee?: boolean; supprimee?: boolean }
+
 export interface Etat {
   v: 3;
   produits: ProduitAdmin[];
@@ -23,6 +26,10 @@ export interface Etat {
   commandes: CommandeGardee[];
   ventes: VenteGardee[];
   avis: AvisAdmin[];
+  /** Vide au départ : la boutique n'a encore aucune vidéo. */
+  videos: VideoGardee[];
+  /** L'offre des vidéos est presque finie : elles ne se lisent plus. Pour les essais. */
+  economie?: boolean;
   alertesLues: string[];
   connectee: string | null;
   prochainNumero: number;
@@ -61,7 +68,7 @@ function depart(): Etat {
   return {
     v: 3, produits, categories: structuredClone(CATEGORIES_EXEMPLE), reglages: structuredClone(REGLAGES_EXEMPLE), commandes: commandesDepart(produits),
     avis: CLIENTES_A_CONTACTER.map((nom, i) => ({ id: `avis-${i + 1}`, nom, message: '', commandeId: null, accord: false, publie: false })),
-    ventes: [], alertesLues: [], connectee: null, prochainNumero: 42,
+    videos: [], ventes: [], alertesLues: [], connectee: null, prochainNumero: 42,
   };
 }
 
@@ -86,7 +93,8 @@ export function lire(): Readonly<Etat> {
   if (etat) return etat;
   try {
     const lu = JSON.parse(localStorage.getItem(CLE) ?? 'null') as Etat | null;
-    if (lu?.v === 3) return (etat = lu);
+    // Un état gardé avant les vidéos n'en a pas la liste.
+    if (lu?.v === 3) return (etat = { ...lu, videos: lu.videos ?? [] });
   } catch { /* illisible : on repart du début */ }
   return (etat = depart());
 }

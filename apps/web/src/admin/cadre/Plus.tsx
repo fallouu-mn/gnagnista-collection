@@ -19,6 +19,7 @@ export function Plus() {
   const { data: produits } = useQuery(requetes.produits());
   const { data: categories } = useQuery(requetes.categories());
   const { data: avis } = useQuery(requetes.avis());
+  const { data: videos } = useQuery(requetes.videos());
   const { data: reglages } = useQuery(requetes.reglages());
   const { data: ventes } = useQuery({ ...requetes.ventes('jour'), select: (v) => v.total });
   const { data: visites } = useQuery(requetes.statistiques(7));
@@ -26,6 +27,7 @@ export function Plus() {
   const promos = produits?.filter((p) => p.statut === 'EN_LIGNE' && promoActive(avecDates(p))).length;
   const vides = reglages && manquants(reglages.apropos).length;
   const affiches = avis?.filter((a) => a.publie).length;
+  const enLigne = videos?.filter((v) => v.publiee).length;
   const aujourdhui = visites?.parJour.at(-1)?.visiteuses;
 
   const sortir = async () => {
@@ -44,6 +46,7 @@ export function Plus() {
     <Page titre="Menu">
       <Ligne vers="/admin/ventes" titre="Ventes" details={[ventes === undefined ? '' : ventes ? `${fcfa(ventes)} aujourd’hui` : 'Aucune vente aujourd’hui']} />
       <Ligne vers="/admin/promos" titre="Promos" details={[promos === undefined ? '' : promos ? `${pluriel(promos, 'article')} en promo` : 'Aucune promo en ce moment']} />
+      <Ligne vers="/admin/videos" titre="Vidéos" details={[enLigne === undefined ? '' : enLigne ? `${pluriel(enLigne, 'vidéo')} en ligne` : 'Aucune vidéo en ligne']} />
       <Ligne vers="/admin/apropos" titre="À propos" details={[vides === undefined ? '' : vides ? `${pluriel(vides, 'information')} à compléter` : 'Page complète']} fin={!!vides && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-vif" />} />
       <Ligne vers="/admin/categories" titre="Catégories" details={[categories?.map((c) => c.nom).join(', ')]} />
       <Ligne vers="/admin/temoignages" titre="Témoignages" details={[affiches === undefined ? '' : affiches ? pluriel(affiches, 'avis affiché', 'avis affichés') : 'Aucun avis affiché']} />
