@@ -7,10 +7,10 @@ import { estFini, Prix, reduction } from '../composants/Prix';
 import { pluriel } from '../composants/textes';
 import { tirer } from '../composants/tirer';
 import { Titre } from '../composants/Titre';
+import { useAnimations } from '../composants/animations';
 import { VideoDouce } from '../composants/VideoDouce';
 import { useAlEcran } from '../outils';
 import { premiereFin, reste } from './rebours';
-import { useReduit } from '../../ui';
 
 /** Les promos en cours, encore en stock. Sans promo, la section n'existe pas. */
 export function EnPromo({ video }: { video?: string }) {
@@ -24,10 +24,10 @@ function Section({ produits, video }: { produits: ProduitCarte[]; video?: string
   const alEcran = useAlEcran(section);
   // La section dépasse un peu sous l'ouverture. Sa vidéo attend d'être vraiment vue : deux à la fois divisent la fluidité par deux.
   const bienVue = useAlEcran(section, 0.35);
-  const reduit = useReduit();
+  const pause = useAnimations((a) => a.pause);
   return (
     <section ref={section} data-arret={!alEcran || undefined} className="relative isolate overflow-clip bg-vif pt-[clamp(104px,12vw,170px)] pb-[clamp(56px,8vw,110px)] text-blanc">
-      {video && !reduit && <VideoDouce src={video} jouer={bienVue} className="zoom absolute inset-0 size-full object-cover object-[50%_30%] opacity-26 mix-blend-luminosity" />}
+      {video && <VideoDouce src={video} jouer={bienVue && !pause} className="zoom absolute inset-0 size-full object-cover object-[50%_30%] opacity-26 mix-blend-luminosity" />}
       <div className="relative">
         <div className="page mb-9 flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
           <Titre lignes={['En promo']} />

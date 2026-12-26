@@ -90,5 +90,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rebond:active { scale: 1; }
-  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+  /* La barre qui fait passer d'une vidéo à l'autre continue : elle avance à peine. */
+  *:not(.progression), *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }

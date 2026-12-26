@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { avecEtat, expect, sansDebordement, surTelephone, test, vider } from './outils';
+import { avecEtat, bouge, expect, menu, sansDebordement, surTelephone, test, vider } from './outils';
 
 /** Le rideau dure 1,8 s. Un PC occupé peut le ralentir. */
 const LEVEE = { timeout: 10_000 };
@@ -7,16 +7,33 @@ const LEVEE = { timeout: 10_000 };
 test.describe('première visite', () => {
   test.use({ ouverture: true });
 
-  test('le rideau se lève tout seul, une seule fois par visite', async ({ page }) => {
-    await page.goto('/');
+  test('le rideau se joue à chaque vrai chargement de l’accueil, jamais ailleurs', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.assign(window, { rideaux: 0 });
+      new MutationObserver((m) => { for (const x of m) for (const n of x.addedNodes) if ((n as Element).id === 'rideau') (window as unknown as { rideaux: number }).rideaux++; }).observe(document, { childList: true, subtree: true });
+    });
+    const poses = () => page.evaluate(() => (window as unknown as { rideaux: number }).rideaux);
     const rideau = page.getByTestId('rideau');
-    await expect(rideau).toBeVisible();
-    await expect(rideau).toHaveCount(0, LEVEE);
-    expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
-    await expect(page.getByRole('link', { name: 'Voir la collection' })).toBeInViewport();
-    await page.reload();
+    await page.goto('/');
+    for (const chargement of ['première ouverture', 'actualisation']) {
+      expect(await poses(), chargement).toBe(1);
+      await expect(rideau).toHaveCount(0, LEVEE);
+      expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
+      await expect(page.getByRole('link', { name: 'Voir la collection' })).toBeInViewport();
+      if (chargement === 'première ouverture') await page.reload();
+    }
+    // D'une page du site à l'accueil, puis au retour sur l'onglet : rien.
+    await menu(page).getByRole('link', { name: 'Boutique' }).click();
+    await expect(page).toHaveURL('/boutique');
+    await menu(page).getByRole('link', { name: 'Accueil' }).click();
     await expect(page.getByRole('link', { name: 'Voir la collection' })).toBeVisible();
-    await expect(rideau).toHaveCount(0);
+    await page.evaluate(() => { for (const h of [true, false]) { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); } });
+    expect(await poses()).toBe(1);
+    // Une autre page chargée en premier n'en a pas, et l'accueil ouvert ensuite non plus.
+    await page.goto('/boutique');
+    await menu(page).getByRole('link', { name: 'Accueil' }).click();
+    await expect(page.getByRole('link', { name: 'Voir la collection' })).toBeVisible();
+    expect(await poses()).toBe(0);
   });
 
   test('le rideau est parti en 1,8 seconde, même si la boutique n’arrive pas', async ({ page }) => {
@@ -56,7 +73,7 @@ test.describe('première visite', () => {
     await expect.poll(jouent).toBe(page.viewportSize()!.width < 1024 ? 1 : 3);
   });
 
-  test('un toucher lève le rideau sans attendre', async ({ page }) => {
+  test('un toucher ne coupe pas le rideau', async ({ page }) => {
     // Le toucher part de la page : Playwright attendrait que le rideau ne bouge plus, et il ne reste immobile que 1,1 seconde.
     await page.addInitScript(() => {
       const temps: Record<string, number> = {};
@@ -75,21 +92,122 @@ test.describe('première visite', () => {
     await page.goto('/');
     const duree = () => page.evaluate(() => { const { pose, parti } = (window as unknown as { temps: { pose?: number; parti?: number } }).temps; return pose && parti ? parti - pose : 0; });
     await expect.poll(duree, LEVEE).toBeGreaterThan(0);
-    // Sans toucher, il part après 1,8 seconde.
-    expect(await duree()).toBeLessThan(1600);
-    expect(await page.evaluate(() => sessionStorage.getItem('gc-rideau'))).toBe('1');
+    // Il va au bout de ses 1,8 seconde, ni plus ni moins.
+    expect(await duree()).toBeGreaterThan(1700);
+    expect(await duree()).toBeLessThan(2100);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
     await expect(page.getByTestId('rideau')).toHaveCount(0);
   });
 
-  test('animations réduites : pas de rideau, titre entier, vidéos à l’arrêt', async ({ page }) => {
+  test('animations réduites : le rideau devient un fondu, les vidéos et la bande avancent quand même', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => {
+      const places: number[] = [];
+      Object.assign(window, { places });
+      new MutationObserver((_, o) => {
+        const r = document.getElementById('rideau');
+        if (!r) return;
+        o.disconnect();
+        const suivre = () => { if (r.isConnected) { places.push(Math.round(r.getBoundingClientRect().top)); requestAnimationFrame(suivre); } };
+        suivre();
+      }).observe(document, { childList: true, subtree: true });
+    });
     await page.goto('/');
+    await expect(page.getByTestId('rideau')).toHaveCount(0, LEVEE);
+    // Il s'efface sur place : il n'est jamais monté.
+    expect(new Set(await page.evaluate(() => (window as unknown as { places: number[] }).places))).toEqual(new Set([0]));
     await expect(page.getByRole('heading', { level: 1 }).getByText('vous habille')).toBeVisible();
-    await expect(page.getByTestId('rideau')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Relancer les animations' })).toBeVisible();
-    expect(await page.locator('video').evaluateAll((v) => v.every((x) => (x as HTMLVideoElement).paused))).toBe(true);
+    await expect.poll(() => bouge(page), { timeout: 15_000 }).toEqual({ videos: true, bande: true });
+    await expect(page.getByRole('button', { name: 'Mettre les animations en pause' })).toBeVisible();
+    // La vidéo suivante arrive.
+    if (page.viewportSize()!.width < 1024) await expect(page.getByRole('link', { name: 'Voir la tenue de la vidéo 2' })).toBeVisible({ timeout: 12_000 });
   });
+});
+
+const ouverture = (page: Page) => page.getByRole('region', { name: 'Vidéos des collections' });
+const relancer = (page: Page) => page.getByRole('button', { name: 'Relancer les animations' });
+const mettreEnPause = (page: Page) => page.getByRole('button', { name: 'Mettre les animations en pause' });
+const enMarche = (page: Page) => expect.poll(() => bouge(page), { timeout: 15_000 }).toEqual({ videos: true, bande: true });
+
+test('le voile couvre l’écran pendant le changement de vidéo, puis se retire de l’autre côté', async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 1024, 'Sur ordinateur, les vidéos sont côte à côte.');
+  await page.addInitScript(() => {
+    const animer = Element.prototype.animate;
+    Element.prototype.animate = function (...x) {
+      const a = animer.apply(this, x);
+      if (this.classList.contains('satin-voile')) { a.pause(); Object.assign(window, { passage: a, voile: this }); }
+      return a;
+    };
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => 'passage' in window, null, { timeout: 20_000 });
+  const couvert = (ms: number) => page.evaluate((t) => {
+    const { passage, voile } = window as unknown as { passage: Animation; voile: Element };
+    passage.currentTime = t;
+    const r = voile.getBoundingClientRect();
+    return Math.round((Math.max(0, Math.min(innerWidth, r.right) - Math.max(0, r.left)) / innerWidth) * 100);
+  }, ms);
+  expect(await couvert(0)).toBe(0);
+  // La vidéo change à 416 ms : un téléphone lent a encore 120 ms de marge.
+  for (const ms of [410, 416, 470, 535]) expect(await couvert(ms), `${ms} ms`).toBe(100);
+  expect(await couvert(890)).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { voile: Element }).voile.getBoundingClientRect().left > 0)).toBe(true);
+});
+
+test('le bouton pause arrête les vidéos et la bande, et le choix tient d’une page à l’autre', async ({ page }) => {
+  await page.goto('/');
+  await enMarche(page);
+  await mettreEnPause(page).click();
+  await expect(relancer(page)).toBeVisible();
+  await expect.poll(() => bouge(page)).toEqual({ videos: false, bande: false });
+  // Un toucher ailleurs, ou un retour sur l'onglet, ne relance rien.
+  await page.evaluate(() => { document.body.click(); document.dispatchEvent(new Event('visibilitychange')); });
+  expect(await bouge(page)).toEqual({ videos: false, bande: false });
+  await menu(page).getByRole('link', { name: 'Boutique' }).click();
+  await expect(page).toHaveURL('/boutique');
+  await menu(page).getByRole('link', { name: 'Accueil' }).click();
+  await expect(relancer(page)).toBeVisible();
+  expect(await bouge(page)).toEqual({ videos: false, bande: false });
+  await relancer(page).click();
+  await enMarche(page);
+});
+
+test('lecture refusée : l’image reste, la suivante arrive, et le premier toucher relance', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { refuse: true });
+    const lire = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { return (window as unknown as { refuse: boolean }).refuse ? Promise.reject(new DOMException('refusé', 'NotAllowedError')) : lire.call(this); };
+  });
+  await page.goto('/');
+  await expect(relancer(page)).toBeVisible({ timeout: 15_000 });
+  expect((await bouge(page)).bande).toBe(true);
+  await expect.poll(() => ouverture(page).locator('img').first().evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  if (page.viewportSize()!.width < 1024) {
+    await expect(page.getByRole('link', { name: 'Voir la tenue de la vidéo 2' })).toBeVisible({ timeout: 12_000 });
+    await expect.poll(() => ouverture(page).locator('img').nth(1).evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  }
+  await page.evaluate(() => { Object.assign(window, { refuse: false }); });
+  await page.getByRole('heading', { level: 1 }).dispatchEvent('click');
+  await expect(mettreEnPause(page)).toBeVisible();
+  await enMarche(page);
+});
+
+test('une vidéo arrêtée par le téléphone repart seule ; s’il insiste, le bouton le dit et la relance', async ({ page }) => {
+  await page.addInitScript(() => { Object.assign(window, { insiste: false }); document.addEventListener('playing', (e) => { if ((window as unknown as { insiste: boolean }).insiste) (e.target as HTMLVideoElement).pause(); }, true); });
+  await page.goto('/');
+  await enMarche(page);
+  const arreter = () => ouverture(page).locator('video').evaluateAll((v) => v.forEach((x) => (x as HTMLVideoElement).pause()));
+  await arreter();
+  await expect(mettreEnPause(page)).toBeVisible();
+  await enMarche(page);
+  await page.evaluate(() => { Object.assign(window, { insiste: true }); });
+  await arreter();
+  await page.waitForTimeout(2500);
+  await expect(relancer(page)).toBeVisible();
+  await page.evaluate(() => { Object.assign(window, { insiste: false }); });
+  await relancer(page).click();
+  await expect(mettreEnPause(page)).toBeVisible();
+  await enMarche(page);
 });
 
 test('les sections se suivent dans l’ordre, sans rien dépasser', async ({ page }) => {

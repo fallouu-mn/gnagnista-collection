@@ -2,6 +2,7 @@ import type { Reglages } from '@gnagnista/shared';
 import { useEffect, useRef } from 'react';
 import { minuscule } from '../apropos/textesApropos';
 import { useRideau } from '../cadre/etatRideau';
+import { useAnimations } from '../composants/animations';
 import { useAlEcran } from '../outils';
 import { useReduit } from '../../ui';
 
@@ -12,12 +13,15 @@ const TEINTES = [['0', '#fbc4d6'], ['.2', '#fff'], ['.38', '#f9a9c4'], ['.6', '#
 const copies = (motif: string) => Math.ceil(1600 / (motif.length * 11)) + 1;
 /** Pixels du dessin par milliseconde. */
 const VITESSE = 0.055;
+/** Le téléphone demande moins d'animations : elle avance quand même, plus lentement. */
+const VITESSE_REDUITE = 0.035;
 
 /** Un ruban de satin entre l'ouverture et les promos. Le texte glisse dessus. */
 export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Reglages }) {
   const cadre = useRef<HTMLDivElement>(null);
   const texte = useRef<SVGTextPathElement>(null);
-  const reduit = useReduit();
+  const vitesse = useReduit() ? VITESSE_REDUITE : VITESSE;
+  const pause = useAnimations((a) => a.pause);
   const alEcran = useAlEcran(cadre);
   // Le satin d'abord, le texte ensuite : placer ses lettres prend du temps, et sous le rideau personne ne les voit.
   const cache = useRideau((r) => r.etat !== 'fini');
@@ -25,7 +29,7 @@ export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Re
   const motif = phrases.map((p) => p + SEPARE).join('');
   const ou = useRef(0);
   useEffect(() => {
-    if (reduit || !alEcran || cache) return;
+    if (pause || !alEcran || cache) return;
     const t = texte.current!;
     let image = 0;
     let avant = performance.now();
@@ -34,13 +38,13 @@ export function RubanDefilant({ reglages: { apropos, retrait } }: { reglages: Re
       image = requestAnimationFrame(pas);
       // Mesurée une fois la police chargée et les lettres posées sur la vague.
       if (!largeur && document.fonts.status === 'loaded' && t.getNumberOfChars() >= motif.length) largeur = t.getSubStringLength(0, motif.length);
-      if (largeur) ou.current = (ou.current + Math.min(60, maintenant - avant) * VITESSE) % largeur;
+      if (largeur) ou.current = (ou.current + Math.min(60, maintenant - avant) * vitesse) % largeur;
       avant = maintenant;
       t.setAttribute('startOffset', String(-ou.current));
     };
     image = requestAnimationFrame(pas);
     return () => cancelAnimationFrame(image);
-  }, [reduit, alEcran, cache, motif]);
+  }, [vitesse, pause, alEcran, cache, motif]);
   return (
     <div ref={cadre} role="img" aria-label={`${phrases.join('. ')}.`} className="pointer-events-none relative z-3 -my-[120px] h-60 overflow-clip">
       <svg viewBox="0 0 1440 170" aria-hidden="true" className="absolute top-1/2 left-1/2 w-[max(100%,1000px)] max-w-none -translate-1/2 overflow-visible">

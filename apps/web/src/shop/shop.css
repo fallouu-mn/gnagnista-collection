@@ -19,6 +19,9 @@
 [data-arret] .zoom { animation-play-state: paused; }
 @keyframes zoom { to { transform: scale(1.12); } }
 
+/* Une vidéo refusée par l'iPhone laisse voir son image, sans le gros bouton de lecture de Safari. */
+.video-douce::-webkit-media-controls, .video-douce::-webkit-media-controls-start-playback-button { display: none !important; }
+
 .progression { transform-origin: 0; animation: ruban linear forwards; }
 
 .curseur::after { content: ''; position: absolute; left: .05em; bottom: -.2em; width: .05em; height: 1em; background: var(--color-vif); animation: curseur .9s steps(1) infinite; }
@@ -100,7 +103,10 @@
 .egaliseur i:nth-child(3) { animation-delay: -.2s; }
 .egaliseur i:nth-child(4) { animation-delay: -.75s; }
 @keyframes egaliseur { to { transform: scaleY(1); } }
-@media (prefers-reduced-motion: reduce) { .egaliseur i { transform: scaleY(.8); } }
+/* Elle charge : la note bat doucement. */
+.note-charge { animation: note-charge .7s ease-in-out infinite alternate; }
+@keyframes note-charge { to { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .egaliseur i { transform: scaleY(.8); } .note-charge { opacity: .5; } }
 /* Fiche, sur tablette : le bouton passe à droite, au-dessus du bouton d'achat. Le prix, les couleurs et les tailles lui laissent sa colonne : il ne les couvre jamais. Sa place est prise dès l'attente de l'article. */
 @media (min-width: 47.5625rem) and (max-width: 63.99rem), (min-width: 47.5625rem) and (hover: none) {
   body:has(main [data-fiche]) { --achat: 80px; }

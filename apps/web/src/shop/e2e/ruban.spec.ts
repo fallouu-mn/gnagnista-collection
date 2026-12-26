@@ -34,10 +34,8 @@ test('le ruban défilant dit l’essentiel, et s’adapte aux réglages', async 
   expect(reste).toBeGreaterThan(0);
 });
 
-test('animations réduites : le ruban est entier et ne bouge pas', async ({ page }) => {
+test('animations réduites : le ruban qui suit la page est entier et ne bouge pas', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.locator('[data-noue]')).toHaveCount(1);
-  const texte = page.locator('textPath');
-  expect(await texte.getAttribute('startOffset')).toBeNull();
 });
