@@ -48,8 +48,10 @@ function Reglage({ tous, depart, prix }: { tous: ProduitAdmin[]; depart: Produit
 
   const remettre = async (avant: ProduitAdmin[]) => {
     const sansDate = avant.filter((p) => promoAvant(p) === null);
-    for (const p of avant) { const m = promoAvant(p); if (m) await admin.modifierProduit(p.id, m); }
+    const remis: ProduitAdmin[] = [];
+    for (const p of avant) { const m = promoAvant(p); if (m) remis.push(await admin.modifierProduit(p.id, m)); }
     if (sansDate.length) await aller(`/admin/promos/regler?produits=${sansDate.map((p) => p.id).join()}${sansDate.length === 1 ? `&prix=${sansDate[0]!.prixPromo}` : ''}`);
+    return remis;
   };
   const terminer = (avant: ProduitAdmin[], texte: string, detail?: string) => {
     void aller('/admin/promos', { replace: true });

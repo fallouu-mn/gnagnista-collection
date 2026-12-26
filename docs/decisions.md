@@ -174,3 +174,7 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Une autre photo** remet les boutons à leur place de départ. L'admin montre la photo cadrée comme au téléphone.
 - **Un seul duo visible** : son nom s'écrit en titre, sans bouton à toucher.
 - **Réglages publics** : `GET /api/settings` ne donne pas les duos, pour ne pas dévoiler ceux qui sont cachés.
+
+## Listes de l'espace vendeuse, décidé le 26 décembre 2026
+
+- **La réponse du serveur prend tout de suite sa place dans la liste** (`poser`, dans `admin/donnees.ts`), avant la relecture. Trouvé par un parcours : une promo rouverte pendant la relecture montrait l'ancien prix, et « Annuler » le remettait.

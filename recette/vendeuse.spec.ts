@@ -1,4 +1,4 @@
-import type { ADeux, CategorieAdmin, Reglages, ReglagesAdmin } from '@gnagnista/shared';
+import type { ADeux, CategorieAdmin, ProduitAdmin, Reglages, ReglagesAdmin } from '@gnagnista/shared';
 import { commandeDirecte, enBase, expect, PHOTOS, test, unique } from './outils';
 
 test('publier un produit depuis un téléphone : moins de 2 minutes, et la boutique le montre tout de suite', async ({ page, vendeuse }) => {
@@ -255,4 +255,28 @@ test.describe.serial('accueil du site', () => {
     await page.goto('/');
     await expect(bouton).toBeAttached();
   });
+});
+
+test('connexion lente : « Annuler » remet le prix d’avant, jamais un plus ancien', async ({ vendeuse }) => {
+  const { page: v } = vendeuse;
+  const robe = await vendeuse.article({ nom: unique('Robe'), prix: 25000, prixPromo: 20000 });
+  const ligne = v.getByRole('main').getByRole('link', { name: new RegExp(robe.nom) });
+  await v.goto('/admin/promos');
+  await expect(ligne).toContainText('20 000 FCFA');
+  // La liste met 6 secondes à se relire.
+  await v.route('**/api/admin/products', async (r) => { if (r.request().method() === 'GET') await new Promise((ok) => setTimeout(ok, 6000)); await r.continue().catch(() => {}); });
+  await ligne.click();
+  await v.getByRole('button', { name: 'Un prix' }).click();
+  await v.getByLabel('Prix promo (FCFA)').fill('19000');
+  await vendeuse.bouton('Enregistrer').click();
+  await vendeuse.toast(/19.000/);
+  await expect(ligne).toContainText('19 000 FCFA', { timeout: 2000 });
+  await ligne.click();
+  await vendeuse.bouton('Arrêter la promo').click();
+  await vendeuse.toast('Promo arrêtée');
+  const annuler = v.getByRole('status', { name: 'Messages' }).getByRole('button', { name: 'Annuler' });
+  // Le message d'avant met un instant à partir.
+  await expect(annuler).toHaveCount(1);
+  await annuler.click();
+  await expect.poll(async () => (await vendeuse.api<ProduitAdmin>('GET', `/products/${robe.id}`)).prixPromo).toBe(19000);
 });

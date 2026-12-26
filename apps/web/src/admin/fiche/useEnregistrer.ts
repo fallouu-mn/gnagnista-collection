@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { admin } from '../../donnees/admin';
 import { ErreurAffichable } from '../../donnees/transport';
-import { rafraichir, requetes } from '../donnees';
+import { poser, rafraichir, requetes } from '../donnees';
 import { creationArrivee, type Fiche, modifArrivee, versModif, versNouveau } from './modele';
 
 /** Sans réponse claire du serveur, l'envoi est peut-être arrivé quand même. */
@@ -25,6 +25,7 @@ export function useEnregistrer(depart: ProduitAdmin | undefined) {
     try {
       const produit = depart ? await modifier(depart, f, publier) : { produit: await creer(f) };
       doute.current = null;
+      if ('produit' in produit) poser(cache, ['produits'], produit.produit);
       return produit;
     } finally {
       void rafraichir(cache, ['produits', 'categories', 'alertes']);

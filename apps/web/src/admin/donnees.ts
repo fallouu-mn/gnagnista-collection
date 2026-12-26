@@ -43,6 +43,18 @@ export async function rafraichir(cache: QueryClient, domaines: Domaine[]): Promi
   await Promise.all(domaines.map((d) => cache.invalidateQueries({ queryKey: ['admin', d] })));
 }
 
+const aUnId = (x: unknown): x is { id: string } => typeof x === 'object' && x !== null && 'id' in x;
+
+/**
+ * La réponse du serveur prend tout de suite sa place dans la liste. Sans cela, une fiche rouverte pendant la relecture
+ * montre l'ancien prix, et « Annuler » le remettrait. Le premier domaine d'une action est celui de sa réponse.
+ */
+export function poser(cache: QueryClient, [domaine]: Domaine[], resultat: unknown): void {
+  const recus = [resultat].flat().filter(aUnId);
+  if (!domaine || !recus.length) return;
+  cache.setQueriesData({ queryKey: ['admin', domaine] }, (liste: unknown) => (Array.isArray(liste) ? liste.map((x: unknown) => (aUnId(x) && recus.find((r) => r.id === x.id)) || x) : liste));
+}
+
 export const messageErreur = (e: unknown): string => (e instanceof ErreurAffichable ? e.message : 'Un problème est survenu. Réessayez dans un instant.');
 export const montrerErreur = (e: unknown): void => toast({ texte: messageErreur(e), erreur: true });
 
@@ -59,7 +71,7 @@ export function useAction<A = void, T = unknown>(faire: (demande: A) => Promise<
   const m = useMutation({
     mutationFn: faire,
     networkMode: 'always',
-    onSuccess: (resultat, demande) => { succes?.(resultat, demande); },
+    onSuccess: (resultat, demande) => { poser(cache, change, resultat); succes?.(resultat, demande); },
     onError: (e, demande) => { echec(e, demande); },
     onSettled: () => { void rafraichir(cache, change); },
   });
@@ -70,7 +82,7 @@ export function useAction<A = void, T = unknown>(faire: (demande: A) => Promise<
 export function useAnnulation() {
   const cache = useQueryClient();
   return (change: Domaine[], defaire: () => Promise<unknown>) => () => {
-    defaire().catch(montrerErreur).finally(() => { void rafraichir(cache, change); });
+    defaire().then((r) => poser(cache, change, r)).catch(montrerErreur).finally(() => { void rafraichir(cache, change); });
   };
 }
 
