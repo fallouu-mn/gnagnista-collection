@@ -10,7 +10,9 @@ const CACHE = 'scale-60 opacity-0 blur-[5px]';
 
 /** Une carte propose la musique, puis se range dans le bouton. Rien ne joue sans un toucher. */
 export function Musique() {
-  const joue = useMusique((s) => s.joue);
+  const { joue, voulue } = useMusique();
+  // Demandée, mais pas encore là : la note bat, elle ne danse pas.
+  const charge = voulue && !joue;
   const rideau = useRideau((s) => s.etat);
   const reduit = useReduit();
   const [vue, setVue] = useState<'attente' | 'carte' | 'sortie' | 'bouton'>('attente');
@@ -49,12 +51,12 @@ export function Musique() {
   return (
     <div data-musique>
       <button
-        ref={bouton} type="button" aria-pressed={joue} aria-label="Musique"
-        onClick={() => { garderChoix(joue ? 'non' : 'oui'); if (joue) couper(); else jouer(); if (vue === 'carte') ranger(); }}
+        ref={bouton} type="button" aria-pressed={joue} aria-busy={charge} aria-label="Musique"
+        onClick={() => { garderChoix(voulue ? 'non' : 'oui'); if (voulue) couper(); else jouer(); if (vue === 'carte') ranger(); }}
         className={classes(COIN, 'top-[5px] left-2 z-31 flex size-[46px] items-center justify-center gap-2 rounded-full bg-blanc font-semibold transition-[transform,visibility,bottom] duration-500 ease-doux tablette:top-auto tablette:z-29 tablette:h-14 tablette:w-auto tablette:pr-5 tablette:pl-2 tablette:shadow-[0_6px_24px_#3a001a2e]', vue === 'attente' && 'invisible -translate-y-[180%] tablette:translate-y-[180%]')}
       >
         <span className="grid size-10 place-items-center rounded-full bg-voile text-vif">
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={classes(NOTE, joue && CACHE)}><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></svg>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={classes(NOTE, joue && CACHE, charge && 'note-charge')}><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></svg>
           <span aria-hidden="true" className={classes(NOTE, 'flex h-5 items-center gap-[3px]', joue ? 'egaliseur' : CACHE)}><i /><i /><i /><i /></span>
         </span>
         <span aria-hidden="true" className="max-tablette:hidden">Musique</span>

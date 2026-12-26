@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { avecEtat, expect, menu, sansDebordement, surTelephone, test } from './outils';
+import { avecEtat, bouge, expect, menu, sansDebordement, surTelephone, test } from './outils';
 
 test.use({ ouverture: true });
 /** La carte arrive après le rideau : plus de 3 secondes, davantage sur une machine chargée. */
@@ -150,6 +150,122 @@ for (const couche of [false, true]) test(`sur tablette, le bouton Musique passe 
   const achat = (await page.getByRole('button', { name: 'Choisissez une taille' }).boundingBox())!;
   expect(son.y + son.height).toBeLessThanOrEqual(achat.y);
   await sansDebordement(page);
+});
+
+/** Les temps du dernier toucher et du dernier `pause()`, notés dans la page. */
+async function chronometrer(page: Page, volumeBloque: boolean): Promise<void> {
+  await page.addInitScript((bloque) => {
+    localStorage.setItem('gc-son', 'non');
+    const temps = { touche: 0, pause: 0 };
+    Object.assign(window, { temps });
+    document.addEventListener('click', () => { temps.touche = performance.now(); }, true);
+    const arreter = HTMLMediaElement.prototype.pause;
+    HTMLMediaElement.prototype.pause = function () { if (this instanceof HTMLAudioElement) temps.pause = performance.now(); arreter.call(this); };
+    // L'iPhone : le volume se lit toujours 1, et ne se change pas.
+    if (bloque) Object.defineProperty(HTMLMediaElement.prototype, 'volume', { configurable: true, get: () => 1, set: () => undefined });
+  }, volumeBloque);
+}
+const joue = (page: Page, oui: boolean) => expect(bouton(page)).toHaveAttribute('aria-pressed', String(oui), { timeout: 10_000 });
+
+for (const bloque of [true, false]) test(`un toucher coupe la musique en moins de 0,3 seconde${bloque ? ', même si le volume est bloqué comme sur iPhone' : ''}`, async ({ page }) => {
+  await lecteurSuivi(page);
+  await chronometrer(page, bloque);
+  await page.goto('/boutique');
+  await bouton(page).click(OUVERTURE);
+  await joue(page, true);
+  expect(await enLecture(page)).toBe(true);
+  // Le départ en douceur est fini.
+  await page.waitForTimeout(900);
+  await bouton(page).click();
+  await joue(page, false);
+  expect(await enLecture(page)).toBe(false);
+  const { touche, pause } = await page.evaluate(() => (window as unknown as { temps: { touche: number; pause: number } }).temps);
+  expect(pause - touche).toBeGreaterThanOrEqual(0);
+  expect(pause - touche).toBeLessThan(300);
+  // Elle ne repart ni en revenant sur l'onglet, ni en changeant de page.
+  await page.evaluate(() => { for (const h of [true, false]) { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); } });
+  await menu(page).getByRole('link', { name: 'Promos' }).click();
+  await page.waitForTimeout(400);
+  expect(await enLecture(page)).toBe(false);
+  // Un troisième toucher la relance.
+  await bouton(page).click();
+  await joue(page, true);
+});
+
+test('après des touchers très rapides, l’icône et le son sont d’accord', async ({ page }) => {
+  await lecteurSuivi(page);
+  await chronometrer(page, false);
+  await page.goto('/boutique');
+  await expect(bouton(page)).toBeVisible(OUVERTURE);
+  const toucher = (fois: number) => bouton(page).evaluate((b, n) => { for (let i = 0; i < n; i++) (b as HTMLElement).click(); }, fois);
+  await toucher(5);
+  await joue(page, true);
+  expect(await enLecture(page)).toBe(true);
+  await toucher(5);
+  await joue(page, false);
+  await page.waitForTimeout(500);
+  expect(await enLecture(page)).toBe(false);
+  await joue(page, false);
+});
+
+test('pendant le chargement, l’icône n’annonce pas de musique, et un second toucher l’annule', async ({ page }) => {
+  await lecteurSuivi(page);
+  await chronometrer(page, false);
+  let envoyer = () => {};
+  const attente = new Promise<void>((ok) => { envoyer = ok; });
+  await page.route('**/ambiance.mp3', async (r) => { await attente; await r.continue().catch(() => undefined); });
+  await page.goto('/boutique');
+  await bouton(page).click(OUVERTURE);
+  await expect(bouton(page)).toHaveAttribute('aria-busy', 'true');
+  await joue(page, false);
+  await bouton(page).click();
+  await expect(bouton(page)).toHaveAttribute('aria-busy', 'false');
+  await bouton(page).click();
+  envoyer();
+  await joue(page, true);
+  expect(await enLecture(page)).toBe(true);
+});
+
+test('une pause venue du téléphone se voit sur l’icône, et un seul toucher relance', async ({ page }) => {
+  await lecteurSuivi(page);
+  await chronometrer(page, false);
+  await page.goto('/boutique');
+  await bouton(page).click(OUVERTURE);
+  await joue(page, true);
+  await page.evaluate(() => { (window as unknown as { son: HTMLAudioElement }).son.pause(); });
+  await joue(page, false);
+  await bouton(page).click();
+  await joue(page, true);
+  // Page cachée : silence, et aucune relance depuis l'écran verrouillé.
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  expect(await enLecture(page)).toBe(false);
+  await page.evaluate(() => { void (window as unknown as { son: HTMLAudioElement }).son.play().catch(() => undefined); });
+  await expect.poll(() => enLecture(page)).toBe(false);
+});
+
+test('deux boutons séparés : la musique ne touche ni aux vidéos ni à la bande, et la pause ne touche pas à la musique', async ({ page }) => {
+  await lecteurSuivi(page);
+  await chronometrer(page, false);
+  await page.goto('/');
+  await expect.poll(() => bouge(page), { timeout: 15_000 }).toEqual({ videos: true, bande: true });
+  await bouton(page).click(OUVERTURE);
+  await joue(page, true);
+  expect(await bouge(page)).toEqual({ videos: true, bande: true });
+  await bouton(page).click();
+  await joue(page, false);
+  expect(await bouge(page)).toEqual({ videos: true, bande: true });
+  await expect(page.getByRole('button', { name: 'Mettre les animations en pause' })).toBeVisible();
+
+  await bouton(page).click();
+  await joue(page, true);
+  await page.getByRole('button', { name: 'Mettre les animations en pause' }).click();
+  await expect.poll(() => bouge(page)).toEqual({ videos: false, bande: false });
+  await joue(page, true);
+  expect(await enLecture(page)).toBe(true);
+  // Vidéos en pause, la musique se coupe et repart sans les relancer.
+  for (const oui of [false, true]) { await bouton(page).click(); await joue(page, oui); }
+  expect(await bouge(page)).toEqual({ videos: false, bande: false });
+  await expect(page.getByRole('button', { name: 'Relancer les animations' })).toBeVisible();
 });
 
 test('quand la musique ne se charge pas, on le dit et on peut réessayer', async ({ page }) => {
