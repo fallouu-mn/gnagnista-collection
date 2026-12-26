@@ -329,6 +329,65 @@ Maquette et site côte à côte, mêmes articles, à 390, 768 et 1 366 px, puis 
 
 **Pas vérifié** : un vrai iPhone, Safari 15, Render, la base de production, de vrais paiements Wave et Orange Money, un vrai envoi WhatsApp.
 
+## Mise à jour en direct, 26 décembre 2026
+
+Tout ce que Gnagna enregistre se voit sans déploiement et sans code : tout de suite sur une page neuve, en 20 secondes au plus sur une page déjà ouverte.
+
+**Temps mesurés** : vendeuse et cliente en même temps, dans deux navigateurs, vrai serveur et base jetable. Le temps part de la réponse du serveur. Il dépend du moment de la demande suivante, toutes les 15 secondes : c'est `npm run recette` qui l'écrit à chaque fois.
+
+| Changement | Page déjà ouverte | Page neuve |
+|---|---|---|
+| Article ajouté | 11,1 s | 0,5 s |
+| Nom changé | 10,6 s | 0,4 s |
+| Description changée | 10,1 s | 0,4 s |
+| Prix changé | 9,6 s | 0,4 s |
+| Photo retirée | 9,0 s | 0,4 s |
+| Article masqué (fiche ouverte) | 8,6 s | 0,4 s |
+| Article supprimé | 8,1 s | 0,3 s |
+| Article remis depuis la corbeille | 14,8 s | 0,4 s |
+| Taille ajoutée | 11,4 s | 0,4 s |
+| Taille retirée | 10,7 s | 0,4 s |
+| Stock changé (« Plus que 2 ») | 10,1 s | 0,5 s |
+| Stock à 0 (« Sold out ») | 9,6 s | 0,4 s |
+| Promo ajoutée | 8,7 s | 0,4 s |
+| Date de fin de promo changée | 8,2 s | 0,3 s |
+| Promo retirée | 7,8 s | 0,5 s |
+| Catégorie créée | 11,2 s | 0,7 s |
+| Catégorie renommée | 9,9 s | 0,6 s |
+| Ordre des catégories changé | 9,0 s | 0,7 s |
+| Catégorie supprimée | 8,2 s | 0,8 s |
+| Avis publié | 7,8 s | 1,9 s |
+| Page À propos changée | 5,6 s | 0,5 s |
+| Duo ajouté | 11,2 s | 1,7 s |
+| Vidéo du haut changée | 9,2 s | 0,6 s |
+| Photo de Gnagna changée | 9,0 s | 0,5 s |
+| Numéro WhatsApp changé | 7,3 s | 0,6 s |
+| Lien Wave Business | prochaine demande de paiement : tout de suite | |
+| Numéro Wave et Orange Money | prochaine demande de paiement : tout de suite | |
+
+Le plus long, tous passages confondus : 15,1 s. Changer de page : moins de 3 s.
+
+**Trouvé et corrigé en chemin**
+- L'affiche de l'accueil pouvait rester ancienne une minute après un changement de vidéo.
+- Une cliente qui gardait la page ouverte ne voyait rien avant une à cinq minutes, ou jamais sans bouger.
+- Un article retiré pendant qu'il était dans un panier ouvert y restait.
+- Une coupure de réseau pendant une relecture remplaçait la liste par une erreur : la liste reste.
+- Un avis publié ou retiré déplaçait celui que la cliente lisait, et relançait ses 7 secondes.
+- Sur le moteur du Safari récent, la page pouvait remonter tout en haut quand une promo disparaissait au-dessus, ou glisser de 78 px avec un titre qui monte.
+- La session finie effaçait la saisie dans Réglages et À propos.
+
+**Ce que Gnagna ne peut pas changer elle-même**
+- La vidéo de fond de « En promo », la musique, le logo, les couleurs, les animations et la forme des pages.
+- Les titres des sections de l'accueil, sauf celui de « À porter à deux », et les trois étapes avec l'exemple de message.
+- Le texte des conditions, sauf la ville, le retrait et le numéro. **Il dit « moins de 24 heures » et « partout dans le monde » : si elle change ses délais ou ses zones dans À propos, ce texte est à corriger dans le code.**
+- L'ordre des articles : le plus récent d'abord. L'ordre des avis : le plus récent d'abord.
+- L'adresse d'une fiche ou d'une catégorie après un changement de nom, pour ne pas casser les liens partagés.
+- Son e-mail et son mot de passe (`npm run admin:site`), et le compte marchand Orange Money (réglé chez l'hébergeur).
+
+**Essais** : `npm run check` : 294. Parcours : 208 pour la vendeuse, 130 à 390 px, 139 à 820 px, 136 à 1280 px. Recette : 42, dont 8 en direct ; ces 8 rejoués à 1366 px. Moteur de Safari (iPhone 11 et 1366 px) : 5 parcours en direct sur 5, avec les données d'exemple. Les parcours dépendaient parfois de la vitesse du PC : cinq sont devenus plus justes (rideau, place au rechargement, vidéo relancée, conditions, avis).
+
+**Pas vérifié** : Render, avec son vrai réseau et son réveil d'une minute après 15 minutes sans visite. Un vrai iPhone.
+
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock

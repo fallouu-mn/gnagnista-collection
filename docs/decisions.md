@@ -117,6 +117,19 @@ Ces versions sont récentes. Si une fonction ne répond pas comme prévu, lis le
 - **Avis** : pas d'enregistrement sans l'accord de la cliente.
 - **Mieux que la maquette, gardé** : le ruban ne passe pas sur les étapes à 768 px, et rejoint le nœud sans coude sur ordinateur. Le titre des conditions tient sur deux lignes. Le nom d'une catégorie laisse toujours sa place à « Bientôt ».
 
+## Mise à jour en direct, décidé le 26 décembre 2026
+
+- **Un petit numéro** (`apps/api/src/version.ts`) change à chaque écriture qui peut se voir. Il est gardé en mémoire : le demander ne réveille pas la base Neon. Il repart de l'heure au démarrage, donc un redémarrage fait relire une fois.
+- **Une route ajoutée plus tard** le change toute seule : c'est la réponse de tout envoi, sauf une courte liste, qui le fait bouger. Il change juste avant la réponse : quand Gnagna lit « Enregistré », c'est fait.
+- **Chaque lecture** porte le numéro pris avant de lire la base (`X-Version`). Un changement fait pendant la lecture n'est donc jamais manqué.
+- **La page ouverte** (`shop/cadre/useDirect.ts`) le demande toutes les 15 secondes si elle est visible, à chaque changement de page et au retour sur l'onglet. Le reste n'est jamais redemandé sans raison : `staleTime: Infinity`.
+- **Promos** : le numéro change seul au début et à la fin d'une promo montrée.
+- **La page ne saute pas** : `garderLaPlace.ts` recale la lecture avant le dessin, pareil partout. Les anciens Safari ne savent pas le faire, et Chrome l'oubliait sur téléphone. Le Safari récent le fait parfois quand même : on regarde alors s'il a déjà corrigé, pour ne pas le faire deux fois.
+- **Avis** : celui que la cliente lit reste sous ses yeux quand un autre est publié ou retiré, et ses 7 secondes ne repartent pas.
+- **Panier** : l'appareil garde maintenant le dernier prix vu, `prixVu`. Il sert seulement à dire « Nouveau prix », jamais à calculer. Si le panier change pendant la commande, la cliente repasse par lui avant de payer.
+- **Session finie pendant une saisie** : l'écran reste derrière la page de connexion, et la saisie est là au retour.
+- **Pas de WebSocket** : une demande toutes les 15 secondes suffit, et une connexion ouverte par cliente pèserait plus lourd sur l'offre gratuite.
+
 ## À porter à deux, décidé le 25 décembre 2026
 
 - **Rangement** : les duos sont dans `site_settings.accueil.aDeux`, donc sans migration. Une base d'avant n'a aucun duo : la section reste cachée jusqu'à ce que la vendeuse en ajoute un.

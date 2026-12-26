@@ -43,6 +43,8 @@ Accueil ou lien > Catalogue > Taille et couleur > Panier > Infos
 
 Si un prix ou un stock a changé, la cliente revient à son panier corrigé. Elle peut payer tout de suite par Wave ou Orange Money, ou régler plus tard avec la vendeuse. La vente se conclut toujours dans la discussion, où se fixe aussi la livraison.
 
+Tout ce que la vendeuse enregistre se voit sans déploiement : tout de suite sur une page neuve, en 20 secondes au plus sur une page déjà ouverte, sans la faire sauter ni effacer ce que la cliente écrit.
+
 ## Pages de la boutique
 
 ### Accueil
