@@ -33,6 +33,9 @@ export class TransitionPages extends Component<Props, object, Avant | null> {
     const photo = this.photoEnVol(slugDe(avant.cle), slugDe(this.props.cle));
     const copie = page.cloneNode(true) as HTMLElement;
     copie.querySelectorAll('video').forEach((v) => v.remove());
+    // Une copie perd les animations lancées par le code : les mots de la bande y gardent la place qu'ils avaient.
+    const mots = copie.querySelectorAll<HTMLElement>('[data-bande] > *');
+    page.querySelectorAll('[data-bande] > *').forEach((m, i) => { mots[i]!.style.transform = getComputedStyle(m).transform; });
     copie.style.translate = `0 ${-scrollY}px`;
     return { copie, photo };
   }
