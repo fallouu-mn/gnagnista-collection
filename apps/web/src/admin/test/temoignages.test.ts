@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avecReponse, blocage, messageDemande } from '../temoignages/demande';
+import { avecReponse, blocage, messageDemande, sansAccord } from '../temoignages/demande';
 
 describe('témoignages', () => {
   it('prépare le message avec le prénom', () => {
@@ -16,5 +16,11 @@ describe('témoignages', () => {
     expect(blocage({ message: 'Merci', accord: true })).toEqual({});
     expect(blocage({ message: 'Merci', accord: false })).toEqual({ accord: 'Il faut l’accord de la cliente pour afficher son avis.' });
     expect(Object.keys(blocage({ message: ' ', accord: false }))).toEqual(['message', 'accord']);
+  });
+  it('ne garde pas les mots d’une cliente sans son accord, mais laisse toujours masquer', () => {
+    expect(sansAccord({ message: 'Merci', accord: false }, false)).toBe(true);
+    expect(sansAccord({ message: 'Merci', accord: true }, false)).toBe(false);
+    expect(sansAccord({ message: ' ', accord: false }, false)).toBe(false);
+    expect(sansAccord({ message: 'Merci', accord: false }, true)).toBe(false);
   });
 });

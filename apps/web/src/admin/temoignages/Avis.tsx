@@ -11,7 +11,7 @@ import { MessageErreur } from '../composants/MessageErreur';
 import { Page, useRetour } from '../composants/Page';
 import { useVoirErreur } from '../composants/useVoirErreur';
 import { montrerErreur, requetes, useAction, useAnnulation } from '../donnees';
-import { avecReponse, blocage, messageDemande, REPONSES, reponseDe } from './demande';
+import { avecReponse, blocage, messageDemande, REPONSES, reponseDe, sansAccord } from './demande';
 
 const PARENT = '/admin/temoignages';
 type Saisie = Required<NouvelAvis>;
@@ -64,7 +64,7 @@ function Formulaire({ existant, depart }: { existant?: AvisAdmin; depart: Saisie
   const enCours = garde.enCours || suppression.enCours;
   const envoyer = (publie: boolean) => {
     const a = { ...s, nom: s.nom.trim(), message: s.message.trim(), publie };
-    const erreur = { ...(!a.nom && { nom: 'Écrivez le nom de la cliente.' }), ...(publie && blocage(a)) };
+    const erreur = { ...(!a.nom && { nom: 'Écrivez le nom de la cliente.' }), ...((publie || sansAccord(a, !!existant?.publie)) && blocage(a)) };
     if (Object.keys(erreur).length) setErreurs(erreur);
     else garde.lancer(a);
   };

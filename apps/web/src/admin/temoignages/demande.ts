@@ -23,3 +23,6 @@ export function blocage(a: { message: string; accord: boolean }): { message?: st
   if (avisPubliable(a)) return {};
   return { ...(!a.message.trim() && { message: 'Recopiez son message avant de publier.' }), ...(!a.accord && { accord: 'Il faut l’accord de la cliente pour afficher son avis.' }) };
 }
+
+/** Les mots d'une cliente ne se gardent pas sans son accord. Une fiche encore vide s'enregistre, et un avis affiché se masque toujours : elle a pu changer d'avis. */
+export const sansAccord = (a: { message: string; accord: boolean }, affiche: boolean): boolean => !affiche && !!a.message.trim() && !a.accord;
