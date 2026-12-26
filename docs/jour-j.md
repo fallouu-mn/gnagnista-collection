@@ -85,7 +85,47 @@ Le site bloque un appareil après 5 mots de passe faux. Il faut vérifier que, c
 
 Si le deuxième téléphone est bloqué lui aussi, **n'ouvrez pas** : le site prend toutes les visiteuses pour une seule. La page `/essai` donne la valeur à mettre dans `RELAIS` : voir `docs/exploitation.md`.
 
-## 8. Dernières vérifications
+## 8. Passer à l'offre payante
+
+Dans l'ordre. Le détail de chaque geste est dans `docs/exploitation.md`, « Passer à l'offre payante ».
+
+**Avant**
+
+- [ ] Noter l'adresse du site, le nombre d'articles, le nombre de commandes et la dernière référence
+- [ ] Neon : faire une sauvegarde
+- [ ] Render, **Deploys** : **Manual Deploy > Deploy latest commit**, puis vérifier l'accueil et `/admin`
+- [ ] Render, **Environment** : `DATABASE_URL` et les trois `CLOUDINARY_…` sont remplies. Ne rien changer
+
+**Changer d'offre**
+
+- [ ] Render, **Billing** : ajouter la carte, et regarder le prix
+- [ ] Sur le PC : copier `render-payant.yaml` à la place de `render.yaml`, puis envoyer sur GitHub
+- [ ] Render, **Blueprints** : la synchronisation part seule. Sinon, **Manual sync**
+- [ ] Il n'y a toujours qu'un seul service, `gnagnista-collection`
+- [ ] **Deploys** : la version est en ligne. **Compute** : l'offre est `0.5c-512mb`
+
+**Rien n'a bougé**
+
+- [ ] L'adresse du site est la même
+- [ ] La boutique montre les mêmes articles, avec leurs photos
+- [ ] Gnagna est toujours connectée sur `/admin`, avec les mêmes commandes
+- [ ] **Environment** : `DATABASE_URL` et les trois `CLOUDINARY_…` sont toujours là
+
+**Refaire `/essai`**
+
+- [ ] **Environment** : mettre `ESSAI` à `1`, **Save and deploy**, attendre
+- [ ] `/essai` en Wi-Fi, puis sur un autre téléphone en données mobiles : « Bon réglage » sur les deux, et deux codes différents
+- [ ] Remettre `ESSAI` à `0`, **Save and deploy**, attendre. Avec `1`, Google ne montre jamais le site
+- [ ] `/essai` ne donne plus de code
+
+**Si quelque chose ne va pas**
+
+1. La mise en ligne échoue : l'ancienne version reste en ligne. Lisez le journal de Render.
+2. Le site marche mal : **Deploys**, **Rollback** à côté de la version mise en ligne juste avant le passage. Les commandes sont gardées.
+3. Ne supprimez ni le service, ni le Blueprint, ni le projet Neon. Ne restaurez pas la sauvegarde Neon : les commandes arrivées depuis disparaîtraient.
+4. Pour revenir à l'offre gratuite : `docs/exploitation.md`, « Passer à l'offre payante », partie E.
+
+## 9. Dernières vérifications
 
 - [ ] Trois clientes commandent sans aide
 - [ ] PageSpeed Insights sur l'accueil et une fiche : noter les résultats dans `docs/avancement.md`

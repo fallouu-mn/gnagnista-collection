@@ -35,6 +35,8 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      - key: RELAIS # relais entre la visiteuse et le serveur, donné par /essai le 26 décembre 2026 ; à refaire si on change d'offre ou si on ajoute un nom de domaine
+        value: '3'
       # À ajouter plus tard, à la main, dans Render > Environment :
       # - SITE_URL : le jour où vous avez un nom de domaine. D'ici là, l'adresse en onrender.com sert toute seule.
       # - ORANGE_CLIENT_ID, ORANGE_CLIENT_SECRET, ORANGE_CODE_MARCHAND : avec le compte marchand.
