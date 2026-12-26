@@ -255,6 +255,20 @@ test('le duo change, et ses points mènent aux fiches', async ({ page }) => {
   await expect(page).toHaveURL('/produit/ensemble-mame-cacao');
 });
 
+test('au changement de duo, la photo quittée reste dessous : jamais de cadre vide', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jaune et cacao' }).scrollIntoViewIfNeeded();
+  await page.addStyleTag({ content: '.entre-droite { animation-play-state: paused !important; animation-delay: -150ms !important }' });
+  // Les photos des deux duos sont déjà là avant le premier toucher.
+  await expect.poll(() => page.locator('img[alt$="portés ensemble"]').evaluateAll((l) => l.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  const coupe = (alt: RegExp) => page.locator('img[alt$="portés ensemble"]').and(page.getByAltText(alt)).evaluate((i) => getComputedStyle(i.parentElement!.parentElement!).clipPath);
+  for (const [vers, quitte, arrive] of [['Jaune et cacao', /Sira/, /Mame/], ['Rouge et marine', /Mame/, /Sira/]] as const) {
+    await page.getByRole('button', { name: vers }).click();
+    expect(await coupe(quitte)).toBe('none');
+    expect(await coupe(arrive)).toMatch(/^inset\(0(px|%)? 0(px|%)? 0(px|%)? \d/);
+  }
+});
+
 test('avec la photo des deux tenues, chaque bouton reste à la place choisie sur la photo', async ({ page }) => {
   await page.goto('/');
   const bouton = section(page).getByRole('link', { name: 'Voir Ensemble Sira marine' });
@@ -344,6 +358,44 @@ test('sans vidéo choisie ni article, les trois vidéos du site s’affichent et
   await expect(page).toHaveURL('/boutique');
 });
 
+/** Un seul article neuf, en promo, et les vidéos choisies par la vendeuse pour le haut de la page. */
+const unePromo = (page: Page, promoFin: string | null) => avecEtat(page, (e) => {
+  const [neuf] = e.produits;
+  e.produits = [{ ...neuf!, id: 'neuf', slug: 'robe-neuve', nom: 'Robe neuve', prix: 15000, prixPromo: 12000, promoFin }];
+  e.reglages.accueil.videos = [{ id: '/videos/v3.mp4', affiche: '/photos/p3.jpg', lien: null }, { id: '/videos/v1.mp4', affiche: '/photos/p1.jpg', lien: null }];
+});
+const enPromo = (page: Page) => page.locator('section', { has: page.getByRole('heading', { name: 'En promo' }) });
+
+test('le décor des promos est toujours la 2e vidéo du site ; elle attend qu’on arrive, puis avance', async ({ page }) => {
+  await unePromo(page, new Date(Date.now() + (3 * 24 + 5) * 3_600_000 + 90_000).toISOString());
+  await page.goto('/');
+  const video = enPromo(page).locator('video');
+  await expect(video).toHaveAttribute('src', '/videos/v2.mp4');
+  expect(await video.evaluate((v: HTMLVideoElement) => [v.readyState, v.muted, v.loop])).toEqual([0, true, true]);
+  await enPromo(page).evaluate((s) => { s.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+  const temps = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
+  await expect.poll(temps, { timeout: 10_000 }).toBeGreaterThan(0.3);
+  const avant = await temps();
+  await expect.poll(temps).toBeGreaterThan(avant + 0.3);
+  await expect(page.getByRole('timer', { name: /^Fin dans 3 jours, 5 heures et [01] minutes?$/ })).toBeVisible();
+});
+
+test('promo sans date et lecture refusée : pas de compte à rebours, et l’image reste derrière', async ({ page }) => {
+  await page.addInitScript(() => { HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('refusé', 'NotAllowedError')); });
+  await unePromo(page, null);
+  await page.goto('/');
+  await enPromo(page).evaluate((s) => { s.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+  const image = enPromo(page).locator('img[src="/photos/p2.jpg"]');
+  await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  const [i, s] = [(await image.boundingBox())!, (await enPromo(page).boundingBox())!];
+  expect(i.width).toBeGreaterThanOrEqual(s.width);
+  expect(i.height).toBeGreaterThanOrEqual(s.height);
+  await expect(page.getByRole('timer')).toHaveCount(0);
+  // Pas de trou : le titre est seul sur sa ligne.
+  const titre = page.getByRole('heading', { name: 'En promo' });
+  expect(await titre.evaluate((h) => h.parentElement!.getBoundingClientRect().height - h.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
+});
+
 test('sans promo ni avis, ces sections n’existent pas', async ({ page }) => {
   await avecEtat(page, (e) => { e.produits.forEach((p) => { p.prixPromo = null; p.promoFin = null; }); });
   await page.goto('/');
@@ -401,53 +453,13 @@ test('un avis de 300 caractères avec des emojis s’affiche en entier', async (
   await sansDebordement(page);
 });
 
-test('le bouton Musique ne cache jamais le nom d’une cliente', async ({ page }) => {
-  await avecAvis(page);
-  await page.goto('/');
-  const musique = page.getByRole('button', { name: 'Musique' });
-  await rangeeAvis(page).scrollIntoViewIfNeeded();
-  await expect(musique).toBeInViewport();
-  // Au téléphone, il reste dans l'en-tête : aucun texte de la page ne s'y lit.
-  if (surTelephone(page)) { const b = (await musique.boundingBox())!; expect(b.y + b.height).toBeLessThanOrEqual(56); return; }
-  for (const n of [0, 1]) {
-    await rangeeAvis(page).evaluate((r, i) => { r.style.scrollBehavior = 'auto'; r.scrollLeft = i * r.clientWidth; }, n);
-    // Le nom passe à la hauteur du bouton, un peu plus haut, puis un peu plus bas.
-    for (const ecart of [-40, 0, 40]) {
-      await page.evaluate(([i, e]) => {
-        const nom = document.querySelectorAll('[aria-label="Avis des clientes"] figcaption')[i!]!.getBoundingClientRect();
-        const b = document.querySelector('[data-musique] button')!.getBoundingClientRect();
-        scrollBy({ top: nom.top + nom.height / 2 - (b.top + b.height / 2) + e!, behavior: 'instant' });
-      }, [n, ecart]);
-      await page.waitForTimeout(700);
-      const cache = await page.evaluate((i) => {
-        const b = document.querySelector('[data-musique] button')!.getBoundingClientRect();
-        // Les mots eux-mêmes, pas la largeur de leur bloc.
-        const mots = [...document.querySelectorAll('[aria-label="Avis des clientes"] figcaption')[i]!.children].flatMap((e) => { const m = document.createRange(); m.selectNodeContents(e); return [...m.getClientRects()]; });
-        if (!mots.length) throw new Error('aucun nom à mesurer');
-        return mots.some((r) => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom);
-      }, n);
-      expect(cache).toBe(false);
-      const { x, width } = (await musique.boundingBox())!;
-      expect(x + width).toBeLessThanOrEqual(page.viewportSize()!.width);
-    }
-  }
-  // Il reprend son coin en dehors de la section.
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  await expect.poll(async () => (await musique.boundingBox())!.x).toBeLessThan(30);
-  // À côté de WhatsApp, sans le toucher.
-  await rangeeAvis(page).evaluate((r) => { r.scrollIntoView({ block: 'center', behavior: 'instant' }); });
-  await page.waitForTimeout(900);
-  const [son, whatsapp] = await Promise.all([musique.boundingBox(), page.locator('a.fixed', { hasText: 'WhatsApp' }).boundingBox()]);
-  expect(son!.x + son!.width).toBeLessThanOrEqual(whatsapp!.x);
-});
-
 test('avec 8 nouveautés ou plus, la grille reste pleine', async ({ page }) => {
   await avecEtat(page, (e) => {
     const modele = e.produits[1]!;
     e.produits.push(...Array.from({ length: 6 }, (_, i) => ({ ...structuredClone(modele), id: `plus-${i}`, slug: `plus-${i}`, nom: `Robe ${i}` })));
   });
   await page.goto('/');
-  await expect(page.locator('[data-ruban=grille] [data-carte]')).toHaveCount(8);
+  await expect(page.locator('[data-ruban=debut] [data-carte]')).toHaveCount(8);
   await expect(page.getByRole('link', { name: 'Voir toute la collection' })).toBeAttached();
   await sansDebordement(page);
 });
@@ -460,3 +472,120 @@ test('une vidéo illisible chez Cloudinary laisse la place au fichier du site', 
   await expect.poll(() => page.locator('video').first().evaluate((v) => (v as HTMLVideoElement).currentTime), { timeout: 15_000 }).toBeGreaterThan(0);
   expect(secours).toContain('/videos/v1.mp4');
 });
+
+test('boutique vide : l’exemple de message, le nœud et le ruban sont là, et le bouton WhatsApp aussi sur ordinateur', async ({ page }, essai) => {
+  // Ordinateur : la taille la plus courante.
+  if (page.viewportSize()!.width >= 1280) await page.setViewportSize({ width: 1366, height: 768 });
+  await avecEtat(page, (e) => { e.produits = []; e.reglages.accueil.aDeux.duos = []; });
+  await page.goto('/');
+  const whatsapp = page.locator('a.fixed', { hasText: 'WhatsApp' });
+  if (surTelephone(page)) await expect(whatsapp).toBeHidden();
+  else {
+    // Dès l'arrivée, sans défiler, et sans rien cacher.
+    await expect(whatsapp).toBeInViewport({ ratio: 1 });
+    const w = (await whatsapp.boundingBox())!;
+    for (const b of [page.getByRole('link', { name: 'Voir la collection' }), page.getByRole('link', { name: 'Les promos' }), page.getByRole('button', { name: /les animations/ })]) {
+      const c = (await b.boundingBox())!;
+      expect(c.x + c.width <= w.x || c.y + c.height <= w.y).toBe(true);
+    }
+  }
+  await expect(page.getByText('Les premiers articles arrivent bientôt.')).toBeAttached();
+  for (const absent of ['En promo', 'À porter à deux', 'Elles en parlent']) await expect(page.getByRole('heading', { name: absent })).toHaveCount(0);
+
+  // Une vraie carte de message, sans lien vers un article.
+  const carte = page.locator('figure', { hasText: 'Un exemple de message, prêt à envoyer.' });
+  for (const texte of ['Commande GNA-0042', '1. Robe Awa léopard, taille M', '1 x 15 000 = 15 000 FCFA', 'Téléphone : +221 77 123 45 67', 'Livraison à : Mermoz']) await expect(carte).toContainText(texte);
+  await expect(carte).not.toContainText('/produit/');
+
+  // Le ruban n'est pas encore dessiné, puis il avance avec le défilement et finit en nœud.
+  const reste = () => page.locator('svg:has(#satin-ruban) > path').evaluate((p) => parseFloat((p as SVGPathElement).style.strokeDashoffset) / parseFloat((p as SVGPathElement).style.strokeDasharray));
+  await expect.poll(reste).toBe(1);
+  await page.getByText('Vient d’arriver').scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 500);
+  await expect.poll(reste).toBeLessThan(0.98);
+  await carte.evaluate((c) => { c.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+  await expect(page.locator('[data-noue]')).toHaveCount(1);
+  await expect.poll(() => page.locator('.noeud').evaluate((n) => n.getBoundingClientRect().width)).toBeGreaterThan(100);
+
+  // La carte est entière : à droite des étapes sur ordinateur, dessous sur téléphone.
+  const [c, etapes, bulle] = [(await carte.boundingBox())!, (await page.locator('[data-ruban=etapes] ol').boundingBox())!, (await carte.locator('.bg-bulle').boundingBox())!];
+  if (page.viewportSize()!.width >= 861) expect(c.x).toBeGreaterThanOrEqual(etapes.x + etapes.width);
+  else expect(c.y).toBeGreaterThanOrEqual(etapes.y + etapes.height);
+  expect(c.x).toBeGreaterThanOrEqual(0);
+  expect(c.x + c.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(bulle.x).toBeGreaterThan(c.x);
+  expect(bulle.x + bulle.width).toBeLessThan(c.x + c.width);
+  expect(await carte.locator('.bg-bulle').evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0);
+  await sansDebordement(page);
+  await page.waitForTimeout(800);
+  await essai.attach('boutique-vide', { body: await page.screenshot(), contentType: 'image/png' });
+});
+
+const nouveautes = (page: Page) => page.locator('[data-ruban=debut]');
+/** De combien le petit rideau est monté : 0 fermé, 1 ouvert. */
+const montee = (page: Page) => page.locator('.cabine').first().evaluate((li) => {
+  const cadre = li.querySelector('a > span')!;
+  return Math.min(1, Math.abs(new DOMMatrix(getComputedStyle(cadre, '::after').transform).f) / cadre.clientHeight);
+});
+
+test('le petit rideau attend la photo, monte une seule fois et ne se referme pas', async ({ page }) => {
+  let livrer = () => {};
+  const livraison = new Promise<void>((r) => { livrer = r; });
+  await page.route('**/photos/rouge1.jpg', async (r) => { await livraison; await r.continue(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.locator('.cabine').first()).toBeAttached();
+  await nouveautes(page).evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(900);
+  expect(await montee(page)).toBe(0);
+  livrer();
+  await expect.poll(() => montee(page)).toBe(1);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(300);
+  expect(await montee(page)).toBe(1);
+});
+
+test('une photo refusée ne bloque pas le rideau, et laisse un mot à sa place', async ({ page }) => {
+  await page.route('**/photos/*', (r) => r.abort('internetdisconnected'));
+  await page.goto('/');
+  await expect(page.locator('.cabine').first()).toBeAttached();
+  await nouveautes(page).evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+  await expect.poll(() => montee(page)).toBe(1);
+  await expect(nouveautes(page).getByText('Photo indisponible pour le moment').first()).toBeVisible();
+});
+
+for (const nombre of [1, 2, 3, 4, 5]) {
+  test(`« Vient d’arriver » n’a pas de trou avec ${nombre} article${nombre > 1 ? 's' : ''}`, async ({ page }) => {
+    await avecEtat(page, (e) => { e.produits = e.produits.slice(0, nombre); e.reglages.accueil.aDeux.duos = []; });
+    await page.goto('/');
+    await expect(nouveautes(page).locator('[data-carte]')).toHaveCount(nombre);
+    const { plein, photo } = await nouveautes(page).locator('ul').evaluate((ul) => {
+      const cases = [...ul.children].map((c) => c.getBoundingClientRect()).filter((b) => b.width);
+      const g = ul.getBoundingClientRect();
+      const { columnGap, rowGap } = getComputedStyle(ul);
+      const [x, y] = [parseFloat(columnGap), parseFloat(rowGap)];
+      // Chaque case compte avec son écart à droite et en bas : ensemble, elles couvrent toute la grille.
+      const surface = cases.reduce((t, b) => t + (b.width + x) * (b.height + y), 0);
+      const p = ul.querySelector('[data-carte] > span')!.getBoundingClientRect();
+      return { plein: surface / ((g.width + x) * (g.height + y)), photo: p.width / p.height };
+    });
+    expect(plein).toBeGreaterThan(0.99);
+    expect(photo).toBeGreaterThan(0.6);
+    expect(photo).toBeLessThan(0.8);
+    await sansDebordement(page);
+  });
+}
+
+for (const cas of ['vides', 'remplies'] as const) {
+  test(`catégories ${cas}, même au nom long : ni pastille ni photo coupée`, async ({ page }) => {
+    await avecEtat(page, (e) => {
+      if (cas === 'vides') { e.produits = []; e.reglages.accueil.aDeux.duos = []; }
+      e.categories[1]!.nom = 'Accessoires';
+    });
+    await page.goto('/');
+    const lignes = page.getByRole('region', { name: 'Catégories' }).getByRole('link');
+    await expect(lignes).toHaveCount(3);
+    await expect(lignes.nth(1)).toContainText('Accessoires');
+    const depasse = await lignes.evaluateAll((l) => l.map((a) => Math.round(a.lastElementChild!.getBoundingClientRect().right - a.getBoundingClientRect().right)));
+    expect(depasse).toEqual([0, 0, 0]);
+  });
+}

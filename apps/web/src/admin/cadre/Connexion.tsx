@@ -56,7 +56,7 @@ export function Connexion() {
         </form>
         <p className="mt-7 border-t border-noir/11 pt-5">
           Vous êtes cliente ? Vous n’avez pas besoin de compte.{' '}
-          <Link to="/boutique" className="inline-block py-2.5 font-semibold underline decoration-ruban decoration-3 underline-offset-6">Voir la boutique</Link>
+          <Link to="/boutique" className="-my-2.5 inline-block py-2.5 underline decoration-ruban decoration-3 underline-offset-6">Voir la boutique</Link>
         </p>
       </main>
     </div>

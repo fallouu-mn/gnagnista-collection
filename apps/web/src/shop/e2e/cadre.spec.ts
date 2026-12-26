@@ -40,7 +40,7 @@ test('revenir en arrière rend la même hauteur de page', async ({ page }) => {
 
 test('l’icône de compte mène à l’espace vendeuse et montre la connexion', async ({ page }) => {
   await page.goto('/');
-  const compte = page.getByRole('link', { name: /Espace vendeuse/ });
+  const compte = page.getByRole('banner').getByRole('link', { name: /Espace vendeuse/ });
   await expect(page.getByTestId('point-vendeuse')).toHaveCount(0);
   await page.evaluate(() => localStorage.setItem('gc-vendeuse', '1'));
   await page.reload();

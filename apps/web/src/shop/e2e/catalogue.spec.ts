@@ -91,6 +91,8 @@ test('sans souris, une deuxième photo se dévoile seule, une à la fois', async
   test.skip(!hasTouch, 'Avec une souris, c’est le survol.');
   await page.goto('/boutique');
   await expect(page.locator('[data-vu]')).toHaveCount(1, { timeout: 6000 });
+  // Elle est déjà là quand son tour vient : sinon le voile s'ouvre sur du vide.
+  expect(await page.locator('[data-vu] img + img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   const premiere = await page.locator('[data-vu] b').textContent();
   await expect(page.locator('[data-vu] b')).not.toHaveText(premiere!, { timeout: 6000 });
   await expect(page.locator('[data-vu]')).toHaveCount(1);

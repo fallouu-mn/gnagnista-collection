@@ -8,7 +8,7 @@ test('l’adresse ouverte directement montre tout l’article', async ({ page })
   await expect(page.getByText('Compléter la tenue')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'À voir aussi' })).toBeAttached();
   await page.getByText('Guide des tailles').click();
-  await expect(page.getByRole('row', { name: 'M 89-94 cm 95-100 cm' })).toBeVisible();
+  await expect(page.getByRole('row', { name: 'M 89–94 cm 95–100 cm' })).toBeVisible();
   await sansDebordement(page);
   await page.getByRole('link', { name: 'Retour' }).click();
   await expect(page).toHaveURL('/boutique');

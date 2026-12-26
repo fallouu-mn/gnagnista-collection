@@ -93,6 +93,9 @@ function Retour() {
   return <Link to="/boutique" onClick={revenir} aria-label="Retour" className="absolute top-3.5 left-3.5 z-3 grid size-[46px] place-items-center rounded-full bg-blanc hover:bg-voile"><Icone nom="retour" /></Link>;
 }
 
+/** « 84-88 » se lit « 84–88 ». */
+const tiret = (mesure: string) => mesure.replace(/(\d)\s*-\s*(?=\d)/g, '$1–');
+
 function Guide({ lignes }: { lignes: LigneGuide[] }) {
   const exemple = import.meta.env.VITE_MOCK === '1';
   return (
@@ -103,7 +106,7 @@ function Guide({ lignes }: { lignes: LigneGuide[] }) {
         <tbody>
           {lignes.map((l) => (
             <tr key={l.taille} className="border-b border-noir/7">
-              <th scope="row" className="py-[7px] font-normal">{l.taille}</th><td>{l.poitrine} cm</td><td>{l.hanches} cm</td>
+              <th scope="row" className="py-[7px] font-normal">{l.taille}</th><td>{tiret(l.poitrine)} cm</td><td>{tiret(l.hanches)} cm</td>
             </tr>
           ))}
         </tbody>

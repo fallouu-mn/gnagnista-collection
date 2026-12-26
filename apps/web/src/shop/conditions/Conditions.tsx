@@ -22,7 +22,7 @@ export function Conditions() {
   return (
     <article className="mx-auto min-h-svh max-w-[820px] px-bord pt-[calc(12px+clamp(34px,5vw,70px))] pb-[90px] tablette:pt-[clamp(34px,5vw,70px)]">
       <title>Conditions et confidentialité | Gnagnista Collection</title>
-      <h1 className="mb-5 text-[clamp(44px,6vw,68px)] text-balance">Conditions et confidentialité</h1>
+      <h1 className="mb-5 text-[clamp(48px,9vw,104px)] text-balance">Conditions et confidentialité</h1>
       <p className={TEXTE}>Gnagnista Collection est la boutique de Gnagna Diouf, à {r?.apropos.ville || 'Dakar'}. Voici comment se passe une commande, et ce que devient ce que vous nous confiez.</p>
       <Partie titre="Commander">
         <p>Vous choisissez vos articles sur le site, puis la commande part sur WhatsApp. Elle est ferme quand nous vous la confirmons dans la discussion. Les prix sont en francs CFA, hors livraison.</p>
@@ -51,9 +51,9 @@ export function Conditions() {
         </ul>
       </Partie>
       <Partie titre="Nous écrire">
-        <p>Sur WhatsApp{r && <>, au <a href={lienWhatsApp(r.whatsapp)} className="inline-block py-2 font-semibold text-vif">{numeroAffiche(r.whatsapp)}</a></>}.</p>
+        <p>Sur WhatsApp{r && <>, au <a href={lienWhatsApp(r.whatsapp)} className="inline-block py-2 font-semibold text-vif underline">{numeroAffiche(r.whatsapp)}</a></>}.</p>
       </Partie>
-      <p className="mt-9 text-note text-doux">Mis à jour le 25 décembre 2026.</p>
+      <p className="mt-9 text-lg text-doux">Mis à jour le 25 décembre 2026.</p>
     </article>
   );
 }

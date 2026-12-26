@@ -26,8 +26,6 @@ function Section({ avis }: { avis: UnAvis[] }) {
   /** Début de la lecture en cours. Un toucher, un survol ou un autre avis la fait repartir. */
   const debut = useRef(0);
   const alEcran = useAlEcran(cadre, 0.25);
-  /** Le bas de la section passe à la hauteur du bouton Musique : il laisse la place au nom (voir shop.css). */
-  const enBas = useAlEcran(cadre, 0, '-60% 0px 0px 0px');
   const plusieurs = avis.length > 1;
   useEffect(() => tirer(rangee.current), []);
   useEffect(() => {
@@ -48,7 +46,7 @@ function Section({ avis }: { avis: UnAvis[] }) {
   useEffect(() => { debut.current = performance.now(); }, [vu]);
   const toucher = (pose: boolean) => { doigt.current = pose; debut.current = performance.now(); };
   return (
-    <section ref={cadre} data-avis-en-bas={enBas || undefined} className="relative bg-tendre py-[clamp(56px,8vw,110px)]">
+    <section ref={cadre} className="relative bg-tendre py-[clamp(56px,8vw,110px)]">
       <div className="page">
         <div className="mb-7 flex items-end justify-between gap-5">
           <Titre lignes={['Elles en parlent']} />

@@ -25,13 +25,36 @@ export { expect };
 export const bouge = async (page: Page) => {
   const lire = () => page.evaluate(() => ({
     videos: [...document.querySelectorAll<HTMLVideoElement>('[aria-label="Vidéos des collections"] video')].map((v) => v.currentTime),
-    bande: Number(document.querySelector('textPath')?.getAttribute('startOffset') ?? 0),
+    // Où le mot est vraiment posé à l'écran. L'image elle-même est comparée dans ruban.spec.ts.
+    bande: document.querySelector('[data-bande] span')?.getBoundingClientRect().left ?? 0,
   }));
   const avant = await lire();
   await page.waitForTimeout(500);
   const apres = await lire();
   return { videos: apres.videos.some((t, i) => t !== avant.videos[i]), bande: apres.bande !== avant.bande };
 };
+/** Les textes, prix et boutons qu'un bouton flottant recouvre à cet endroit de la page. */
+export const recouverts = (page: Page) => page.evaluate(() => {
+  const trouves: string[] = [];
+  for (const bouton of document.querySelectorAll('[data-flottant]')) {
+    const b = bouton.getBoundingClientRect();
+    if (getComputedStyle(bouton).visibility === 'hidden' || !b.width) continue;
+    const touche = (r: DOMRect) => r.width > 1 && r.right > b.left + 1 && r.left < b.right - 1 && r.bottom > b.top + 1 && r.top < b.bottom - 1;
+    const vus = new Set<Element>();
+    for (let x = b.left + 2; x < b.right; x += 9) for (let y = b.top + 2; y < b.bottom; y += 7) for (const e of document.elementsFromPoint(x, y)) if (!e.closest('[data-musique], [data-flottant], header')) vus.add(e);
+    for (const e of vus) {
+      const r = e.getBoundingClientRect();
+      if (e.matches('a, button, input') && r.height <= 80 && r.width <= 400) trouves.push(`${bouton.textContent} sur ${e.textContent.trim() || e.getAttribute('aria-label')}`);
+      for (const n of e.childNodes) {
+        if (n.nodeType !== Node.TEXT_NODE || !n.textContent!.trim()) continue;
+        const mots = document.createRange();
+        mots.selectNodeContents(n);
+        if ([...mots.getClientRects()].some(touche)) trouves.push(`${bouton.textContent} sur « ${n.textContent!.trim()} »`);
+      }
+    }
+  }
+  return trouves;
+});
 export const surTelephone = (page: Page) => page.viewportSize()!.width <= 760;
 export const sansDebordement = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 /** Le menu du haut ou la barre du bas, selon la taille. */

@@ -37,7 +37,7 @@ export function Page({ titre, parent, actions, children }: Props) {
       </header>
       <main className="mx-auto max-w-[720px] px-[18px] pb-10 tablette:max-w-[900px]">
         {children}
-        {actions && <div className="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-10 mt-6 flex gap-2.5 bg-blanc py-3.5 *:flex-1 *:px-3.5 tablette:bottom-[calc(76px+env(safe-area-inset-bottom))] tablette:*:min-h-[60px]">{actions}</div>}
+        {actions && <div className="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-10 mt-6 flex gap-2.5 bg-blanc py-3.5 *:flex-1 *:px-3.5 tablette:bottom-[calc(76px+env(safe-area-inset-bottom))]">{actions}</div>}
       </main>
     </>
   );

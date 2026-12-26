@@ -51,7 +51,10 @@ export function Pied() {
             Fait avec <svg viewBox="0 0 24 22" role="img" aria-label="cœur" className="mx-0.5 inline h-[18px] w-5 fill-vif align-[-3px]"><path d="M12 21C5 15.500 1 11.800 1 7a5.800 5.800 0 0 1 11-2.600A5.800 5.800 0 0 1 23 7c0 4.800-4 8.500-11 14z" /></svg>{' '}
             par <a href="https://falloumn.netlify.app" className="inline-block py-2.5 font-bold underline decoration-ruban decoration-3 underline-offset-5 hover:text-vif">Fallou Mbacké Ndiaye</a>
           </span>
-          {import.meta.env.VITE_MOCK === '1' && <span className="text-note text-doux">Site d’essai : noms, prix et stocks d’exemple.</span>}
+          <span className="text-note text-doux">
+            {import.meta.env.VITE_MOCK === '1' && 'Site d’essai : noms, prix et stocks d’exemple. '}
+            <Link to="/admin" className="inline-flex min-h-touche items-center font-bold underline decoration-ruban decoration-3 underline-offset-5 hover:text-vif">Espace vendeuse</Link>
+          </span>
         </div>
       </div>
     </footer>

@@ -56,7 +56,7 @@ export function EtapeInfos() {
 function Mode({ actif, choisir, titre, detail }: { actif: boolean; choisir: () => void; titre: string; detail: string }) {
   return (
     <button type="button" aria-pressed={actif} onClick={choisir} className={classes('min-h-16 rounded-champ border-[1.5px] border-noir p-2 leading-tight font-semibold transition-colors duration-200', actif ? 'bg-noir text-blanc' : 'bg-blanc')}>
-      {titre}<small className="block text-note font-normal">{detail}</small>
+      {titre}<small className="block text-note leading-tight font-normal">{detail}</small>
     </button>
   );
 }

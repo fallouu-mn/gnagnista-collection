@@ -2,3 +2,6 @@
 @media (min-width: 47.5625rem) {
   body:has(#admin) [role='status'][aria-label='Messages'] { bottom: calc(176px + env(safe-area-inset-bottom)); }
 }
+
+/* Les choix à toucher : 48 px, comme dans la maquette. */
+#admin button.rebond[aria-pressed] { min-height: 48px; }
