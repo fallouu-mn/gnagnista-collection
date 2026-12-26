@@ -65,9 +65,11 @@ describe('serveur', () => {
     expect((await fetch(`${url}/photos/absente.jpg`)).status).toBe(404);
     expect((await fetch(`${url}/assets/a-123.js`)).headers.get('cache-control')).toContain('immutable');
   });
-  it('annonce le rideau et les réglages avec la page, sauf dans l’espace vendeuse', async () => {
+  it('annonce les réglages avec la page, sauf dans l’espace vendeuse', async () => {
     const lien = async (page: string) => (await fetch(url + page)).headers.get('link');
-    expect(await lien('/boutique')).toMatch(/<\/marque\/l-crown\.webp>; rel=preload; as=image.*<\/api\/settings>; rel=preload; as=fetch; crossorigin/);
+    // Le rideau ne se joue que sur l'accueil (partage.test.ts).
+    expect(await lien('/boutique')).toMatch(/<\/api\/settings>; rel=preload; as=fetch; crossorigin/);
+    expect(await lien('/boutique')).not.toContain('/marque/');
     expect(await lien('/admin')).toBeNull();
     expect(await lien('/admin/produits')).toBeNull();
   });

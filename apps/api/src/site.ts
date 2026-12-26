@@ -17,12 +17,14 @@ export function referencement(ctx: Contexte): Router {
   return r;
 }
 
-/** Ce que la boutique montre en premier : le rideau, les deux polices et les réglages. Annoncés avec la page, ils n'attendent pas la fin du JavaScript. */
+/** Le logo du rideau, sur l'accueil seulement. */
+const LOGO = ['l-leaf', 'l-woman', 'l-crown', 'l-text'].map((c) => `</marque/${c}.webp>; rel=preload; as=image, `).join('');
+
+/** Ce que la boutique montre en premier : les deux polices et les réglages. Annoncés avec la page, ils n'attendent pas la fin du JavaScript. */
 function enAvance(dossier: string): string {
   const assets = join(dossier, 'assets');
   const polices = existsSync(assets) ? readdirSync(assets).filter((f) => /^(figtree-latin-wght|gloock-latin-400)-normal-.*\.woff2$/.test(f)) : [];
   return [
-    ...['l-leaf', 'l-woman', 'l-crown', 'l-text'].map((c) => `</marque/${c}.webp>; rel=preload; as=image; media="(prefers-reduced-motion: no-preference)"`),
     ...polices.map((p) => `</assets/${p}>; rel=preload; as=font; type="font/woff2"; crossorigin`),
     '</api/settings>; rel=preload; as=fetch; crossorigin',
   ].join(', ');
@@ -74,14 +76,14 @@ export function servirSite(dossier: string, contexte?: Contexte): Router {
     // L'accueil part avec l'affiche de la première vidéo : elle se voit avant l'arrivée du JavaScript.
     // Gardée en mémoire, relue en arrière-plan : la page n'attend jamais la base.
     let affiche = '';
-    let avanceAccueil = code('/') + avance;
+    let avanceAccueil = code('/') + LOGO + avance;
     let relue = 0;
     const relireAffiche = async (): Promise<void> => {
       if (Date.now() - relue < 60_000) return;
       relue = Date.now();
       const adresse = (await reglagesPublics(contexte)).accueil.videos[0]?.affiche;
       affiche = adresse ? `<div class="brume affiche-avance"><img src="${echapper(adresse)}" alt="" fetchpriority="high" /></div>` : '';
-      avanceAccueil = annonceImage(adresse) + code('/') + avance;
+      avanceAccueil = annonceImage(adresse) + code('/') + LOGO + avance;
     };
     site.get('/', async (_req, res) => {
       relireAffiche().catch((erreur: unknown) => { contexte.journal.error(resumeErreur(erreur), 'affiche de l’accueil illisible'); });

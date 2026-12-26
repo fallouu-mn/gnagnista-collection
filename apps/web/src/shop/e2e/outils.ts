@@ -6,7 +6,11 @@ export const test = base.extend<{ sansErreur: void; ouverture: boolean }>({
   /** Vrai : le rideau et la proposition de musique apparaissent, comme à une première visite. */
   ouverture: [false, { option: true }],
   sansErreur: [async ({ page, ouverture }, use) => {
-    if (!ouverture) await page.addInitScript(() => { sessionStorage.setItem('gc-rideau', '1'); if (!localStorage.getItem('gc-son')) localStorage.setItem('gc-son', 'non'); });
+    // Le rideau se joue à chaque chargement de l'accueil : retiré dès qu'il est posé, le test ne l'attend pas.
+    if (!ouverture) await page.addInitScript(() => {
+      new MutationObserver((_, o) => { const r = document.getElementById('rideau'); if (r) { r.remove(); document.body.style.overflow = ''; o.disconnect(); } }).observe(document, { childList: true, subtree: true });
+      if (!localStorage.getItem('gc-son')) localStorage.setItem('gc-son', 'non');
+    });
     const problemes: string[] = [];
     page.on('pageerror', (e) => problemes.push(e.message));
     // Une image demandée pendant que le test coupe le réseau n'est pas une erreur du site.
@@ -17,6 +21,17 @@ export const test = base.extend<{ sansErreur: void; ouverture: boolean }>({
 });
 export { expect };
 
+/** Les pièces d'une bande ou d'une vidéo avancent-elles ? Lues deux fois, à une demi-seconde. */
+export const bouge = async (page: Page) => {
+  const lire = () => page.evaluate(() => ({
+    videos: [...document.querySelectorAll<HTMLVideoElement>('[aria-label="Vidéos des collections"] video')].map((v) => v.currentTime),
+    bande: Number(document.querySelector('textPath')?.getAttribute('startOffset') ?? 0),
+  }));
+  const avant = await lire();
+  await page.waitForTimeout(500);
+  const apres = await lire();
+  return { videos: apres.videos.some((t, i) => t !== avant.videos[i]), bande: apres.bande !== avant.bande };
+};
 export const surTelephone = (page: Page) => page.viewportSize()!.width <= 760;
 export const sansDebordement = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 /** Le menu du haut ou la barre du bas, selon la taille. */

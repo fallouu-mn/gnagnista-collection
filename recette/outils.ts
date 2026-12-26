@@ -23,7 +23,9 @@ export async function preparer(context: BrowserContext): Promise<void> {
   await context.route('https://res.cloudinary.com/**', (r) => r.fulfill(r.request().url().includes('/video/')
     ? { path: 'apps/web/public/videos/v1.mp4', contentType: 'video/mp4' } : { path: PHOTOS[0], contentType: 'image/jpeg' }));
   await context.addInitScript(() => {
-    try { sessionStorage.setItem('gc-rideau', '1'); localStorage.setItem('gc-son', 'non'); } catch { /* page d'une autre app */ }
+    // Le rideau se joue à chaque chargement de l'accueil : la recette ne l'attend pas.
+    new MutationObserver((_, o) => { const r = document.getElementById('rideau'); if (r) { r.remove(); document.body.style.overflow = ''; o.disconnect(); } }).observe(document, { childList: true, subtree: true });
+    try { localStorage.setItem('gc-son', 'non'); } catch { /* page d'une autre app */ }
   });
 }
 

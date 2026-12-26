@@ -8,7 +8,7 @@ declare global {
 const rideau = () => document.getElementById('rideau');
 const depart = () => { const r = rideau(); return !r ? 'fini' : 'leve' in r.dataset ? 'monte' : 'baisse'; };
 
-/** Une seule fois par visite, 1,8 seconde au plus, et jamais si les animations sont réduites. Il monte tout seul : le titre, les vidéos, les panneaux et la musique attendent leur tour derrière lui. */
+/** À chaque vrai chargement de l'accueil, 1,8 seconde au plus. Animations réduites : un fondu. Il part tout seul : le titre, les vidéos, les panneaux et la musique attendent leur tour derrière lui. */
 export const useRideau = create<{ etat: 'baisse' | 'monte' | 'fini' }>(() => ({ etat: depart() }));
 void window.rideauLeve?.then(() => { if (useRideau.getState().etat === 'baisse') useRideau.setState({ etat: 'monte' }); });
 void window.rideauParti?.then(() => useRideau.setState({ etat: 'fini' }));
