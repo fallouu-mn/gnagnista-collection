@@ -388,6 +388,13 @@ Le plus long, tous passages confondus : 15,1 s. Changer de page : moins de 3 s.
 
 **Pas vérifié** : Render, avec son vrai réseau et son réveil d'une minute après 15 minutes sans visite. Un vrai iPhone.
 
+## Ruban et rideau, 26 décembre 2026
+
+- Le ruban passait sur « Wave, Orange Money, ou tout dans la discussion. » et, plus haut, sur un prix de « Vient d'arriver ». Il ne touche plus aucun texte à 360, 390, 414, 485 et 768 px, avec des articles ou boutique vide.
+- En bas de l'accueil, actualiser ouvrait le rideau au milieu de la page. Il s'ouvre toujours sur les vidéos.
+- Trouvé en vérifiant le bouton Retour : sur le moteur du Safari récent, la place gardée glissait au retour, surtout après une actualisation. Corrigé.
+- Trouvé par la recette : dans l'espace vendeuse, « Enregistrer » restait actif pendant que le téléphone réduisait une photo (À propos, catégorie, duo). Un toucher rapide gardait l'ancienne photo. Le bouton dit maintenant « Envoi… » dès le choix.
+
 ## En attente de Gnagna
 - Lien Wave Business et compte marchand Orange Money (prévus sous deux jours)
 - 15 produits avec photos, prix et stock
