@@ -78,3 +78,29 @@ it('PREPARER_BASE : une base sans aucune table est prête avant l’ouverture, e
     await sql(inject('serveurPg'), `DROP DATABASE IF EXISTS ${vide} WITH (FORCE)`);
   }
 });
+
+it('PREPARER_BASE : plusieurs serveurs qui démarrent ensemble sur une base vide ne la préparent qu’une fois', { timeout: 120_000 }, async () => {
+  const vide = `${nom}_ensemble`;
+  const adresse = versBase(inject('serveurPg'), vide);
+  await sql(inject('serveurPg'), `CREATE DATABASE ${vide}`);
+  const serveurs = Array.from({ length: 3 }, () => ({ b: ouvrirBase(adresse), journal: [] as string[] }));
+  const avant = { ...process.env };
+  try {
+    Object.assign(process.env, { NODE_ENV: 'production', SESSION_SECRET: 'depart-'.repeat(6), SITE_URL: 'https://boutique.test' });
+    const fins = await Promise.allSettled(serveurs.map(({ b, journal }) => preparerBase(b, adresse, pino({ base: null }, { write: (l: string) => void journal.push(l) }))));
+    expect(fins.map((f) => f.status)).toEqual(['fulfilled', 'fulfilled', 'fulfilled']);
+    // Un seul a travaillé : les autres ont attendu, puis trouvé la base prête.
+    expect(serveurs.filter(({ journal }) => journal.join('').includes('base déjà prête'))).toHaveLength(2);
+    const { b } = serveurs[0]!;
+    const passees = await b.$queryRaw<{ nom: string; fois: number }[]>`SELECT migration_name AS nom, count(*)::int AS fois FROM _prisma_migrations GROUP BY 1`;
+    expect(passees.length).toBeGreaterThan(0);
+    expect(passees.filter((m) => m.fois !== 1)).toEqual([]);
+    expect([await b.category.count(), await b.siteSettings.count(), await b.product.count()]).toEqual([3, 1, 0]);
+    // Le verrou est rendu : rien ne bloque le démarrage suivant.
+    expect(await b.$queryRaw`SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`).toEqual([]);
+  } finally {
+    for (const cle of ['NODE_ENV', 'SESSION_SECRET', 'SITE_URL']) { if (avant[cle] === undefined) delete process.env[cle]; else process.env[cle] = avant[cle]; }
+    await Promise.all(serveurs.map(({ b }) => b.$disconnect()));
+    await sql(inject('serveurPg'), `DROP DATABASE IF EXISTS ${vide} WITH (FORCE)`);
+  }
+});

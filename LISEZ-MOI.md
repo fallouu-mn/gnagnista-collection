@@ -80,7 +80,7 @@ Ensuite : `prompts/4-assemblage.md`, puis `prompts/6-mise-en-ligne.md`.
 
 ## 6. Quand Gnagna a ses comptes marchands
 
-- **Wave** : colle son lien dans Admin, Plus, Réglages. Rien à coder.
+- **Wave** : colle son lien dans Admin, Menu, Réglages. Rien à coder.
 - **Orange Money** : lance `prompts/5-activer-paiement.md`.
 
 D'ici là, le site propose déjà le paiement : la cliente copie le numéro et le montant.

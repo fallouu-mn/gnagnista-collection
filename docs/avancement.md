@@ -217,6 +217,7 @@ Préparée le 24 décembre 2026. **Rien n’est déployé, aucun compte n’est 
 
 **Essai gratuit, préparé le 25 décembre**
 - `render.yaml` gratuit et `render-payant.yaml` à part. Base préparée au démarrage, site hors de Google, page `/essai`, `npm run admin:site`. Détail dans `docs/decisions.md` et `docs/exploitation.md`.
+- 26 décembre : `render-payant.yaml` ne diffère plus que par l'offre. Vrai serveur démarré sur une base jetable, deux à la fois : base vide, base déjà prête, et premier serveur coupé en route. **Pas vérifié** : le passage en payant chez Render.
 - Vidéos d’accueil et musique servies par Cloudinary, essayé pour de vrai : une première visite sort 0,85 Mo de Render au lieu de 5,35 Mo.
 - Sous Node 22.24.0 : types, lint, 237 tests, recette 28 sur 28. Parcours : 437 réussis, 4 sautés, 1 échec de 14 ms sur la durée du rideau pendant une grosse copie de fichiers ; rejoué 12 fois au calme, 12 réussites.
 - Démarrage gratuit répété dans une copie propre, sans `.env` : base sans aucune table, puis réveil. 224 Mo de mémoire au plus, pour 512 permis.

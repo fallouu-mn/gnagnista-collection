@@ -98,11 +98,12 @@ Dans l'ordre. Le détail de chaque geste est dans `docs/exploitation.md`, « Pas
 
 **Changer d'offre**
 
-- [ ] Render, **Billing** : ajouter la carte, et regarder le prix
+- [ ] Render, **Billing** : formule **Hobby**, puis ajouter la carte. Le site coûte 7 $ par mois ; le trafic au-delà de 5 Go est facturé en plus
+- [ ] Mettre la limite de dépense de construction et l'alerte de panne
 - [ ] Sur le PC : copier `render-payant.yaml` à la place de `render.yaml`, puis envoyer sur GitHub
 - [ ] Render, **Blueprints** : la synchronisation part seule. Sinon, **Manual sync**
 - [ ] Il n'y a toujours qu'un seul service, `gnagnista-collection`
-- [ ] **Deploys** : la version est en ligne. **Compute** : l'offre est `0.5c-512mb`
+- [ ] **Deploys** : la version est en ligne, et le journal dit `base déjà prête`. **Compute** : l'offre est `0.5c-512mb`
 
 **Rien n'a bougé**
 
@@ -113,10 +114,9 @@ Dans l'ordre. Le détail de chaque geste est dans `docs/exploitation.md`, « Pas
 
 **Refaire `/essai`**
 
-- [ ] **Environment** : mettre `ESSAI` à `1`, **Save and deploy**, attendre
 - [ ] `/essai` en Wi-Fi, puis sur un autre téléphone en données mobiles : « Bon réglage » sur les deux, et deux codes différents
-- [ ] Remettre `ESSAI` à `0`, **Save and deploy**, attendre. Avec `1`, Google ne montre jamais le site
-- [ ] `/essai` ne donne plus de code
+
+Le site est payant, et toujours caché de Google.
 
 **Si quelque chose ne va pas**
 
@@ -131,6 +131,19 @@ Dans l'ordre. Le détail de chaque geste est dans `docs/exploitation.md`, « Pas
 - [ ] PageSpeed Insights sur l'accueil et une fiche : noter les résultats dans `docs/avancement.md`
 - [ ] Les commandes et produits d'essai sont annulés ou supprimés
 - [ ] Une nouvelle sauvegarde Neon est faite
-- [ ] Le site est passé à l'offre payante, et `/robots.txt` contient une ligne `Sitemap:`
+- [ ] Le site est passé à l'offre payante
+
+## 10. Ouvrir le site à Google
+
+La dernière étape, seulement si tout le reste est coché. Le détail est dans `docs/exploitation.md`, « Ouvrir le site à Google ».
+
+- [ ] Dans `render.yaml`, mettre `ESSAI` à `'0'`, puis envoyer sur GitHub
+- [ ] Render, **Deploys** : la version est en ligne
+
+Tout de suite après :
+
+- [ ] `/robots.txt` contient une ligne `Sitemap:`, avec la bonne adresse
+- [ ] `/essai` ne donne plus de code
+- [ ] L'accueil, un article et `/admin` s'ouvrent comme avant
 
 Ouvrez la boutique. Le premier soir, gardez l'admin et les journaux de Render sous les yeux.

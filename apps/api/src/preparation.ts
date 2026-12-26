@@ -25,13 +25,23 @@ function lancer(etape: string, arguments_: string[], databaseUrl: string): Promi
   });
 }
 
+/** Le temps de préparer, ou d'attendre qu'un autre serveur ait fini. */
+const DUREE_MAX = 10 * 60_000;
+
 /**
  * Migrations, puis catégories et réglages de départ, juste avant d'ouvrir le site (PREPARER_BASE=1).
- * Pour l'offre gratuite de Render, qui n'a pas de commande avant déploiement.
- * Le site s'y endort souvent : à chaque réveil, une base déjà prête ne coûte que trois lectures.
+ * Même méthode dans l'offre gratuite et dans l'offre payante de Render.
+ * L'offre gratuite s'endort souvent : à chaque réveil, une base déjà prête ne coûte que trois lectures.
+ *
+ * Deux serveurs peuvent démarrer ensemble : un verrou de PostgreSQL fait passer le premier, l'autre attend, puis
+ * trouve la base prête. Le verrou tient à la transaction : si le serveur s'arrête en route, PostgreSQL le rend seul.
  */
 export async function preparerBase(base: Base, databaseUrl: string, journal: Journal): Promise<void> {
   if (await dejaPrete(base)) return journal.info('base déjà prête');
-  await lancer('Migrations', [createRequire(import.meta.url).resolve('prisma/build/index.js'), 'migrate', 'deploy'], databaseUrl);
-  await lancer('Réglages de départ', ['--import', 'tsx', 'prisma/seed.ts'], databaseUrl);
+  await base.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('gnagnista:preparation'))`;
+    if (await dejaPrete(base)) return journal.info('base déjà prête');
+    await lancer('Migrations', [createRequire(import.meta.url).resolve('prisma/build/index.js'), 'migrate', 'deploy'], databaseUrl);
+    await lancer('Réglages de départ', ['--import', 'tsx', 'prisma/seed.ts'], databaseUrl);
+  }, { timeout: DUREE_MAX });
 }
